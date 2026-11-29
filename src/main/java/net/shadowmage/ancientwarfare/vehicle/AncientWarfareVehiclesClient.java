@@ -33,7 +33,7 @@ import net.shadowmage.ancientwarfare.vehicle.render.RenderVehicle;
  * which only loads on the physical client. Never reference this class from common code.
  *
  * 1.12 ClientProxy.preInit: registerGui x3, entity renderers, overlays -> here (GUI_VEHICLE_STATS is not registered:
- * the stats screen is only ever opened from the inventory screen, see GuiVehicleStats); init: key bindings ->
+ * the stats are a tab of the inventory screen, GuiVehicleInventory); init: key bindings ->
  * RegisterKeyMappingsEvent. Item model registration (ItemSpawner custom mesh definition) -> the item property
  * "ancientwarfare:level" used by the overrides of models/item/spawner_*.json.
  */

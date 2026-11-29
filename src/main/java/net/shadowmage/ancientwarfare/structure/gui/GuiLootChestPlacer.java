@@ -36,6 +36,12 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public class GuiLootChestPlacer extends GuiContainerBase<ContainerLootChestPlacer> {
+
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
 	private static final int FORM_WIDTH = 300;
 	private static final int FORM_HEIGHT = 240;
 	private static final String LOOT_TABLE_PREFIX = AncientWarfareCore.MOD_ID + ":chests/";

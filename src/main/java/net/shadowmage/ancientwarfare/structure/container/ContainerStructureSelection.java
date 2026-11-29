@@ -23,6 +23,7 @@ public class ContainerStructureSelection extends ContainerStructureSelectionBase
 	@Override
 	public void handlePacketData(CompoundTag tag) {
 		if (!player.level().isClientSide && tag.contains("structName")) {
+			closeBeforeGiving(player); //Done closes the screen on the client as it sends the name
 			ItemStack stack = EntityTools.getItemFromEitherHand(player, ItemStructureBuilder.class, ItemStructureBuilderWorldGen.class);
 			buildSettings = ItemStructureSettings.getSettingsFor(stack);
 			buildSettings.setName(tag.getString("structName"));

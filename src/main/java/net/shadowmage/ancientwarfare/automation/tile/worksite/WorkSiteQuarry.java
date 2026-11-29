@@ -18,6 +18,7 @@ import net.shadowmage.ancientwarfare.core.network.NetworkHandler;
 import net.shadowmage.ancientwarfare.core.upgrade.WorksiteUpgrade;
 import net.shadowmage.ancientwarfare.core.util.BlockTools;
 import net.shadowmage.ancientwarfare.core.util.InventoryTools;
+import net.shadowmage.ancientwarfare.core.util.NBTHelper;
 
 import javax.annotation.Nullable;
 import java.util.EnumSet;
@@ -36,8 +37,44 @@ public final class WorkSiteQuarry extends TileWorksiteBoundedInventory {
 	private BlockPos current = BlockPos.ZERO;//position within bounds that is the 'active' position
 	private BlockPos validate = BlockPos.ZERO;
 
+	/*
+	 * Items in these slots are thrown away when the quarry
+	 * digs them (cobblestone, dirt, gravel), so they do not fill Output and stop the dig. Matched per dropped item, by
+	 * item; drops that do not match are kept as before. Empty = keep everything (as 1.0). One item per slot is enough.
+	 * Saved as "discardFilter"; a quarry saved without it loads with an empty filter. Not reachable through the sides.
+	 */
+	public static final int DISCARD_SLOTS = 5;
+	public final net.neoforged.neoforge.items.ItemStackHandler discardFilter = new net.neoforged.neoforge.items.ItemStackHandler(DISCARD_SLOTS) {
+		@Override
+		public int getSlotLimit(int slot) {
+			return 1;
+		}
+
+		@Override
+		protected void onContentsChanged(int slot) {
+			markDirty();
+		}
+	};
+
 	public WorkSiteQuarry(BlockPos pos, BlockState state) {
 		super(AWAutomationBlocks.QUARRY_TILE.get(), pos, state);
+	}
+
+	/* whether this dropped item is on the discard list */
+	public boolean isDiscarded(ItemStack drop) {
+		for (int slot = 0; slot < discardFilter.getSlots(); slot++) {
+			ItemStack filter = discardFilter.getStackInSlot(slot);
+			if (!filter.isEmpty() && drop.is(filter.getItem())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	@Override
+	public void onBlockBroken(BlockState state) {
+		super.onBlockBroken(state);
+		InventoryTools.dropItemsInWorld(level, discardFilter, worldPosition);
 	}
 
 	@Override
@@ -114,7 +151,10 @@ public final class WorkSiteQuarry extends TileWorksiteBoundedInventory {
 		 */
 		//canHarvest and harvestBlock call the block's own code; a block that throws is skipped (the guard answers
 		//false for it until its skip time is over), so the quarry moves past it instead of taking the server down
-		while (!foreignBlocks.run(level, current, "checking whether it can be dug", () -> canHarvest(current))) {
+		while (!foreignBlocks.run(level, current, "checking whether it can be dug", () -> {
+			net.shadowmage.ancientwarfare.core.util.CostCounters.blockScan(worldPosition, 1);
+			return canHarvest(current);
+		})) {
 			if (!incrementPosition()) {
 				/*
 				 * if no valid position was found, set finished, exit
@@ -136,8 +176,10 @@ public final class WorkSiteQuarry extends TileWorksiteBoundedInventory {
 		NonNullList<ItemStack> stacks = NonNullList.create();
 
 		WorksiteDrops.getDrops(stacks, level, current, state, getFortune());
+		stacks.removeIf(this::isDiscarded); //thrown away, never needs room
 
 		if (!InventoryTools.insertItems(mainInventory, stacks, true).isEmpty()) {
+			reportStatus(WorksiteStatus.OUTPUT_FULL);
 			return false;
 		}
 
@@ -271,6 +313,13 @@ public final class WorkSiteQuarry extends TileWorksiteBoundedInventory {
 		finished = tag.getBoolean("finished");
 		hasDoneInit = tag.getBoolean("init");
 		height = tag.getInt("height");
+		if (tag.contains("discardFilter")) {
+			NBTHelper.deserializeHandler(discardFilter, tag.getCompound("discardFilter"));
+		} else {
+			for (int slot = 0; slot < discardFilter.getSlots(); slot++) {
+				discardFilter.setStackInSlot(slot, ItemStack.EMPTY);
+			}
+		}
 	}
 
 	@Override
@@ -281,6 +330,7 @@ public final class WorkSiteQuarry extends TileWorksiteBoundedInventory {
 		tag.putBoolean("finished", finished);
 		tag.putBoolean("init", hasDoneInit);
 		tag.putInt("height", height);
+		tag.put("discardFilter", NBTHelper.serializeHandler(discardFilter));
 	}
 
 	@Override
@@ -289,5 +339,11 @@ public final class WorkSiteQuarry extends TileWorksiteBoundedInventory {
 			NetworkHandler.INSTANCE.openGui(player, NetworkHandler.GUI_WORKSITE_QUARRY, worldPosition);
 		}
 		return true;
+	}
+
+	/* the quarry has nothing more to dig */
+	@Override
+	protected WorksiteStatus getIdleStatus() {
+		return finished ? WorksiteStatus.FINISHED : super.getIdleStatus();
 	}
 }

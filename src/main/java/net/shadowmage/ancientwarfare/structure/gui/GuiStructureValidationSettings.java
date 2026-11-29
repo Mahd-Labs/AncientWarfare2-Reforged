@@ -34,6 +34,12 @@ import java.util.Set;
 import static net.shadowmage.ancientwarfare.structure.template.build.validation.properties.StructureValidationProperties.*;
 
 public class GuiStructureValidationSettings extends GuiContainerBase {
+
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
 	private final GuiStructureScanner parent;
 
 	private CompositeScrolled area;
@@ -43,7 +49,6 @@ public class GuiStructureValidationSettings extends GuiContainerBase {
 		super(ContainerBase.createDetached(parent.getContainer().player));
 
 		this.parent = parent;
-		this.shouldCloseOnVanillaKeys = false;
 	}
 
 	@Override

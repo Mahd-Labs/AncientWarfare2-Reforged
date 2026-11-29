@@ -2,47 +2,58 @@ package net.shadowmage.ancientwarfare.npc.gui;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.shadowmage.ancientwarfare.core.gui.GuiContainerBase;
 import net.shadowmage.ancientwarfare.core.gui.GuiSelectFromList;
-import net.shadowmage.ancientwarfare.core.gui.elements.Button;
-import net.shadowmage.ancientwarfare.core.gui.elements.Checkbox;
-import net.shadowmage.ancientwarfare.core.gui.elements.Text;
-import net.shadowmage.ancientwarfare.core.util.RenderTools;
+import net.shadowmage.ancientwarfare.core.gui.kit.Kit;
+import net.shadowmage.ancientwarfare.core.gui.kit.Painter;
+import net.shadowmage.ancientwarfare.core.gui.kit.StatusStrip;
+import net.shadowmage.ancientwarfare.core.gui.kit.StripText;
+import net.shadowmage.ancientwarfare.core.gui.kit.Tile;
+import net.shadowmage.ancientwarfare.core.gui.theme.Theme;
 import net.shadowmage.ancientwarfare.npc.container.ContainerNpcBase;
 import net.shadowmage.ancientwarfare.npc.container.ISkinSettingsContainer;
 import net.shadowmage.ancientwarfare.npc.entity.NpcBase;
+import net.shadowmage.ancientwarfare.npc.item.ItemNpcSpawner;
 import net.shadowmage.ancientwarfare.npc.skin.NpcSkinManager;
 import net.shadowmage.ancientwarfare.npc.skin.NpcSkinSettings;
-
+import net.shadowmage.ancientwarfare.npc.skin.NpcSkinSettings.SkinType;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
+/*
+ * The NPC's skin in the dark set (256 x 204, no slots): where the skin comes from (Default / A player / An NPC type) as
+ * radio tiles, the chosen source's controls under them, Slim arms for every source but Default, and the NPC's preview on
+ * the right (it turns with the mouse, as before). The settings are this screen's copy, sent when it closes, as before.
+ */
 public class GuiSkinSelection extends GuiContainerBase {
+	private static final int W = 256;
+	private static final int H = 204;
 	private final GuiContainerBase<? extends ContainerNpcBase<NpcBase>> parent;
-	private Checkbox defaultType;
-	private Checkbox playerType;
-	private Checkbox npcType;
-	private NpcSkinSettings skinSettings;
-	private ISkinSettingsContainer skinSettingsContainer;
-	private int previewTop = 0;
-
-	private static final int SUBCONTROLS_INDENT = 24;
+	private final NpcSkinSettings skinSettings;
+	private final ISkinSettingsContainer skinSettingsContainer;
 	private int mouseX;
 	private int mouseY;
-
 	private int playerSkinUpdateCooldown = 0;
 	private boolean updatePlayerSkin = false;
+	private EditBox name;
+	private Tile type;
+	private Tile random;
+	private Tile skin;
+	/* Slim arms at its three places (hosted widgets are placed every frame, so one tile cannot move): 114, 132, 150 */
+	private final Tile[] alex = new Tile[3];
 
 	public GuiSkinSelection(GuiContainerBase<? extends ContainerNpcBase<NpcBase>> parent, ISkinSettingsContainer skinSettingsContainer) {
 		//1.12 ran this screen on a throw-away slot-less ContainerBase. A container cannot be created outside of the menu registry
 		//in 1.21.1, so it runs on the parent container with its slots hidden (restored when returning to the parent).
-		super(parent.getContainer(), 200, 240);
+		super(parent.getContainer(), W, H);
 		parent.getContainer().removeSlots();
 		this.parent = parent;
 		this.skinSettings = skinSettingsContainer.getSkinSettings();
@@ -50,122 +61,130 @@ public class GuiSkinSelection extends GuiContainerBase {
 	}
 
 	@Override
-	public void setupElements() {
-		clearElements();
-
-		imageHeight = calculateYSize();
-		topPos = (this.height - this.imageHeight) / 2;
-
-		int startHeight = 8;
-		defaultType = new Checkbox(8, startHeight, 12, 12, "gui.ancientwarfarenpc.skin_selection.default") {
-			@Override
-			public void onToggled() {
-				super.onToggled();
-				if (checked()) {
-					skinSettings.setSkinType(NpcSkinSettings.SkinType.DEFAULT);
-					playerType.setChecked(false);
-					npcType.setChecked(false);
-					refreshGui();
-				} else {
-					setChecked(true);
-				}
-			}
-		};
-		defaultType.setChecked(skinSettings.getSkinType() == NpcSkinSettings.SkinType.DEFAULT);
-		addGuiElement(defaultType);
-		startHeight += 16;
-
-		playerType = new Checkbox(8, startHeight, 12, 12, "gui.ancientwarfarenpc.skin_selection.player") {
-			@Override
-			public void onToggled() {
-				super.onToggled();
-				if (checked()) {
-					skinSettings.setSkinType(NpcSkinSettings.SkinType.PLAYER);
-					defaultType.setChecked(false);
-					npcType.setChecked(false);
-					refreshGui();
-				} else {
-					setChecked(true);
-				}
-			}
-		};
-		playerType.setChecked(skinSettings.getSkinType() == NpcSkinSettings.SkinType.PLAYER);
-		addGuiElement(playerType);
-		startHeight += 16;
-
-		if (playerType.checked()) {
-			startHeight = addPlayerElements(startHeight);
-		}
-
-		npcType = new Checkbox(8, startHeight, 12, 12, "gui.ancientwarfarenpc.skin_selection.npc_type") {
-			@Override
-			public void onToggled() {
-				super.onToggled();
-				if (checked()) {
-					skinSettings.setSkinType(NpcSkinSettings.SkinType.NPC_TYPE);
-					playerType.setChecked(false);
-					defaultType.setChecked(false);
-					refreshGui();
-				} else {
-					setChecked(true);
-				}
-			}
-		};
-		npcType.setChecked(skinSettings.getSkinType() == NpcSkinSettings.SkinType.NPC_TYPE);
-		addGuiElement(npcType);
-		startHeight += 16;
-
-		if (npcType.checked()) {
-			startHeight = addNpcTypeElements(startHeight);
-		}
-
-		if (!defaultType.checked()) {
-			Checkbox alex = new Checkbox(8, startHeight, 16, 16, "gui.ancientwarfarenpc.skin_selection.alex_model") {
-				@Override
-				public void onToggled() {
-					super.onToggled();
-					skinSettings.setAlexModel(checked());
-					refreshGui();
-				}
-			};
-			alex.setChecked(skinSettings.isAlexModel());
-			addGuiElement(alex);
-
-			startHeight += 20;
-		}
-		previewTop = startHeight;
+	protected Theme.Set themeSet() {
+		return Theme.relaid();
 	}
 
-	private int calculateYSize() {
-		switch (skinSettings.getSkinType()) {
-			case NPC_TYPE:
-				return skinSettings.getNpcTypeName().isEmpty() || skinSettings.isRandom() ? 250 : 266;
-			case PLAYER:
-				return 230;
-			case DEFAULT:
-			default:
-				return 194;
+	@Override
+	public Component getTitle() {
+		return Component.translatable("gui.ancientwarfare.title.skin_selection");
+	}
+
+	private NpcBase npc() {
+		return parent.getContainer().entity;
+	}
+
+	private static String skinName(ResourceLocation rl) {
+		return rl == null ? "" : rl.toString().replace("ancientwarfare:skin_pack/", "").replace(".png", "");
+	}
+
+	/* a name from the skin packs (up to 53 letters) cut to a tile's room, so the tile itself never cuts */
+	private static Component cut(String text) {
+		return Component.literal(Kit.cut(Component.literal(text), 112));
+	}
+
+	@Override
+	public void initElements() {
+		addGuiElement(new Painter(this::paint));
+		statusStrip = new StatusStrip(1, 180, W - 2).idle(() -> StripText.of(Component.translatable("guistrings.npc.th.idle2"), null)); //sent on close
+		String[][] sources = {{"default", "s.default"}, {"player", "s.player"}, {"npc_type", "s.npc_type"}};
+		for (int i = 0; i < 3; i++) {
+			SkinType kind = SkinType.values()[i];
+			String[] keys = sources[i];
+			addVanillaWidget(new Tile(76, 16, Component.translatable("guistrings.skin." + keys[0]), b -> {
+				skinSettings.setSkinType(kind);
+				if (kind == SkinType.PLAYER) {
+					updatePlayerSkin = true;
+				}
+			}).selected(() -> skinSettings.getSkinType() == kind)
+					.strip(() -> StripText.of(Component.translatable("guistrings.skin." + keys[1]), null)), 8, 38 + 18 * i);
 		}
+		name = new EditBox(font, 0, 0, 120, 14, Component.translatable("guistrings.skin.player_hint"));
+		name.setMaxLength(32);
+		name.setValue(skinSettings.getPlayerName());
+		name.setHint(Component.translatable("guistrings.skin.player_hint").withColor(Theme.Colour.KIT_HINT.get()));
+		name.setResponder(text -> {
+			if (!text.equals(skinSettings.getPlayerName())) {
+				skinSettings.setPlayerName(text);
+				updatePlayerSkin = true;
+			}
+		});
+		addVanillaWidget(name, 8, 96);
+		type = new Tile(120, 16, Component.empty(), b -> Minecraft.getInstance().setScreen(new GuiSelectFromList<>(GuiSkinSelection.this,
+				skinSettings.getNpcTypeName(), s -> s, () -> NpcSkinManager.getSkinTypes().stream().sorted().collect(Collectors.toList()), s -> {
+			skinSettings.setNpcTypeName(s);
+			skinSettings.resetNpcTypeSkin();
+		}))).text(() -> skinSettings.getNpcTypeName().isEmpty() ? Component.translatable("guistrings.skin.type_none")
+				: cut(skinSettings.getNpcTypeName()))
+				.strip(() -> StripText.of(Component.translatable("guistrings.skin.s.type"), null));
+		addVanillaWidget(type, 8, 96);
+		random = new Tile(104, 16, Component.empty(), b -> skinSettings.setRandom(!skinSettings.isRandom()))
+				.text(() -> Component.translatable(skinSettings.isRandom() ? "guistrings.skin.random_on" : "guistrings.skin.random_off"))
+				.selected(skinSettings::isRandom)
+				.strip(() -> StripText.of(Component.translatable("guistrings.skin.s.random"), null));
+		addVanillaWidget(random, 8, 114);
+		skin = new Tile(120, 16, Component.empty(), b -> Minecraft.getInstance().setScreen(new GuiSelectFromList<>(GuiSkinSelection.this,
+				skinSettings.getNpcTypeSkin().orElse(null), GuiSkinSelection::skinName,
+				() -> NpcSkinManager.getTypeSkins(skinSettings.getNpcTypeName()).stream().sorted().collect(Collectors.toList()), skinSettings::setNpcTypeSkin)))
+				.text(() -> skinSettings.getNpcTypeSkin().map(rl -> cut(skinName(rl)))
+						.orElse(Component.translatable("guistrings.skin.skin_none")))
+				.strip(() -> StripText.of(Component.translatable("guistrings.skin.s.skin"), null));
+		addVanillaWidget(skin, 8, 132);
+		for (int i = 0; i < alex.length; i++) {
+			alex[i] = new Tile(104, 16, Component.empty(), b -> skinSettings.setAlexModel(!skinSettings.isAlexModel()))
+					.text(() -> Component.translatable(skinSettings.isAlexModel() ? "guistrings.skin.alex_on" : "guistrings.skin.alex_off"))
+					.selected(skinSettings::isAlexModel)
+					.strip(() -> StripText.of(Component.translatable("guistrings.skin.s.alex"), null));
+			addVanillaWidget(alex[i], 8, 114 + 18 * i);
+		}
+	}
+
+	@Override
+	public void setupElements() {
+	}
+
+	@Override
+	protected void init() {
+		super.init();
+		layout();
 	}
 
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
 		this.mouseX = mouseX;
 		this.mouseY = mouseY;
+		layout();
 		super.render(graphics, mouseX, mouseY, partialTicks);
 	}
 
-	@Override
-	protected void renderBg(GuiGraphics graphics, float var1, int var2, int var3) {
-		super.renderBg(graphics, var1, var2, var3);
-		int posX = leftPos + imageWidth / 2;
-		int posY = topPos + previewTop + 8 + 100;
+	/* the chosen source's controls under the tiles; Slim arms moves up when the skin tile is hidden */
+	private void layout() {
+		SkinType kind = skinSettings.getSkinType();
+		boolean npcType = kind == SkinType.NPC_TYPE;
+		boolean skinShown = npcType && !skinSettings.getNpcTypeName().isEmpty() && !skinSettings.isRandom();
+		name.visible = name.active = kind == SkinType.PLAYER;
+		type.visible = type.active = npcType;
+		random.visible = random.active = npcType;
+		skin.visible = skin.active = skinShown;
+		int at = kind == SkinType.DEFAULT ? -1 : kind == SkinType.PLAYER ? 0 : skinShown ? 2 : 1;
+		for (int i = 0; i < alex.length; i++) {
+			alex[i].visible = alex[i].active = i == at;
+		}
+	}
 
-		int backgroundWidth = imageWidth - 16;
-		int backgroundHeigth = 130;
+	private void paint(GuiGraphics graphics, int left, int top, int mx, int my) {
+		Kit.header(graphics, left, top, W, ItemNpcSpawner.getSpawnerItemForNpc(npc()), getTitle());
+		Kit.heading(graphics, Component.translatable("guistrings.skin.h_source"), left + 8, top + 26, 124);
+	}
+
+	@Override
+	protected void renderBg(GuiGraphics graphics, float partialTicks, int mx, int my) {
+		super.renderBg(graphics, partialTicks, mx, my);
 		processPlayerSkinUpdate();
-		RenderTools.renderColoredQuad(graphics, posX - backgroundWidth / 2, topPos + previewTop, backgroundWidth, backgroundHeigth, 0, 0, 0);
-		drawEntityOnScreen(graphics, posX, posY, 35, posX - mouseX, posY - 50 - mouseY, parent.getContainer().entity);
+		Kit.well(graphics, leftPos + 140, topPos + 26, 108, 150);
+		int posX = leftPos + 194;
+		int posY = topPos + 166;
+		drawEntityOnScreen(graphics, posX, posY, 60, posX - mouseX, posY - 90 - mouseY, npc());
 	}
 
 	private void processPlayerSkinUpdate() {
@@ -181,72 +200,16 @@ public class GuiSkinSelection extends GuiContainerBase {
 		playerSkinUpdateCooldown = 40;
 	}
 
-	private int addNpcTypeElements(int startHeight) {
-		addGuiElement(new Button(SUBCONTROLS_INDENT, startHeight, 150, 12,
-				skinSettings.getNpcTypeName().isEmpty() ? "gui.ancientwarfarenpc.skin_selection.select_npc_type" : skinSettings.getNpcTypeName()) {
-			@Override
-			protected void onPressed() {
-				Minecraft.getInstance().setScreen(new GuiSelectFromList<>(GuiSkinSelection.this, skinSettings.getNpcTypeName(), s -> s,
-						this::getNpcTypes, s -> {
-					setText(s);
-					skinSettings.setNpcTypeName(s);
-					skinSettings.resetNpcTypeSkin();
-					refreshGui();
-				}));
-			}
-
-			private List<String> getNpcTypes() {
-				return NpcSkinManager.getSkinTypes().stream().sorted().collect(Collectors.toList());
-			}
-		});
-
-		startHeight += 16;
-
-		Checkbox random = new Checkbox(SUBCONTROLS_INDENT, startHeight, 16, 16, "gui.ancientwarfarenpc.skin_selection.random") {
-			@Override
-			public void onToggled() {
-				super.onToggled();
-				skinSettings.setRandom(checked());
-				refreshGui();
-			}
-		};
-		random.setChecked(skinSettings.isRandom());
-		addGuiElement(random);
-
-		startHeight += 20;
-
-		if (!skinSettings.getNpcTypeName().isEmpty() && !skinSettings.isRandom()) {
-			addGuiElement(new Button(SUBCONTROLS_INDENT, startHeight, 150, 12,
-					skinSettings.getNpcTypeSkin().map(rl -> rl.toString().replace("ancientwarfare:skin_pack/", "").replace(".png", "")).orElse("gui.ancientwarfarenpc.skin_selection.select_npc_skin")) {
-				@Override
-				protected void onPressed() {
-					Minecraft.getInstance().setScreen(new GuiSelectFromList<>(GuiSkinSelection.this,
-							skinSettings.getNpcTypeSkin().orElse(null), rl -> rl == null ? "" : rl.toString().replace("ancientwarfare:skin_pack/", "").replace(".png", ""),
-							this::getNpcTypes, rl -> {
-						setText(rl.toString());
-						skinSettings.setNpcTypeSkin(rl);
-					}));
-				}
-
-				private List<ResourceLocation> getNpcTypes() {
-					return NpcSkinManager.getTypeSkins(skinSettings.getNpcTypeName()).stream().sorted().collect(Collectors.toList());
-				}
-			});
-			startHeight += 16;
-		}
-		return startHeight;
+	/* for the showcase */
+	public void sourceForChecks(SkinType kind) {
+		skinSettings.setSkinType(kind);
 	}
 
-	private int addPlayerElements(int startHeight) {
-		addGuiElement(new Text(SUBCONTROLS_INDENT, startHeight, 100, skinSettings.getPlayerName(), this) {
-			@Override
-			public void onTextUpdated(String oldText, String newText) {
-				skinSettings.setPlayerName(newText);
-				updatePlayerSkin = true;
-			}
-		});
-
-		return startHeight + 16;
+	/* for the showcase: an NPC type by name (a skin pack's names run to 53 letters) */
+	public void typeNameForChecks(String typeName) {
+		skinSettings.setSkinType(SkinType.NPC_TYPE);
+		skinSettings.setRandom(false);
+		skinSettings.setNpcTypeName(typeName);
 	}
 
 	/*
@@ -277,6 +240,22 @@ public class GuiSkinSelection extends GuiContainerBase {
 		ent.yHeadRot = f4;
 	}
 
+	/*
+	 * Enter confirms the player name and leaves the field. Esc leaves a text field before it closes a screen, so after
+	 * typing a name "Enter, Esc" took a second Esc to close; now Enter is the first of those two.
+	 */
+	@Override
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		if ((keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) && name != null && name.isFocused()) {
+			name.setFocused(false);
+			if (getFocused() == name) {
+				setFocused(null);
+			}
+			return true;
+		}
+		return super.keyPressed(keyCode, scanCode, modifiers);
+	}
+
 	@Override
 	protected boolean onGuiCloseRequested() {
 		skinSettingsContainer.setSkinSettings(skinSettings);
@@ -285,10 +264,5 @@ public class GuiSkinSelection extends GuiContainerBase {
 		parent.refreshGui();
 		Minecraft.getInstance().setScreen(parent);
 		return false;
-	}
-
-	@Override
-	public void initElements() {
-		//noop
 	}
 }

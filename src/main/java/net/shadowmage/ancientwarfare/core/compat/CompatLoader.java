@@ -6,7 +6,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /*
- * Port note: the hook is kept; the 1.12 optional integrations (FTB team viewer, JEI plugin) are dropped.
+ * Optional integrations that run only when their mod is loaded: the FTB Teams team viewer (core/compat/ftbteams).
+ * JEI and Epic Fight hook in through their own entry points.
  */
 public class CompatLoader {
 	private static Set<ICompat> compats = new HashSet<>();

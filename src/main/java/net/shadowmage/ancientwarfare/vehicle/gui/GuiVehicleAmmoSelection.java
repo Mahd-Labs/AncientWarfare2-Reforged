@@ -13,11 +13,16 @@ import java.util.stream.Collectors;
 
 /* Port notes: getXSize() / getYSize() overrides -> the size is passed to the base constructor (256 x 240). */
 public class GuiVehicleAmmoSelection extends GuiContainerBase<ContainerVehicle> {
+
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
 	private CompositeScrolled area;
 
 	public GuiVehicleAmmoSelection(ContainerBase container) {
 		super(container, 256, 240);
-		this.shouldCloseOnVanillaKeys = true;
 	}
 
 	@Override

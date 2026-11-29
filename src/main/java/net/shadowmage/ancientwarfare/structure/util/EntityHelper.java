@@ -38,11 +38,17 @@ public class EntityHelper {
 	 */
 	@Nullable
 	public static ResourceLocation upgradeId(@Nullable ResourceLocation id) {
-		if (id == null || BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
-			return id;
+		if (id == null) {
+			return null;
+		}
+		ResourceLocation resolved = resolve(id);
+		if (resolved != null) {
+			return resolved;
 		}
 		if (id.getNamespace().startsWith("ancientwarfare")) {
-			return ResourceLocation.fromNamespaceAndPath("ancientwarfare", id.getPath());
+			ResourceLocation folded = ResourceLocation.fromNamespaceAndPath("ancientwarfare", id.getPath());
+			resolved = resolve(folded);
+			return resolved != null ? resolved : folded;
 		}
 		if (id.getNamespace().equals("minecraft") && RENAMED.containsKey(id.getPath())) {
 			return ResourceLocation.withDefaultNamespace(RENAMED.get(id.getPath()));
@@ -64,6 +70,21 @@ public class EntityHelper {
 	}
 
 	public static boolean exists(@Nullable ResourceLocation id) {
-		return id != null && BuiltInRegistries.ENTITY_TYPE.containsKey(upgradeId(id));
+		return id != null && resolve(upgradeId(id)) != null;
+	}
+
+	/*
+	 * The registered id for an id or a registry alias (NeoForge aliases: 1.0's dotted faction NPC ids), null when
+	 * neither is registered. Registry.containsKey does not follow aliases, getOptional does.
+	 */
+	@Nullable
+	public static ResourceLocation resolve(@Nullable ResourceLocation id) {
+		if (id == null) {
+			return null;
+		}
+		if (BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
+			return id;
+		}
+		return BuiltInRegistries.ENTITY_TYPE.getOptional(id).map(BuiltInRegistries.ENTITY_TYPE::getKey).orElse(null);
 	}
 }

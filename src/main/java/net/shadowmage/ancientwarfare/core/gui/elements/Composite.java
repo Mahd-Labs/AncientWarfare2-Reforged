@@ -1,10 +1,10 @@
 package net.shadowmage.ancientwarfare.core.gui.elements;
 
+import net.shadowmage.ancientwarfare.core.gui.theme.Theme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.shadowmage.ancientwarfare.core.gui.GuiContainerBase;
 import net.shadowmage.ancientwarfare.core.gui.GuiContainerBase.ActivationEvent;
 import net.shadowmage.ancientwarfare.core.gui.Listener;
-import net.shadowmage.ancientwarfare.core.util.RenderTools;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +22,11 @@ public class Composite extends GuiElement {
 	protected List<GuiElement> elements = new ArrayList<>();
 
 	private GuiContainerBase gui;
+
+	/* checks (showcase GUI pass): the child elements, read only */
+	public List<GuiElement> getElementsForChecks() {
+		return new ArrayList<>(elements);
+	}
 
 	public GuiContainerBase getGui() {
 		return gui;
@@ -82,7 +87,7 @@ public class Composite extends GuiElement {
 		}
 		setViewport(graphics);
 		if (drawBackground()) {
-			RenderTools.renderQuarteredTexture(graphics, backgroundTextureLocation, 256, 256, 0, 0, 256, 240, renderX, renderY, width, height);
+			Theme.blit(graphics, Theme.Sprite.PANEL, renderX, renderY, width, height);
 		}
 		for (GuiElement element : this.elements) {
 			element.render(graphics, mouseX, mouseY, partialTick);

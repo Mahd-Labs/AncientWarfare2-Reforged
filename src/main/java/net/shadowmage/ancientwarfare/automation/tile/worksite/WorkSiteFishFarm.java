@@ -59,12 +59,13 @@ public class WorkSiteFishFarm extends TileWorksiteBoundedInventory {
 				LootParams params = new LootParams.Builder((ServerLevel) level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(worldPosition)).withParameter(LootContextParams.TOOL, ItemStack.EMPTY).withLuck(getFortune()).create(LootContextParamSets.FISHING);
 				//the fishing loot table holds other mods' entries and functions; one that throws skips this catch
 				List<List<ItemStack>> rolled = new java.util.ArrayList<>(1);
-				if (!foreignBlocks.runOther("the fishing loot table", "fishing", () -> rolled.add(level.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING).getRandomItems(params)))) {
+				if (!foreignBlocks.runOther(level, BuiltInLootTables.FISHING.location().toString(), "fishing", () -> rolled.add(level.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING).getRandomItems(params)))) {
 					return false;
 				}
 				List<ItemStack> fishStacks = rolled.get(0);
 
 				if (!InventoryTools.canInventoryHold(mainInventory, fishStacks)) {
+					reportStatus(WorksiteStatus.OUTPUT_FULL);
 					return false;
 				}
 
@@ -80,6 +81,7 @@ public class WorkSiteFishFarm extends TileWorksiteBoundedInventory {
 					inkItem.grow(level.random.nextInt(fortune + 1));
 				}
 				if (!InventoryTools.canInventoryHold(mainInventory, inkItem)) {
+					reportStatus(WorksiteStatus.OUTPUT_FULL);
 					return false;
 				}
 
@@ -144,6 +146,7 @@ public class WorkSiteFishFarm extends TileWorksiteBoundedInventory {
 			for (int z = min.getZ(); z <= max.getZ(); z++) {
 				for (int y = max.getY(); y >= min.getY(); y--) {
 					BlockState state = level.getBlockState(new BlockPos(x, y, z));
+					net.shadowmage.ancientwarfare.core.util.CostCounters.blockScan(worldPosition, 1);
 					if (state.is(Blocks.WATER)) {
 						waterBlockCount++;
 					} else {
@@ -196,4 +199,10 @@ public class WorkSiteFishFarm extends TileWorksiteBoundedInventory {
 		level.getProfiler().pop();
 	}
 
+
+	/* no water blocks found in the work area */
+	@Override
+	protected WorksiteStatus getIdleStatus() {
+		return waterBlockCount <= 0 ? WorksiteStatus.NO_WATER : super.getIdleStatus();
+	}
 }

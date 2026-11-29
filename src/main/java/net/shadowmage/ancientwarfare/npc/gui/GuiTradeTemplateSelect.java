@@ -12,6 +12,12 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class GuiTradeTemplateSelect extends GuiContainerBase {
+
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
 	private final GuiContainerBase<ContainerNpcFactionTradeSetup> parent;
 	private String factionName;
 	private CompositeScrolled area;
@@ -35,7 +41,7 @@ public class GuiTradeTemplateSelect extends GuiContainerBase {
 			button = new Button(8, totalHeight, 320 - 8 - 16, 12, tradeListTemplate.getKey()) {
 				@Override
 				protected void onPressed() {
-					parent.getContainer().setTradeList(tradeListTemplate.getValue().toTradeList());
+					parent.getContainer().applyTemplate(tradeListTemplate.getKey());
 					Minecraft.getInstance().setScreen(parent);
 					parent.refreshGui();
 				}

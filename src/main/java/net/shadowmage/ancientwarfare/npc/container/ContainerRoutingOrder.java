@@ -29,7 +29,7 @@ public class ContainerRoutingOrder extends ContainerBase {
 			throw new IllegalArgumentException("Routing orders was null for some reason");
 		}
 
-		addPlayerSlots((256 - (9 * 18)) / 2, 240 - 4 * 18 - 8 - 4, 4);
+		addPlayerSlots(48, 164, 0); //relaid screen: under the strip, no gap before the hotbar
 	}
 
 	@Override

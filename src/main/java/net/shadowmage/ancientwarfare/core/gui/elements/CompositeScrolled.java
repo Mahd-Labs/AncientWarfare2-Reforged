@@ -1,12 +1,12 @@
 package net.shadowmage.ancientwarfare.core.gui.elements;
 
+import net.shadowmage.ancientwarfare.core.gui.theme.Theme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.shadowmage.ancientwarfare.core.gui.GuiContainerBase;
 import net.shadowmage.ancientwarfare.core.gui.GuiContainerBase.ActivationEvent;
 import net.shadowmage.ancientwarfare.core.gui.Listener;
 import net.shadowmage.ancientwarfare.core.interfaces.IScrollableCallback;
 import net.shadowmage.ancientwarfare.core.interfaces.ITooltipRenderer;
-import net.shadowmage.ancientwarfare.core.util.RenderTools;
 
 import java.util.ArrayList;
 
@@ -45,7 +45,7 @@ public class CompositeScrolled extends Composite implements IScrollableCallback 
 			mouseY = Integer.MIN_VALUE;
 		}
 		//render background before setting viewport so that it is not cropped
-		RenderTools.renderQuarteredTexture(graphics, backgroundTextureLocation, 256, 256, 0, 0, 256, 240, renderX, renderY, width, height);
+		Theme.blit(graphics, Theme.Sprite.PANEL, renderX, renderY, width, height);
 		setViewport(graphics);
 		for (GuiElement element : this.elements) {
 			if (element.renderY > renderY + height || element.renderY + element.height < renderY) {

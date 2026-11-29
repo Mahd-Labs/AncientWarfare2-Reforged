@@ -48,6 +48,29 @@ public class NpcNavigator extends GroundPathNavigation {
 	@Override
 	protected Path createPath(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy, float followRange) {
 		pathsCalculated++;
+		Path path = createPathCounted(targets, regionOffset, offsetUpward, accuracy, followRange);
+		net.shadowmage.ancientwarfare.core.util.CostCounters.pathSearch(mob, path != null && targets.stream().anyMatch(t -> reaches(path, t)));
+		return path;
+	}
+
+	/*
+	 * A search "reaches" its place when the path ends on it or within 2 blocks of it. Worksites, chests and logs are
+	 * solid, so a path to one never ends on it (canReach() is false) though the NPC gets right next to it; only a path
+	 * that stops farther away is a failed search.
+	 */
+	public static boolean reaches(@Nullable Path path, BlockPos target) {
+		if (path == null) {
+			return false;
+		}
+		if (path.canReach()) {
+			return true;
+		}
+		net.minecraft.world.level.pathfinder.Node end = path.getEndNode();
+		return end != null && end.asBlockPos().distManhattan(target) <= 2;
+	}
+
+	@Nullable
+	private Path createPathCounted(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy, float followRange) {
 		if (!hasMount()) {
 			return super.createPath(targets, regionOffset, offsetUpward, accuracy, followRange);
 		}
@@ -69,6 +92,8 @@ public class NpcNavigator extends GroundPathNavigation {
 	 */
 	public Boolean reusePaths = null;
 	public int pathsCalculated = 0;
+	/* the part of pathsCalculated started by the flee goal (NpcAIFleeHostiles); counted for GameTests, no other use */
+	public int fleePathsCalculated = 0;
 	private int lastPathTick = Integer.MIN_VALUE / 2;
 
 	public boolean canKeepPathTo(BlockPos target) {
@@ -77,6 +102,35 @@ public class NpcNavigator extends GroundPathNavigation {
 		}
 		Path current = getPath();
 		return current != null && !current.isDone() && !isStuck() && entity.tickCount - lastPathTick <= 40 && current.getTarget().distManhattan(target) <= 1;
+	}
+
+	/*
+	 * Improvement over 1.12 (config improvements.reuse_paths, see NpcAI.setPath): after a search that did not reach its
+	 * place, the same place (within a block) is searched again only after 1 second, then 2, then 4 while the searches
+	 * keep failing. The NPC goes on along the part of the way it found meanwhile. 1.12 searched again almost every tick,
+	 * which for a worker walking against a walled-off worksite was the costliest thing it did.
+	 */
+	@Nullable
+	private BlockPos failedTarget;
+	private int failedRetryTick;
+	private int failedStreak;
+
+	public boolean waitsAfterFailedSearch(BlockPos target) {
+		if (!(reusePaths != null ? reusePaths : net.shadowmage.ancientwarfare.npc.config.AWNPCStatics.improvedPathReuse)) {
+			return false;
+		}
+		return failedTarget != null && entity.tickCount < failedRetryTick && failedTarget.distManhattan(target) <= 1;
+	}
+
+	public void noteSearch(BlockPos target, @Nullable Path path) {
+		if (reaches(path, target)) {
+			failedTarget = null;
+			failedStreak = 0;
+			return;
+		}
+		failedStreak = failedTarget != null && failedTarget.distManhattan(target) <= 1 ? Math.min(failedStreak + 1, 2) : 0;
+		failedTarget = target.immutable();
+		failedRetryTick = entity.tickCount + (20 << failedStreak);
 	}
 
 	@Override

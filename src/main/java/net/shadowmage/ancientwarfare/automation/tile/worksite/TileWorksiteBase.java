@@ -64,6 +64,16 @@ public abstract class TileWorksiteBase extends TileUpdatable implements ITickabl
 	private int workRetryDelay = 20;
 
 	private boolean active = false;
+	/* why it is or is not working (WorksiteStatus); not saved */
+	private WorksiteStatus status = WorksiteStatus.NONE;
+	/* after the catch-all in update() fired, the worksite does nothing until this game time; not saved */
+	private long restingUntil = Long.MIN_VALUE / 2;
+	/* catch-all rests in a row (the next rest doubles, up to 5 min); forgotten after a whole longest rest without one */
+	private int restStrikes;
+	private long lastRestAt = Long.MIN_VALUE / 2;
+	private int lastRestTicks;
+	/* not saved: a worker gave this site up as unreachable until then (game time); the Status line says so meanwhile */
+	private long workerCantReachUntil = Long.MIN_VALUE / 2;
 	/* every call a worksite makes into other mods' block, entity or loot code goes through this (issue 4: a
 	 * throwing crop took the server down from this block entity's tick) */
 	protected final ForeignBlockGuard foreignBlocks = new ForeignBlockGuard(this);
@@ -71,6 +81,14 @@ public abstract class TileWorksiteBase extends TileUpdatable implements ITickabl
 	public ForeignBlockGuard getForeignBlockGuard() {
 		return foreignBlocks;
 	}
+	@Nullable
+	private WorksiteStatus reportedStatus;
+	private long lastWorkTick = Long.MIN_VALUE / 2;
+	/* a refusal stays on the screen for REFUSED_SHOW_TICKS even when other actions succeed in between */
+	private long lastRefusedTick = Long.MIN_VALUE / 2;
+	private static final int REFUSED_SHOW_TICKS = 200;
+	/* NO_POWER only after this long with work waiting and too little energy (energy comes in bursts from workers) */
+	private static final int NO_POWER_TICKS = 200;
 	private int timeSinceLastActiveCheck = 0;
 
 	public TileWorksiteBase(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -135,24 +153,161 @@ public abstract class TileWorksiteBase extends TileUpdatable implements ITickabl
 
 	protected abstract void updateWorksite();
 
-	@Override
+	public WorksiteStatus getStatus() {
+		return status;
+	}
+
 	/*
-	 * the last line of defence. Anything that still throws inside a worksite's tick is
-	 * caught here: logged once per worksite type with the stack trace, and the worksite rests
-	 * ForeignBlockGuard.SKIP_TICKS before it tries again. Without this the exception ends the server, and the
-	 * worksite's chunk loader brings the crash back at the next start.
+	 * the status for a screen that opens before the first work check (the check waits 20 ticks after a
+	 * load). Worked out once from the same checks update() uses, server side only.
 	 */
+	public WorksiteStatus getStatusForDisplay() {
+		WorksiteStatus base = getBaseStatusForDisplay();
+		if (level == null || level.isClientSide) {
+			return base;
+		}
+		//resting after the catch-all outranks everything; a skipped foreign block or entity shows only
+		//when nothing more important does (otherwise the screen puts it in the line's tooltip)
+		if (isRestingAfterError()) {
+			return WorksiteStatus.RESTING_AFTER_ERROR;
+		}
+		//a worker could not get here (and so gives it no power): say so while it waits
+		if ((base == WorksiteStatus.NO_POWER || base == WorksiteStatus.NONE || base == WorksiteStatus.NOTHING_TO_DO) && level.getGameTime() < workerCantReachUntil) {
+			return WorksiteStatus.WORKER_CANT_REACH;
+		}
+		if ((base == WorksiteStatus.WORKING || base == WorksiteStatus.NOTHING_TO_DO || base == WorksiteStatus.NONE) && foreignBlocks.notice(level) != null) {
+			return WorksiteStatus.SKIPPING_FOREIGN;
+		}
+		return base;
+	}
+
+	/* what is skipped right now, for the Status line and its tooltip; server side, null when nothing */
+	@Nullable
+	public ForeignBlockGuard.Notice getForeignNotice() {
+		return level == null || level.isClientSide ? null : foreignBlocks.notice(level);
+	}
+
+	/* the length of the last catch-all rest */
+	public int restTicks() {
+		return lastRestTicks;
+	}
+
+	/* ticks left of the catch-all rest (0: not resting) */
+	public long restLeft() {
+		return level == null ? 0 : Math.max(0, restingUntil - level.getGameTime());
+	}
+
+	/* a worker could not reach this site; it waits until then (game time) before it tries again */
+	public void workerCantReach(long until) {
+		workerCantReachUntil = Math.max(workerCantReachUntil, until);
+	}
+
+	public void workerReached() {
+		workerCantReachUntil = Long.MIN_VALUE / 2;
+	}
+
+	public boolean isRestingAfterError() {
+		return level != null && level.getGameTime() < restingUntil;
+	}
+
+	private WorksiteStatus getBaseStatusForDisplay() {
+		if (status == WorksiteStatus.NONE && level != null && !level.isClientSide) {
+			if (level.getDirectSignalTo(worldPosition) != 0) {
+				status = WorksiteStatus.REDSTONE;
+			} else {
+				Optional<IWorksiteAction> next = getNextAction();
+				status = next.isEmpty() ? getIdleStatus() : next.get().getEnergyConsumed(efficiencyBonusFactor) <= getTorqueStored(null) ? WorksiteStatus.WORKING : noPowerStatus();
+			}
+		}
+		return status;
+	}
+
+	/* the worker query of noPowerStatus at most every TOOL_CHECK_TICKS: the NO_POWER path runs every tick while it waits */
+	private static final int TOOL_CHECK_TICKS = 100;
+	private long toolCheckedAt = -1; //-1: not checked yet
+	private boolean noToolCached;
+
+	/*
+	 * Why work waits for energy: NO_TOOL when workers are here but none holds the tool this site needs (a crafted worker
+	 * starts with empty hands and nothing said so), else NO_POWER ("waiting for a worker"). Candidates are loaded
+	 * workers the site's owner (or the owner's team) commands that are assigned to this site (within 64 blocks), or
+	 * have no site and stand within 16 blocks.
+	 */
+	public WorksiteStatus noPowerStatus() {
+		if (level == null || level.isClientSide) {
+			return WorksiteStatus.NO_POWER;
+		}
+		long now = level.getGameTime();
+		if (toolCheckedAt < 0 || now < toolCheckedAt || now - toolCheckedAt >= TOOL_CHECK_TICKS) {
+			toolCheckedAt = now;
+			noToolCached = lacksTool();
+		}
+		return noToolCached ? WorksiteStatus.NO_TOOL : WorksiteStatus.NO_POWER;
+	}
+
+	private boolean lacksTool() {
+		Owner siteOwner = getOwner();
+		if (siteOwner == null || siteOwner == Owner.EMPTY || net.shadowmage.ancientwarfare.npc.entity.NpcWorker.toolKey(getWorkType()) == null) {
+			return false;
+		}
+		double near = 16 * 16;
+		java.util.List<net.shadowmage.ancientwarfare.npc.entity.NpcWorker> candidates = level.getEntitiesOfClass(net.shadowmage.ancientwarfare.npc.entity.NpcWorker.class,
+				new net.minecraft.world.phys.AABB(worldPosition).inflate(64), w -> w.isAlive()
+						&& w.hasCommandPermissions(siteOwner.getUUID(), siteOwner.getName())
+						&& (worldPosition.equals(w.getAssignedWorksite())
+						|| w.getAssignedWorksite() == null && w.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5) <= near));
+		return !candidates.isEmpty() && candidates.stream().noneMatch(w -> w.canWorkAt(getWorkType()));
+	}
+
+	/* a worksite tells why its action could not run (for example OUTPUT_FULL), called in processAction */
+	protected void reportStatus(WorksiteStatus reported) {
+		reportedStatus = reported;
+	}
+
+	/* why there is no next action; worksites with a better reason override it */
+	protected WorksiteStatus getIdleStatus() {
+		return WorksiteStatus.NOTHING_TO_DO;
+	}
+
+	/*
+	 * the last line of defence. Anything that still throws inside a worksite's tick (another
+	 * mod's code reached by a path the guards do not cover, or a bug of ours) is caught here: logged once per worksite
+	 * type with the stack trace, and the worksite rests for ForeignBlockGuard.SKIP_TICKS before it tries again. Without
+	 * this the exception ends the server, and the worksite's chunk loader brings the crash back at the next start.
+	 * The Status line then says the site is resting after an error (WorksiteStatus.RESTING_AFTER_ERROR).
+	 */
+	@Override
 	public final void update() {
+		if (isRestingAfterError()) {
+			return; //the whole tick rests, the incremental scan too
+		}
 		try {
 			updateUnguarded();
 		}
 		catch (RuntimeException e) {
-			workRetryDelay = ForeignBlockGuard.SKIP_TICKS;
-			ForeignBlockGuard.worksiteFailed(this, e);
+			restAfterError(e);
 		}
 	}
 
+	/* the catch-all's reaction; public for the showcase picture of the Status line */
+	public void restAfterError(RuntimeException e) {
+		workRetryDelay = 20;
+		long now = level == null ? 0 : level.getGameTime();
+		if (now - lastRestAt > 2L * ForeignBlockGuard.SKIP_TICKS) {
+			restStrikes = 0;
+		}
+		lastRestTicks = ForeignBlockGuard.skipTicks(restStrikes);
+		restStrikes++;
+		lastRestAt = now;
+		restingUntil = level == null ? 0 : now + lastRestTicks;
+		BlockTools.resetRefused();
+		ForeignBlockGuard.worksiteFailed(this, e);
+	}
+
 	private void updateUnguarded() {
+		if (level != null && !level.isClientSide && level.getDirectSignalTo(worldPosition) != 0) {
+			status = WorksiteStatus.REDSTONE;
+		}
 		if (level == null || level.isClientSide || level.getDirectSignalTo(worldPosition) != 0) {
 			return;
 		}
@@ -172,15 +327,33 @@ public abstract class TileWorksiteBase extends TileUpdatable implements ITickabl
 			} else {
 				timeSinceLastActiveCheck--;
 			}
+			if (nextAction.isEmpty()) {
+				status = getIdleStatus();
+			} else if (!hasWork) {
+				if (level.getGameTime() - lastWorkTick > NO_POWER_TICKS && status != WorksiteStatus.REFUSED && status != WorksiteStatus.OUTPUT_FULL) {
+					status = noPowerStatus();
+				}
+			}
 			if (hasWork) {
 				level.getProfiler().popPush("Process Work");
 				IWorksiteAction action = nextAction.get();
+				BlockTools.resetRefused();
+				reportedStatus = null;
 				if (processAction(action)) {
 					torqueCell.setEnergy(torqueCell.getEnergy() - action.getEnergyConsumed(efficiencyBonusFactor));
 					markDirty();
+					lastWorkTick = level.getGameTime();
+					status = level.getGameTime() - lastRefusedTick < REFUSED_SHOW_TICKS ? WorksiteStatus.REFUSED : WorksiteStatus.WORKING;
 				} else {
 					workRetryDelay = 20;
+					if (BlockTools.wasRefused()) {
+						status = WorksiteStatus.REFUSED;
+						lastRefusedTick = level.getGameTime();
+					} else if (reportedStatus != null) {
+						status = reportedStatus;
+					}
 				}
+				BlockTools.resetRefused();
 			}
 			level.getProfiler().pop();
 		}
@@ -401,5 +574,18 @@ public abstract class TileWorksiteBase extends TileUpdatable implements ITickabl
 		active = tag.getBoolean(ACTIVE_TAG);
 		owner = Owner.deserializeFromNBT(tag);
 		BlockTools.notifyBlockUpdate(this);
+	}
+
+	/* the workers' automatic search finds work sites through WorksiteIndex */
+	@Override
+	public void onLoad() {
+		super.onLoad();
+		net.shadowmage.ancientwarfare.core.util.WorksiteIndex.add(this);
+	}
+
+	@Override
+	public void setRemoved() {
+		super.setRemoved();
+		net.shadowmage.ancientwarfare.core.util.WorksiteIndex.remove(this);
 	}
 }

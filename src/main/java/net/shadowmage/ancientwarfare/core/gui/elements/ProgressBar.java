@@ -1,7 +1,7 @@
 package net.shadowmage.ancientwarfare.core.gui.elements;
 
+import net.shadowmage.ancientwarfare.core.gui.theme.Theme;
 import net.minecraft.client.gui.GuiGraphics;
-import net.shadowmage.ancientwarfare.core.util.RenderTools;
 
 public class ProgressBar extends GuiElement {
 
@@ -19,16 +19,9 @@ public class ProgressBar extends GuiElement {
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		if (visible) {
-			RenderTools.renderQuarteredTexture(graphics, widgetTexture2, 256, 256, 0, 0, 256, 40, renderX, renderY, width, height);
-
-			int width = this.width - 6;
-			int y = 234;
-			if (red) {
-				y += 10;
-			}
-			width = (int) ((float) width * progress);
-			//152, 234
-			RenderTools.renderQuarteredTexture(graphics, widgetTexture1, 256, 256, 152, y, 104, 10, renderX + 3, renderY + 3, width, height - 6);
+			Theme.blit(graphics, Theme.Sprite.BAR_TRACK, renderX, renderY, width, height);
+			int width = (int) ((float) (this.width - 6) * progress);
+			Theme.blit(graphics, red ? Theme.Sprite.BAR_FILL_LOW : Theme.Sprite.BAR_FILL, renderX + 3, renderY + 3, width, height - 6);
 		}
 	}
 

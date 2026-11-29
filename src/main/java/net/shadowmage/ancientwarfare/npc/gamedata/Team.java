@@ -36,8 +36,16 @@ public class Team {
 		}
 	}
 
+	/*
+	 * A player without a faction entry (it never logged in on this world: a fake player, or the owner of an NPC placed
+	 * from elsewhere) joins as a member but changes no standing: the team keeps what it has (a new team the factions'
+	 * default standings), and no entry is made for it.
+	 */
 	public void updateFactionStandings(FactionData factionData, String playerName) {
 		PlayerFactionEntry playerEntry = factionData.getEntryFor(playerName);
+		if (playerEntry == null) {
+			return;
+		}
 		for (String factionName : FactionRegistry.getFactionNames()) {
 			updateFactionStanding(factionName, playerEntry, factionData);
 		}
@@ -58,10 +66,10 @@ public class Team {
 
 	private void updateMembersStanding(String factionName, FactionData factionData, int teamStandingChange, String playerToExclude) {
 		for (String playerName : playerMembers) {
-			if (!playerName.equals(playerToExclude)) {
-				int currentPlayerStanding = factionData.getEntryFor(playerName).getStandingFor(factionName);
+			PlayerFactionEntry entry = factionData.getEntryFor(playerName);
+			if (!playerName.equals(playerToExclude) && entry != null) { //a member without an entry has no standing to move
+				int currentPlayerStanding = entry.getStandingFor(factionName);
 				factionData.setStandingFor(playerName, factionName, currentPlayerStanding + (teamStandingChange / playerMembers.size()));
-
 			}
 		}
 	}

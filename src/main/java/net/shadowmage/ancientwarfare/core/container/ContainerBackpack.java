@@ -8,7 +8,6 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.SlotItemHandler;
-import net.neoforged.neoforge.items.wrapper.PlayerMainInvWrapper;
 import net.shadowmage.ancientwarfare.core.item.ItemBackpack;
 import net.shadowmage.ancientwarfare.core.util.EntityTools;
 import net.shadowmage.ancientwarfare.core.util.InventoryTools;
@@ -19,6 +18,7 @@ public class ContainerBackpack extends ContainerBase {
 	public final int backpackSlotIndex;
 	public final InteractionHand hand;
 	public final int guiHeight;
+	public final int rows;
 
 	private final IItemHandler handler;
 
@@ -33,8 +33,8 @@ public class ContainerBackpack extends ContainerBase {
 		handler = InventoryTools.cloneItemHandler(backpackStack.getCapability(Capabilities.ItemHandler.ITEM));
 		int xPos, yPos;
 		for (int i = 0; i < handler.getSlots(); i++) {
-			xPos = (i % 9) * 18 + 8;
-			yPos = (i / 9) * 18 + 8;
+			xPos = 16 + (i % 9) * 18;
+			yPos = 26 + (i / 9) * 18;
 			addSlotToContainer(new SlotItemHandler(handler, i, xPos, yPos) {
 				@Override
 				public boolean mayPlace(ItemStack itemStack) {
@@ -42,8 +42,10 @@ public class ContainerBackpack extends ContainerBase {
 				}
 			});
 		}
-		int height = (ItemBackpack.getSize(backpackStack) + 1) * 18 + 8;
-		guiHeight = addPlayerSlots(height + 8) + 8;
+		//the dark set: 192 x (18 x rows + 132); the player's inventory under a rule, the strip at the bottom
+		rows = (handler.getSlots() + 8) / 9;
+		addPlayerSlots(16, 30 + 18 * rows, 4);
+		guiHeight = 18 * rows + 132;
 	}
 
 	@Override
@@ -53,7 +55,6 @@ public class ContainerBackpack extends ContainerBase {
 		int slotNum;
 		int xPos;
 		int yPos;
-		IItemHandler playerInventory = new PlayerMainInvWrapper(player.getInventory());
 		for (x = 0; x < 9; ++x)//add player hotbar slots
 		{
 			slotNum = x;
@@ -62,14 +63,14 @@ public class ContainerBackpack extends ContainerBase {
 			}//TODO add fake slot in gui
 			xPos = tx + x * 18;
 			yPos = ty + gap + 3 * 18;
-			this.addSlotToContainer(new SlotItemHandler(playerInventory, x, xPos, yPos));
+			this.addSlotToContainer(new Slot(player.getInventory(), x, xPos, yPos));
 		}
 		for (y = 0; y < 3; ++y) {
 			for (x = 0; x < 9; ++x) {
 				slotNum = y * 9 + x + 9;// +9 is to increment past hotbar slots
 				xPos = tx + x * 18;
 				yPos = ty + y * 18;
-				this.addSlotToContainer(new SlotItemHandler(playerInventory, slotNum, xPos, yPos));
+				this.addSlotToContainer(new Slot(player.getInventory(), slotNum, xPos, yPos));
 			}
 		}
 		playerSlots = 35;

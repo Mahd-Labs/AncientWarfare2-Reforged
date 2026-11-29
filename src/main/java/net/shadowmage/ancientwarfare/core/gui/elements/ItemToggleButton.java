@@ -1,10 +1,10 @@
 package net.shadowmage.ancientwarfare.core.gui.elements;
 
+import net.shadowmage.ancientwarfare.core.gui.theme.Theme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
 import net.shadowmage.ancientwarfare.core.gui.GuiContainerBase;
 import net.shadowmage.ancientwarfare.core.gui.Listener;
-import net.shadowmage.ancientwarfare.core.util.RenderTools;
 
 public abstract class ItemToggleButton extends GuiElement {
 	private final ItemStack item;
@@ -47,19 +47,15 @@ public abstract class ItemToggleButton extends GuiElement {
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		if (visible) {
-			int textureSize = 256;
-			int startX = 0;
-			int startY = 40;
+			Theme.Sprite sprite = Theme.Sprite.ITEM_TOGGLE;
 			if (enabled) {
 				if (isMouseOverElement(mouseX, mouseY)) {
-					startY = toggled ? 160 : 80;
+					sprite = toggled ? Theme.Sprite.ITEM_TOGGLE_ON_HOVER : Theme.Sprite.ITEM_TOGGLE_HOVER;
 				} else {
-					startY = toggled ? 120 : 40;
+					sprite = toggled ? Theme.Sprite.ITEM_TOGGLE_ON : Theme.Sprite.ITEM_TOGGLE;
 				}
 			}
-			int usedWidth = 256;
-			int usedHeight = 40;
-			RenderTools.renderQuarteredTexture(graphics, widgetTexture2, textureSize, textureSize, startX, startY, usedWidth, usedHeight, renderX, renderY, width, height);
+			Theme.blit(graphics, sprite, renderX, renderY, width, height);
 			graphics.renderItem(item, renderX + 2, renderY + 2);
 		}
 	}

@@ -73,8 +73,11 @@ public class TileAutoCrafting extends TileWorksiteBase implements ISidedItemHand
 	private void craftItem(NonNullList<ItemStack> resources, NonNullList<ItemStack> reusableStacks) {
 		CraftingContainer invCrafting = AWCraftingManager.fillCraftingMatrixFromInventory(resources);
 		ItemStack result = craftingRecipeMemory.getCraftingResult(invCrafting);
+		//the recipe's own code (result and remaining items) runs before anything is taken out, so
+		//a recipe of another mod that throws costs no ingredients (the catch-all then rests the worksite)
+		NonNullList<ItemStack> recipeRemainders = craftingRecipeMemory.getRemainingItems(invCrafting);
 		InventoryTools.removeItems(resourceInventory, resources);
-		NonNullList<ItemStack> remainingItems = InventoryTools.removeItems(craftingRecipeMemory.getRemainingItems(invCrafting), reusableStacks);
+		NonNullList<ItemStack> remainingItems = InventoryTools.removeItems(recipeRemainders, reusableStacks);
 
 		for (ItemStack stack : remainingItems) {
 			if (stack.isEmpty()) {

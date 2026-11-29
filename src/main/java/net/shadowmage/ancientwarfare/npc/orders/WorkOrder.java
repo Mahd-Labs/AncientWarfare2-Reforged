@@ -28,6 +28,11 @@ public class WorkOrder extends OrderingList<WorkOrder.WorkEntry> implements INBT
 	private WorkPriorityType priorityType = WorkPriorityType.ROUTE;
 	private boolean nightShift;
 
+	/* the most points an order holds */
+	public static int maxSize() {
+		return MAX_SIZE;
+	}
+
 	public boolean isNightShift() {
 		return nightShift;
 	}
@@ -139,6 +144,10 @@ public class WorkOrder extends OrderingList<WorkOrder.WorkEntry> implements INBT
 		 */
 		public Block getBlock(Level world) {
 			return world.getBlockState(blockPosition()).getBlock();
+		}
+
+		public ResourceKey<Level> getDimension() {
+			return dimension;
 		}
 
 		/*

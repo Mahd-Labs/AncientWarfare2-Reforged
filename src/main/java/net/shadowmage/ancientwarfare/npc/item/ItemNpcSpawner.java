@@ -37,6 +37,9 @@ public class ItemNpcSpawner extends ItemBaseNPC {
 	private static final String NPC_SUBTYPE_TAG = "npcSubtype";
 	private static final String FACTION_TAG = "faction";
 	private static final String NPC_STORED_DATA_TAG = "npcStoredData";
+	/* on the creative sub-items: the NPC spawns with its subtype's iron starter gear (crafted spawners have no mark) */
+	/* a mark older creative sub-items carried (iron starter gear); ignored since every class spawner gives an empty hand */
+	private static final String STARTER_GEAR_TAG = "starterGear";
 
 	public ItemNpcSpawner() {
 		super("npc_spawner", new Item.Properties().stacksTo(16));
@@ -48,6 +51,11 @@ public class ItemNpcSpawner extends ItemBaseNPC {
 			tooltip.add(Component.translatable(getDescriptionId(stack)));
 		}
 		tooltip.add(Component.translatable("guistrings.npc.spawner.right_click_to_place"));
+		//a bare Combat NPC or Worker (no class): it becomes what it is handed
+		String type = getNpcType(stack);
+		if (("combat".equals(type) || "worker".equals(type)) && getNpcSubtype(stack).isEmpty()) {
+			tooltip.add(Component.translatable("item.ancientwarfare.npc_spawner.legacy").withStyle(net.minecraft.ChatFormatting.GRAY));
+		}
 	}
 
 	@Override
@@ -97,6 +105,7 @@ public class ItemNpcSpawner extends ItemBaseNPC {
 			}
 			npc.setPos(hit.getX() + 0.5d, hit.getY(), hit.getZ() + 0.5d);
 			npc.setHomeAreaAtCurrentPosition();
+			npc.setHomeSetByPlayer(false); //the placement spot is a default home
 			player.level().addFreshEntity(npc);
 			if (!player.getAbilities().instabuild) {
 				stack.shrink(1);

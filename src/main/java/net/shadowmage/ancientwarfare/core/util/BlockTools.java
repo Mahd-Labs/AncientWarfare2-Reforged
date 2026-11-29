@@ -233,9 +233,33 @@ public class BlockTools {
 		return new BlockPos(x, pos.getY(), z);
 	}
 
+	/*
+	 * siege shots, the structure builder's clearing and the scythe break blocks of other mods
+	 * here; if that block's drop or removal code throws, the block is left standing (false) and the problem is logged once
+	 * per block type, instead of ending the entity, block entity or player action (a server crash in a tick).
+	 */
 	public static boolean breakBlockAndDrop(Level world, BlockPos pos) {
-		return breakBlock(world, pos, 0, true);
+		try {
+			return breakBlock(world, pos, 0, true);
+		}
+		catch (RuntimeException e) {
+			String id;
+			try {
+				id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(world.getBlockState(pos).getBlock()).toString();
+			}
+			catch (RuntimeException ignored) {
+				id = "unknown:block";
+			}
+			if (BREAK_FAILURES_LOGGED.add(id)) {
+				net.shadowmage.ancientwarfare.AncientWarfare.LOG.warn("[ancientwarfare + " + id.split(":")[0] + "] breaking the block " + id + " at "
+						+ pos.toShortString() + " threw an exception; it is left standing. The fault is in that block's mod (stack trace below)."
+						+ " Reported once per block type; please report this line", e);
+			}
+			return false;
+		}
 	}
+
+	private static final java.util.Set<String> BREAK_FAILURES_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
 	public static boolean breakBlock(Level world, BlockPos pos, int fortune, boolean doDrop) {
 		if (world.isClientSide) {
@@ -268,7 +292,40 @@ public class BlockTools {
 	}
 
 	private static boolean canBreakBlock(Level world, BlockPos pos, BlockState state) {
-		return !AWCoreStatics.fireBlockBreakEvents || !NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(world, pos, state, AWFakePlayer.get(world))).isCanceled();
+		if (!AWCoreStatics.fireBlockBreakEvents) {
+			return true;
+		}
+		boolean cancelled = NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(world, pos, state, AWFakePlayer.get(world))).isCanceled();
+		if (cancelled) {
+			markRefused();
+		}
+		return !cancelled;
+	}
+
+	/*
+	 * Whether an action of our fake player (break, or place through a block item) was cancelled by
+	 * another mod since the last reset, typically land protection such as FTB Chunks claims. Read by the worksite that
+	 * ran the action (TileWorksiteBase.update), on the thread that ran it.
+	 */
+	private static final ThreadLocal<Boolean> REFUSED = ThreadLocal.withInitial(() -> false);
+
+	public static void resetRefused() {
+		REFUSED.set(false);
+	}
+
+	public static boolean wasRefused() {
+		return REFUSED.get();
+	}
+
+	public static void markRefused() {
+		REFUSED.set(true);
+	}
+
+	/* a place event of our fake player that ended up cancelled (any priority) counts as refused */
+	public static void onEntityPlace(BlockEvent.EntityPlaceEvent event) {
+		if (event.isCanceled() && event.getEntity() instanceof net.neoforged.neoforge.common.util.FakePlayer && event.getLevel() instanceof Level level && event.getEntity() == AWFakePlayer.get(level)) {
+			markRefused();
+		}
 	}
 
 	public static boolean breakBlockNoDrops(Level world, BlockPos pos, BlockState state) {
@@ -302,6 +359,7 @@ public class BlockTools {
 	public static void notifyBlockUpdate(Level world, BlockPos pos) {
 		BlockState state = world.getBlockState(pos);
 		world.sendBlockUpdated(pos, state, state, 3);
+		CostCounters.syncSend(pos);
 	}
 
 	public static void notifyBlockUpdate(BlockEntity tile) {

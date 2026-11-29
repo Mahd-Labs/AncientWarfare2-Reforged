@@ -96,6 +96,8 @@ public class AWNPCItems {
 	public static final DeferredItem<ItemShield> SHIELD_BUFFLOKA = shield("shield_buffloka", Tiers.WOOD, 336);
 
 	public static final DeferredItem<ItemWorkOrder> WORK_ORDER = register("work_order", ItemWorkOrder::new);
+	//handed out by a worker's screen, no recipe
+	public static final DeferredItem<net.shadowmage.ancientwarfare.npc.item.ItemWorkPointer> WORK_POINTER = register("work_pointer", net.shadowmage.ancientwarfare.npc.item.ItemWorkPointer::new);
 	public static final DeferredItem<ItemUpkeepOrder> UPKEEP_ORDER = register("upkeep_order", ItemUpkeepOrder::new);
 	public static final DeferredItem<ItemCombatOrder> COMBAT_ORDER = register("combat_order", ItemCombatOrder::new);
 	public static final DeferredItem<ItemRoutingOrder> ROUTING_ORDER = register("routing_order", ItemRoutingOrder::new);

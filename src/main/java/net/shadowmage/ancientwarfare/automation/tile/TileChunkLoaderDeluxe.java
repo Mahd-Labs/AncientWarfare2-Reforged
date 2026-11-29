@@ -48,7 +48,22 @@ public class TileChunkLoaderDeluxe extends TileChunkLoaderSimple implements IInt
 		viewers.remove(viewer);
 	}
 
+	/* the chunks the screen offers: the 5 x 5 around the loader's own chunk */
+	public static final int REACH = 2;
+
+	public static boolean inReach(BlockPos loader, ChunkPos chunk) {
+		ChunkPos own = new ChunkPos(loader);
+		return Math.abs(chunk.x - own.x) <= REACH && Math.abs(chunk.z - own.z) <= REACH;
+	}
+
+	/*
+	 * Anyone may change a loader's chunks (as in 1.12), but only within its reach: 1.12 took any coordinate a client
+	 * sent, so a forged client could force-load and generate chunks anywhere through any loader.
+	 */
 	public void addOrRemoveChunk(ChunkPos ccip) {
+		if (!inReach(worldPosition, ccip)) {
+			return;
+		}
 		if (ccipSet.contains(ccip)) {
 			ccipSet.remove(ccip);
 			AWChunkLoader.unforceChunk(chunkTicket, ccip);
@@ -73,6 +88,15 @@ public class TileChunkLoaderDeluxe extends TileChunkLoaderSimple implements IInt
 	@Override
 	protected void forceTicketChunks() {
 		ChunkPos ccip1 = new ChunkPos(worldPosition);
+		//the ticket comes back from the world with the chunks forced before the restart: a chunk that is neither the
+		//loader's own nor in its list (one a forged client forced out of reach before the range check) is let go
+		if (this.chunkTicket != null) {
+			for (ChunkPos stale : new java.util.ArrayList<>(this.chunkTicket.getChunkList())) {
+				if (!stale.equals(ccip1) && !ccipSet.contains(stale)) {
+					AWChunkLoader.unforceChunk(this.chunkTicket, stale);
+				}
+			}
+		}
 		AWChunkLoader.forceChunk(this.chunkTicket, ccip1);
 		for (ChunkPos ccip : ccipSet) {
 			AWChunkLoader.forceChunk(this.chunkTicket, ccip);
@@ -89,7 +113,9 @@ public class TileChunkLoaderDeluxe extends TileChunkLoaderSimple implements IInt
 		for (int i = 0; i < list.size(); i++) {
 			ccipTag = list.getCompound(i);
 			ccip = new ChunkPos(ccipTag.getInt("x"), ccipTag.getInt("z"));
-			ccipSet.add(ccip);
+			if (inReach(worldPosition, ccip)) { //entries a forged client added out of reach are dropped
+				ccipSet.add(ccip);
+			}
 		}
 	}
 

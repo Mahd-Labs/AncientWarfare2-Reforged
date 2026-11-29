@@ -79,6 +79,10 @@
       "text": "Der Arbeiter-NPC ist der generische Überlebens-NPC. Ohne ausgerüstete Werkzeuge hat der NPC keine Rolle/Job. Sie müssen ihnen ein Werkzeug geben um ihnen einen Job zu geben, damit sie an den entsprechenden Maschinen arbeiten zu können. Das einzige, was ein NPC sonst noch braucht, ist Essen. Stelle sicher, dass du ihnen so schnell wie möglich einen Job gibst. Die Materialqualität der Ausrüstung trägt zur Effektivität und zur Arbeitsleistung der Arbeiter bei. Die Arbeiter kehren nachts oder bei Regen automatisch zu ihrem Heimatpunkt zurück. Wenn ein Arbeiter-NPC eine feindliche Entität entdeckt, geht eine Warnung aus und er bewegt sich in Richtung des nächstgelegenen Rathauses oder Heimatpunkts, während er versucht dem Feind auszuweichen. Wenn kein Rathaus vorhanden ist, ist der Heimatpunkt festgelegt. Andere NPCs in der Nähe können auf diese Weise verschiedene Arbeiten in der Nähe beginnen, während in der Nähe befindliche Kampf-NPCs den Feind angreifen können."
     },
     {
+      "content_type": "text",
+      "text": "Ein Arbeiter arbeitet nur mit einem Werkzeug in der Haupthand. Ein hergestellter Arbeiter hat leere Hände: Gib ihm eine Hacke für Pflanzen-, Obst-, Tier- und Fischfarm, eine Axt für die Baumfarm, eine Spitzhacke für den Steinbruch oder einen Hammer für Lagerhaus und Handwerksblöcke."
+    },
+    {
       "content_type": "item",
       "name": "ancientwarfare:work_order"
     },
@@ -214,7 +218,11 @@
     },
     {
       "content_type": "text",
-      "text": "Wenn Sie einen Kampf-NPC mit einem Bogen ausrüsten, wird er zum Bogenschützen. Der Skin des Kampf-NPC ändert sich in den Skin eines Bogenschützen. Wenn dies nicht der Fall ist, ist der Kampf-NPC kein Bogenschütze. Sein Sortiment ist das gleiche wie von einem Skelettmob.\n \n \n \n \n \n"
+      "text": "Wenn Sie einen Kampf-NPC mit einem Bogen ausrüsten, wird er zum Bogenschützen. Der Skin des Kampf-NPC ändert sich in den Skin eines Bogenschützen. Wenn dies nicht der Fall ist, ist der Kampf-NPC kein Bogenschütze. Sein Sortiment ist das gleiche wie von einem Skelettmob."
+    },
+    {
+      "content_type": "text",
+      "text": "Pfeile. Ein Bogenschütze mit echten Pfeilen schießt alle 1,75 Sekunden, und jeder Schuss nutzt seinen Bogen um 1 ab. Ohne Pfeil schießt er alle 2,5 Sekunden einen freien Pfeil, und der Bogen nutzt sich nicht ab. Sein Köcher fasst 64 einfache Pfeile je Stufe. Versorgt ihn ein Lager-Zeughaus, füllt er den Köcher dort aus dem Lager auf, sobald er unter die Hälfte fällt. Spezialpfeile (getränkte, Spektral- und Pfeile anderer Mods) gehören in seine Nebenhand und treffen zuerst Ziele, die ihre Wirkung noch nicht haben. Du kannst ihm auch selbst Pfeile in die Nebenhand legen.\n \n \n \n \n \n"
     },
     {
       "content_type": "item",

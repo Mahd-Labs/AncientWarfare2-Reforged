@@ -10,8 +10,7 @@ import java.util.Optional;
 /*
  * Port notes: replaces the 1.12 CommonProxyStructure / ClientProxyStructure pair and the places where common code
  * called client classes directly (guarded by world.isRemote / @SideOnly). The client entry point
- * (AncientWarfareStructureClient) installs the real implementation; on a dedicated server the no-op defaults stay
- * (PORTING.md rule 4).
+ * (AncientWarfareStructureClient) installs the real implementation; on a dedicated server the no-op defaults stay.
  */
 public class StructureClientHooks {
 	private static StructureClientHooks instance = new StructureClientHooks();

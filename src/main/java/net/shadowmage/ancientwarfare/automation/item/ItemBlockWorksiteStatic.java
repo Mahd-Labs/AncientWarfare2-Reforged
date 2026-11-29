@@ -31,8 +31,6 @@ public class ItemBlockWorksiteStatic extends ItemBlockBase {
 		Level world = context.getLevel();
 		BlockPos pos = context.getClickedPos();
 		Direction playerFacing = player.getDirection();
-		BlockPos pos1 = pos.relative(playerFacing).relative(playerFacing.getCounterClockWise(), 2);
-		BlockPos pos2 = pos.relative(playerFacing, 4).relative(playerFacing.getClockWise(), 4);
 		/*
 		 * TODO validate that block is not inside work bounds of any other nearby worksites ??
          * TODO validate that worksite does not intersect any others
@@ -40,8 +38,18 @@ public class ItemBlockWorksiteStatic extends ItemBlockBase {
 		boolean val = super.placeBlock(context, newState);
 		if (val) {
 			BlockEntity worksite = world.getBlockEntity(pos);
-			if (worksite instanceof IBoundedSite) {
-				((IBoundedSite) worksite).setBounds(pos1, pos2);
+			if (worksite instanceof IBoundedSite site) {
+				/*
+				 * 1.12's area: 1 to 4 ahead, from 2 to the left to 4 to the right, 7 wide. Without a size upgrade the
+				 * farms and the warehouse allow 5, so a new one started wider than it could ever be set back to, and
+				 * the server refused every move of it (public issue 5). The area is now as wide as the block allows,
+				 * up to those 7, from 2 to the left as before (5 wide: 2 to the right; the quarry keeps 7).
+				 */
+				int width = Math.min(7, site.getBoundsMaxWidth());
+				int depth = Math.min(4, site.getBoundsMaxWidth());
+				BlockPos pos1 = pos.relative(playerFacing).relative(playerFacing.getCounterClockWise(), 2);
+				BlockPos pos2 = pos.relative(playerFacing, depth).relative(playerFacing.getClockWise(), width - 3);
+				site.setBounds(pos1, pos2);
 			}
 			if (worksite instanceof IOwnable) {
 				((IOwnable) worksite).setOwner(player);

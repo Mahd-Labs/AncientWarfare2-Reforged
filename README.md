@@ -1,8 +1,27 @@
 # Ancient Warfare 2: Reforged
 
 An unofficial port of the Minecraft mod Ancient Warfare 2 (2.7.0 for Minecraft 1.12.2, by Shadowmage, P3pp3rF1y and
-contributors) to Minecraft 1.21.1 on NeoForge. It is not made or endorsed by the original authors. Status: 1.0.0,
-the first release; keep backups of worlds you care about.
+contributors) to Minecraft 1.21.1 on NeoForge. It is not made or endorsed by the original authors. Status:
+2.0.0-beta.1, the first beta of the 2.0 redesign; 1.0.1 is the stable release. Keep backups of worlds you care about.
+
+## 2.0 beta: a redesigned progression
+
+The 2.0 line changes how the mod progresses, so that working NPCs come first:
+- **No research:** every item can be crafted from the start, most of them in the ordinary crafting table. The research
+  book and station are still in the game but do nothing in this beta.
+- **NPC tiers:** NPCs are promoted to higher tiers from level 10 and keep the levels they earned as a bonus.
+- **Easier to command:** a command wheel for the baton (hold H), a look-at panel for your NPCs and worksites, worksites
+  that say why they are idle, and workers you can send to a worksite.
+- **NPC classes:** NPCs are crafted by class and arrive empty-handed; archers use real arrows from a quiver, and
+  without arrows they shoot slower.
+- **New warehouse blocks:** the Warehouse Armoury equips your NPCs with weapons, tools, armour and arrows from the
+  warehouse; the Warehouse Port serves pipes and hoppers; the Network Link is for AE2 and Refined Storage 2.
+- **Shorter, smarter waits** when NPCs can't reach the armoury, a worksite or a bed, and the look-at panel says what
+  an NPC is waiting for.
+- **FTB Teams (new, untested):** party members are teammates, mutual allies are friends.
+- **A world opened in the beta cannot go back to 1.0.x.** Back it up first.
+
+What changed, known gaps and new config keys: [docs/RELEASE-NOTES-2.0.0-beta.1.md](docs/RELEASE-NOTES-2.0.0-beta.1.md).
 
 ## Why this port
 

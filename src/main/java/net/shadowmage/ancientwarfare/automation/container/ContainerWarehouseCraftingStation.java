@@ -78,8 +78,8 @@ public class ContainerWarehouseCraftingStation extends ContainerTileBase<TileWar
 			addSlotToContainer(slot);
 		}
 
-		int y1 = 8 + 3 * 18 + 8;
-		addPlayerSlots(y1);
+		//relaid screen: under the crafting block, which moved down with its header
+		addPlayerSlots(16, 100, 4);
 		TileWarehouseBase warehouse = tileEntity.getWarehouse();
 		if (warehouse != null) {
 			warehouse.addCraftingViewer(this);

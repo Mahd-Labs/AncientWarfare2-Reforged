@@ -15,12 +15,18 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class GuiTownSelection extends GuiContainerBase<ContainerTownSelection> {
+
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
 	private TownTemplate currentSelection;
 	private CompositeScrolled selectionArea;
 	private Label selection;
 
 	public GuiTownSelection(ContainerBase container) {
-		super(container, 257, 240);
+		super(container, 256, 240); //the 256 rule (was 257)
 	}
 
 	protected GuiTownSelection(ContainerBase container, int imageWidth, int imageHeight) {

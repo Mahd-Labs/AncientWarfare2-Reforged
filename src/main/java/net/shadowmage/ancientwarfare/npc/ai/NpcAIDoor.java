@@ -119,9 +119,11 @@ public class NpcAIDoor extends NpcAI<NpcBase> {
 
 	private boolean isFriendlyInDoor(BlockPos doorPos) {
 		Vec3 doorCenter = Vec3.atCenterOf(doorPos);
-		return !npc.level().getEntitiesOfClass(NpcBase.class,
+		java.util.List<NpcBase> inDoor = npc.level().getEntitiesOfClass(NpcBase.class,
 				new AABB(doorCenter.x, doorCenter.y, doorCenter.z, doorCenter.x, doorCenter.y, doorCenter.z).inflate(2.1D),
-				n -> n != null && !n.isHostileTowards(npc)).isEmpty();
+				n -> n != null && !n.isHostileTowards(npc));
+		net.shadowmage.ancientwarfare.core.util.CostCounters.entityScan(npc, inDoor.size());
+		return !inDoor.isEmpty();
 	}
 
 	private boolean isCloseToDoor(BlockPos doorPos) {

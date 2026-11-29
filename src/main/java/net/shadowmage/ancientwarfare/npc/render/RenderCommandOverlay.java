@@ -73,6 +73,9 @@ public final class RenderCommandOverlay {
 		targetEntities = ItemCommandBaton.getCommandedEntities(mc.level, commandBaton);
 	}
 
+	/* UI prototype (ui-explore): the X command screen's hint line replaces this text HUD; the selection boxes stay */
+	public static boolean drawTextHud = true;
+
 	@SuppressWarnings("unused")
 	@SubscribeEvent
 	public void onRenderGui(RenderGuiEvent.Post evt) {
@@ -84,7 +87,7 @@ public final class RenderCommandOverlay {
 		if (commandBaton.isEmpty()) {
 			return;
 		}
-		if (!mc.getDebugOverlay().showDebugScreen()) {
+		if (drawTextHud && !mc.getDebugOverlay().showDebugScreen()) {
 			List<String> entityNames = new ArrayList<>();
 			for (Entity e : targetEntities) {
 				entityNames.add(e.getName().getString());

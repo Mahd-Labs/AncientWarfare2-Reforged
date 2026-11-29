@@ -59,22 +59,26 @@ public abstract class TileWorksiteFarm extends TileWorksiteBoundedInventory {
 			@Override
 			protected void onContentsChanged(int slot) {
 				shouldCountResources = true;
+				markDirty(); //seeds or bone meal put in or taken out by a hopper, pipe or courier
 			}
 
 			@Override
-			public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-				return isPlantable(stack) ? super.insertItem(slot, stack, simulate) : stack;
+			public boolean isItemValid(int slot, ItemStack stack) {
+				//the filter for every way in: slot clicks and drags (Slot.mayPlace), shift-click, hoppers and pipes
+				return acceptsPlantable(stack);
 			}
 		};
 		miscInventory = new ItemStackHandler(getMiscInventorySize()) {
 			@Override
 			protected void onContentsChanged(int slot) {
 				shouldCountResources = true;
+				markDirty(); //seeds or bone meal put in or taken out by a hopper, pipe or courier
 			}
 
 			@Override
-			public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-				return isMiscItem(stack) ? super.insertItem(slot, stack, simulate) : stack;
+			public boolean isItemValid(int slot, ItemStack stack) {
+				//the filter for every way in: slot clicks and drags (Slot.mayPlace), shift-click, hoppers and pipes
+				return isMiscItem(stack);
 			}
 		};
 		setSideInventory(RelativeSide.FRONT, plantableInventory, RelativeSide.FRONT);
@@ -91,6 +95,22 @@ public abstract class TileWorksiteFarm extends TileWorksiteBoundedInventory {
 
 	protected abstract boolean isPlantable(ItemStack stack);
 
+	/*
+	 * The plantable slots' rule. The server decides: on the client a slot also takes what the class / tag rule calls
+	 * plantable, so a client whose registry files differ from the server's (per-install overrides) never refuses what the
+	 * server would take; the server's answer then comes back with the slot update. Nothing here may throw.
+	 */
+	private boolean acceptsPlantable(ItemStack stack) {
+		boolean rule;
+		try {
+			rule = isPlantable(stack);
+		}
+		catch (RuntimeException e) {
+			rule = false;
+		}
+		return rule || level != null && level.isClientSide && isPlantableItem(stack);
+	}
+
 	protected abstract void scanBlockPosition(BlockPos pos);
 
 	@Override
@@ -101,6 +121,7 @@ public abstract class TileWorksiteFarm extends TileWorksiteBoundedInventory {
 		}
 		if (!blocksToUpdate.isEmpty()) {
 			BlockPos pos = blocksToUpdate.poll();
+			net.shadowmage.ancientwarfare.core.util.CostCounters.blockScan(worldPosition, 1);
 			foreignBlocks.run(level, pos, "scanning", () -> {
 				scanBlockPosition(pos);
 				return true;
@@ -326,5 +347,21 @@ public abstract class TileWorksiteFarm extends TileWorksiteBoundedInventory {
 			return true;
 		}
 		return false;
+	}
+
+	/* FRONT = what the farm plants, BOTTOM = bone meal (isMiscItem) */
+	@Override
+	public String getInventoryNameKey(RelativeSide inventory) {
+		if (inventory == RelativeSide.FRONT) {
+			return getPlantableInventoryNameKey();
+		}
+		if (inventory == RelativeSide.BOTTOM) {
+			return "guistrings.automation.inventory.bonemeal";
+		}
+		return super.getInventoryNameKey(inventory);
+	}
+
+	protected String getPlantableInventoryNameKey() {
+		return "guistrings.automation.inventory.to_plant";
 	}
 }

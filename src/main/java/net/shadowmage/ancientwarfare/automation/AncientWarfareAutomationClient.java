@@ -105,6 +105,7 @@ public final class AncientWarfareAutomationClient {
 	public static void init(IEventBus modBus, ModContainer container) {
 		//1.12 ClientProxyAutomation and the block classes' @SideOnly registerClient registerGui calls
 		NetworkHandlerClient.registerGui(NetworkHandler.GUI_WORKSITE_INVENTORY_SIDE_ADJUST, GuiWorksiteInventorySideSelection::new);
+		NetworkHandlerClient.registerGui(NetworkHandler.GUI_WORKSITE_WORKERS, net.shadowmage.ancientwarfare.automation.gui.GuiWorksiteWorkers::new);
 		NetworkHandlerClient.registerGui(NetworkHandler.GUI_WORKSITE_ANIMAL_CONTROL, GuiWorksiteAnimalControl::new);
 		NetworkHandlerClient.registerGui(NetworkHandler.GUI_WORKSITE_FISH_CONTROL, GuiWorksiteFishControl::new);
 		NetworkHandlerClient.registerGui(NetworkHandler.GUI_WAREHOUSE_CONTROL, GuiWarehouseControl::new);
@@ -124,6 +125,8 @@ public final class AncientWarfareAutomationClient {
 		NetworkHandlerClient.registerGui(NetworkHandler.GUI_STIRLING_GENERATOR, GuiStirlingGenerator::new);
 		NetworkHandlerClient.registerGui(NetworkHandler.GUI_WAREHOUSE_STORAGE, GuiWarehouseStorage::new);
 		NetworkHandlerClient.registerGui(NetworkHandler.GUI_WAREHOUSE_STOCK, GuiWarehouseStockViewer::new);
+		NetworkHandlerClient.registerGui(NetworkHandler.GUI_WAREHOUSE_PORT, net.shadowmage.ancientwarfare.automation.gui.GuiWarehousePort::new);
+		NetworkHandlerClient.registerGui(NetworkHandler.GUI_ARMOURY, net.shadowmage.ancientwarfare.automation.gui.GuiArmoury::new);
 		NetworkHandlerClient.registerGui(NetworkHandler.GUI_WAREHOUSE_CRAFTING, GuiWarehouseCraftingStation::new);
 
 		modBus.addListener(AncientWarfareAutomationClient::initKeyBindings);

@@ -1,11 +1,11 @@
 package net.shadowmage.ancientwarfare.core.gui.elements;
 
+import net.shadowmage.ancientwarfare.core.gui.theme.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.language.I18n;
 import net.shadowmage.ancientwarfare.core.gui.GuiContainerBase.ActivationEvent;
 import net.shadowmage.ancientwarfare.core.gui.Listener;
-import net.shadowmage.ancientwarfare.core.util.RenderTools;
 
 /*
  * Simple checkbox w/ label;<br><br>
@@ -63,13 +63,13 @@ public class Checkbox extends GuiElement {
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		if (visible) {
-			int y = enabled ? isMouseOverElement(mouseX, mouseY) ? 200 : 160 : 120;
-			int x = checked ? 40 : 0;
-			RenderTools.renderQuarteredTexture(graphics, widgetTexture1, 256, 256, x, y, 40, 40, renderX, renderY, width, height);
+			boolean hovered = enabled && isMouseOverElement(mouseX, mouseY);
+			Theme.Sprite sprite = checked ? hovered ? Theme.Sprite.CHECKBOX_ON_HOVER : Theme.Sprite.CHECKBOX_ON : hovered ? Theme.Sprite.CHECKBOX_HOVER : Theme.Sprite.CHECKBOX;
+			Theme.blit(graphics, sprite, renderX, renderY, width, height);
 
 			if (label != null) {
 				int v = (height - 8) / 2;
-				graphics.drawString(Minecraft.getInstance().font, label, renderX + width + 2, renderY + v, 0xffffffff, true);
+				graphics.drawString(Minecraft.getInstance().font, label, renderX + width + 2, renderY + v, (enabled ? Theme.Colour.LABEL : Theme.Colour.BUTTON_TEXT_OFF).get(), false);
 			}
 		}
 	}

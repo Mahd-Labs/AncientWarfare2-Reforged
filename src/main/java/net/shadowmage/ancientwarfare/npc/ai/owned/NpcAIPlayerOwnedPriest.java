@@ -78,17 +78,9 @@ public class NpcAIPlayerOwnedPriest extends NpcAI<NpcPlayerOwned> {
 	}
 
 	private void resurrectTarget() {
-		NpcBase resdNpc = ItemNpcSpawner.createNpcFromItem(npc.level(), entryToRes.stackToSpawn);
+		NpcBase resdNpc = raisedFrom(npc.level(), entryToRes.stackToSpawn);
 		entryToRes.beingResurrected = false;
 		if (resdNpc != null) {
-			if (!AWNPCStatics.persistOrdersOnDeath) {
-				resdNpc.ordersStack = ItemStack.EMPTY;
-				resdNpc.upkeepStack = ItemStack.EMPTY;
-			}
-			for (EquipmentSlot slot : EquipmentSlot.values()) {
-				resdNpc.setItemSlot(slot, ItemStack.EMPTY);
-			}
-			resdNpc.setShieldStack(ItemStack.EMPTY);
 			resdNpc.setOwner(npc.getOwner());
 			resdNpc.setHealth(resdNpc.getMaxHealth() / 2);
 			resdNpc.absMoveTo(npc.getX(), npc.getY(), npc.getZ(), npc.getYRot(), npc.getXRot());
@@ -98,6 +90,29 @@ public class NpcAIPlayerOwnedPriest extends NpcAI<NpcPlayerOwned> {
 		}
 		npc.getTownHall().ifPresent(TileTownHall::informViewers);
 		entryToRes = null;
+	}
+
+	/*
+	 * The NPC a death entry raises, without what dropped at its death. The entry stores the spawner item made before the
+	 * drops, so equipment, shield, the archer's quiver and (unless orders persist) the order items are emptied here, or
+	 * the resurrection would hand back items that already lie on the ground.
+	 */
+	public static NpcBase raisedFrom(net.minecraft.world.level.Level level, ItemStack stackToSpawn) {
+		NpcBase resdNpc = ItemNpcSpawner.createNpcFromItem(level, stackToSpawn);
+		if (resdNpc != null) {
+			if (!AWNPCStatics.persistOrdersOnDeath) {
+				resdNpc.ordersStack = ItemStack.EMPTY;
+				resdNpc.upkeepStack = ItemStack.EMPTY;
+			}
+			for (EquipmentSlot slot : EquipmentSlot.values()) {
+				resdNpc.setItemSlot(slot, ItemStack.EMPTY);
+			}
+			resdNpc.setShieldStack(ItemStack.EMPTY);
+			if (resdNpc instanceof net.shadowmage.ancientwarfare.npc.entity.NpcCombat combat) {
+				combat.setQuiver(0);
+			}
+		}
+		return resdNpc;
 	}
 
 	@Override

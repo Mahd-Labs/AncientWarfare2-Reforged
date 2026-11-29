@@ -14,7 +14,9 @@ public class NpcAIPlayerOwnedIdleWhenHungry extends NpcAI<NpcBase> {
 
 	@Override
 	public boolean canUse() {
-		return super.canUse() && npc.getTarget() == null && npc.requiresUpkeep() && npc.getFoodRemaining() == 0;
+		return super.canUse() && npc.getTarget() == null && npc.requiresUpkeep() && npc.getFoodRemaining() == 0
+				//an unfed NPC with no food to get makes its armoury trip instead of idling
+				&& !(npc instanceof net.shadowmage.ancientwarfare.npc.entity.NpcPlayerOwned owned && owned.fetchGearAI != null && owned.fetchGearAI.tripInsteadOfHunger());
 	}
 
 	@Override

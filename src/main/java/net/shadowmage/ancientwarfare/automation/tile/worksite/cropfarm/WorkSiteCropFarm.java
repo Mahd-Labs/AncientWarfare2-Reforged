@@ -1,5 +1,6 @@
 package net.shadowmage.ancientwarfare.automation.tile.worksite.cropfarm;
 
+import net.shadowmage.ancientwarfare.automation.tile.worksite.WorksiteStatus;
 import net.minecraft.world.level.block.AttachedStemBlock;
 import net.minecraft.world.level.block.StemBlock;
 import net.minecraft.world.level.block.CropBlock;
@@ -276,5 +277,16 @@ public class WorkSiteCropFarm extends TileWorksiteFarm {
 			}
 		}
 		return false;
+	}
+
+	@Override
+	protected String getPlantableInventoryNameKey() {
+		return "guistrings.automation.inventory.seeds";
+	}
+
+	/* empty ground to plant, but nothing in the Seeds inventory */
+	@Override
+	protected WorksiteStatus getIdleStatus() {
+		return !blocksToPlant.isEmpty() && plantableCount <= 0 ? WorksiteStatus.NO_PLANTABLES : super.getIdleStatus();
 	}
 }

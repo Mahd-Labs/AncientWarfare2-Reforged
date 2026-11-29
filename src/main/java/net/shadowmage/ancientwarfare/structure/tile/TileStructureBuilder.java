@@ -148,8 +148,21 @@ public class TileStructureBuilder extends TileUpdatable implements IWorkSite, IO
 
 	private void processWork() {
 		isStarted = true;
-		builder.tick();
+		//the builder is not a worksite, so the worksite catch-all does not cover it; placing or
+		//clearing another mod's block that throws must not crash the server (the crash would come back whenever the area
+		//loads). The step is tried again on the next work unit; logged once per builder type and exception class.
+		try {
+			builder.tick();
+		}
+		catch (RuntimeException e) {
+			if (BUILD_FAILURES_LOGGED.add(builder.getClass().getName() + " " + e.getClass().getName())) {
+				net.shadowmage.ancientwarfare.AncientWarfare.LOG.error("[ancientwarfare] the structure builder at " + worldPosition.toShortString()
+						+ " failed on a block (" + e + "); it tries again. The mod at fault is named in the trace below. Reported once; please report this line", e);
+			}
+		}
 	}
+
+	private static final java.util.Set<String> BUILD_FAILURES_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
 	/*
 	 * should be called immediately after the tile-entity is set into the level
@@ -298,5 +311,18 @@ public class TileStructureBuilder extends TileUpdatable implements IWorkSite, IO
 
 	public StructureBuilderTicked getBuilder() {
 		return builder;
+	}
+
+	/* the workers' automatic search finds work sites through WorksiteIndex */
+	@Override
+	public void onLoad() {
+		super.onLoad();
+		net.shadowmage.ancientwarfare.core.util.WorksiteIndex.add(this);
+	}
+
+	@Override
+	public void setRemoved() {
+		super.setRemoved();
+		net.shadowmage.ancientwarfare.core.util.WorksiteIndex.remove(this);
 	}
 }

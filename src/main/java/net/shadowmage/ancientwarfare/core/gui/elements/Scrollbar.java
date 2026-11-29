@@ -1,10 +1,10 @@
 package net.shadowmage.ancientwarfare.core.gui.elements;
 
+import net.shadowmage.ancientwarfare.core.gui.theme.Theme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.shadowmage.ancientwarfare.core.gui.GuiContainerBase.ActivationEvent;
 import net.shadowmage.ancientwarfare.core.gui.Listener;
 import net.shadowmage.ancientwarfare.core.interfaces.IScrollableCallback;
-import net.shadowmage.ancientwarfare.core.util.RenderTools;
 
 public class Scrollbar extends GuiElement {
 	private static final int MIN_HANDLE_HEIGHT = 10;
@@ -127,8 +127,8 @@ public class Scrollbar extends GuiElement {
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		if (visible) {
-			RenderTools.renderQuarteredTexture(graphics, widgetTexture1, 256, 256, 80, 120, 40, 128, renderX, renderY, width, height);
-			RenderTools.renderQuarteredTexture(graphics, widgetTexture1, 256, 256, 120, 120, 32, 128, renderX + borderSize, renderY + borderSize + handleTop, handleWidth, handleHeight);
+			Theme.blit(graphics, Theme.Sprite.SCROLL_TRACK, renderX, renderY, width, height);
+			Theme.blit(graphics, Theme.Sprite.SCROLL_HANDLE, renderX + borderSize, renderY + borderSize + handleTop, handleWidth, handleHeight);
 		}
 	}
 

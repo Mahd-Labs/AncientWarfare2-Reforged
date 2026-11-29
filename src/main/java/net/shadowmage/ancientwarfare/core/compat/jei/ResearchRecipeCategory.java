@@ -15,18 +15,19 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.shadowmage.ancientwarfare.core.config.AWCoreStatics;
 import net.shadowmage.ancientwarfare.core.crafting.ResearchRecipeBase;
-import net.shadowmage.ancientwarfare.core.init.AWCoreItems;
-import net.shadowmage.ancientwarfare.core.research.ResearchGoal;
+import net.shadowmage.ancientwarfare.core.init.AWCoreBlocks;
 
 import java.util.List;
 
 /*
  * Port notes: 1.12 ResearchRecipeCategory + ResearchRecipeWrapper (JEI 4 split layout and recipe wrapper; JEI 19 has the
  * category do both). Same layout as 1.12: JEI's vanilla crafting layout (116 x 54, 3x3 grid, arrow, output slot), the
- * research the recipe needs drawn at (60, 0) in 0x444444 ("Research disabled" while the research system is off).
- * Icon: the research book (1.12 drew its texture; JEI 19 draws the item).
+ * research the recipe needs drawn at (60, 0) in 0x444444.
+ * Progression redesign: no recipe needs research. These categories now hold only the recipes with counted
+ * ingredients, which a normal crafting grid cannot make (all others are shown under JEI's crafting category); the
+ * label says "Station only" (jei.recipe.station_only) and the icon is the engineering station (was the research book).
+ * The catalysts (engineering station, auto crafting, warehouse crafting station) show where they are made.
  */
 public abstract class ResearchRecipeCategory<T extends ResearchRecipeBase> extends AbstractRecipeCategory<T> {
 	private static final int WIDTH = 116;
@@ -34,7 +35,7 @@ public abstract class ResearchRecipeCategory<T extends ResearchRecipeBase> exten
 	private final ICraftingGridHelper craftingGridHelper;
 
 	protected ResearchRecipeCategory(RecipeType<T> recipeType, Component title, IGuiHelper guiHelper) {
-		super(recipeType, title, guiHelper.createDrawableItemLike(AWCoreItems.RESEARCH_BOOK.get()), WIDTH, HEIGHT);
+		super(recipeType, title, guiHelper.createDrawableItemLike(AWCoreBlocks.ENGINEERING_STATION.get()), WIDTH, HEIGHT);
 		craftingGridHelper = guiHelper.createCraftingGridHelper();
 	}
 
@@ -58,8 +59,7 @@ public abstract class ResearchRecipeCategory<T extends ResearchRecipeBase> exten
 
 	@Override
 	public void draw(T recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
-		String research = AWCoreStatics.useResearchSystem ? I18n.get(ResearchGoal.getUnlocalizedName(recipe.getNeededResearch())) : "Research disabled";
-		guiGraphics.drawString(Minecraft.getInstance().font, research, 60, 0, 0xFF444444, false);
+		guiGraphics.drawString(Minecraft.getInstance().font, I18n.get("jei.recipe.station_only"), 60, 0, 0xFF444444, false);
 	}
 
 	@Override

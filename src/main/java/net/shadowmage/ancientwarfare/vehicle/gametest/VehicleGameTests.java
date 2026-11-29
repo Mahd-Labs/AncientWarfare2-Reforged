@@ -87,6 +87,8 @@ public class VehicleGameTests {
 		final double z;
 		final int lengthChunks;
 		final int southChunks;
+		/* the weapons this lane made: their missiles are discarded wherever they are when the lane is released */
+		final java.util.Set<VehicleBase> weapons = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
 		/* lengthChunks: how many chunks west of the weapon's chunk are loaded (one chunk wide, to keep the test world small) */
 		Lane(GameTestHelper helper, int lengthChunks) {
@@ -125,7 +127,33 @@ public class VehicleGameTests {
 			y = level.getHeight(Heightmap.Types.WORLD_SURFACE, bx, bz);
 		}
 
+		/* the missiles of this lane's weapons, anywhere in the level (a scattered rocket can leave the lane's row) */
+		List<MissileBase> ownMissiles() {
+			List<MissileBase> own = new ArrayList<>();
+			for (net.minecraft.world.entity.Entity e : level.getAllEntities()) {
+				if (e instanceof MissileBase m && m.launcher != null && weapons.contains(m.launcher)) {
+					own.add(m);
+				}
+			}
+			return own;
+		}
+
+		/*
+		 * Discards this lane's missiles that left its chunks. A scattered barrage rocket drifts into the next row; when that
+		 * row's chunks are not loaded it stops there, loses its launcher when it is saved, and flies on into a later test
+		 * that loads the row (ballistaStandTurretFiresBolt saw such rockets). Call it every tick from tests that fire with
+		 * the scatter on.
+		 */
+		void discardStrayMissiles() {
+			for (MissileBase m : ownMissiles()) {
+				if (!chunks.contains(new ChunkPos(m.blockPosition()))) {
+					m.discard();
+				}
+			}
+		}
+
 		void release() {
+			ownMissiles().forEach(MissileBase::discard);
 			AABB all = new AABB(x - lengthChunks * 16 - 32, y - 16, z - 7.9, x + 7.9, y + 200, z + 7.9 + southChunks * 16);
 			level.getEntitiesOfClass(VehicleBase.class, all).forEach(e -> e.discard());
 			level.getEntitiesOfClass(MissileBase.class, all).forEach(e -> e.discard());
@@ -146,11 +174,18 @@ public class VehicleGameTests {
 			vehicle.yRotO = 90;
 			vehicle.localTurretDestRot = vehicle.localTurretRotation = vehicle.localTurretRotationHome = 90;
 			level.addFreshEntity(vehicle);
+			weapons.add(vehicle);
 			return vehicle;
 		}
 
 		List<MissileBase> missiles() {
 			return level.getEntitiesOfClass(MissileBase.class, new AABB(x - lengthChunks * 16 - 32, y - 16, z - 7.9, x + 7.9, y + 300, z + 7.9 + southChunks * 16));
+		}
+	}
+
+	private static void check(GameTestHelper helper, boolean ok, String what) {
+		if (!ok) {
+			throw new net.minecraft.gametest.framework.GameTestAssertException(what);
 		}
 	}
 
@@ -194,26 +229,61 @@ public class VehicleGameTests {
 	/*
 	 * Tracks every missile of the lane. A missile that is removed ended on the segment lastPos -> lastPos + lastMotion
 	 * (MissileBase removes itself before it moves); the impact point is where that segment crosses the ground. A
-	 * missile that stays (bolt, rocket) reports its resting position.
+	 * missile that stays (bolt, rocket) reports its resting position. Each missile object counts once and lands once.
+	 * Missiles of other weapons are counted apart (stray barrage rockets of an earlier test, see Lane.discardStrayMissiles);
+	 * the limit message lists every missile seen.
 	 */
 	private static class Tracker {
 		final Lane lane;
 		final Map<MissileBase, Vec3[]> flying = new HashMap<>();
 		final List<Impact> impacts = new ArrayList<>();
+		final java.util.Set<MissileBase> known = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+		final java.util.Set<MissileBase> landed = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+		/* every missile seen: ammo, id, uuid, position, in ground, removed, age */
+		String describe() {
+			StringBuilder b = new StringBuilder();
+			for (MissileBase m : known) {
+				b.append(" [").append(m.getType().toShortString()).append(" id ").append(m.getId())
+						.append(" ").append(m.getUUID().toString(), 0, 8).append(" at ").append(m.blockPosition().toShortString())
+						.append(m.isInGround() ? " in ground" : "").append(m.isRemoved() ? " removed" : "").append(" age ").append(m.tickCount).append("]");
+			}
+			return b.toString();
+		}
 		int seen = 0;
 
-		Tracker(Lane lane) {
+		final VehicleBase weapon;
+		int foreign = 0;
+		final java.util.Set<MissileBase> strangers = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+		Tracker(Lane lane, VehicleBase weapon) {
 			this.lane = lane;
+			this.weapon = weapon;
 		}
 
 		void tick() {
 			for (MissileBase missile : lane.missiles()) {
-				if (!flying.containsKey(missile) && !missile.isInGround()) {
+				if (landed.contains(missile)) {
+					continue;
+				}
+				/*
+				 * Only this lane's weapon counts. A scattered rocket of an earlier barrage test can cross into the next
+				 * row, stop there in a chunk that is not loaded, and fly on when this lane loads it (launcher null after
+				 * the reload). It then stops again past the lane's west end, still "flying", and the test never ended.
+				 */
+				if (missile.launcher != weapon) {
+					if (strangers.add(missile)) {
+						foreign++;
+					}
+					continue;
+				}
+				if (!missile.isInGround() && known.add(missile)) {
 					seen++;
 				}
 				if (missile.isInGround()) {
 					if (flying.remove(missile) != null) {
 						impacts.add(impact(missile.position(), true));
+						landed.add(missile);
 					}
 					continue;
 				}
@@ -253,7 +323,7 @@ public class VehicleGameTests {
 			vehicle.updateTurretAngles(type.getBasePitchMax(), 90);
 		}
 		load(vehicle, ammo, ammoCount);
-		Tracker tracker = new Tracker(lane);
+		Tracker tracker = new Tracker(lane, vehicle);
 		int[] state = {0};
 		run(helper, lane, () -> {
 			if (state[0] == 0) {
@@ -276,7 +346,8 @@ public class VehicleGameTests {
 				fail(type.getConfigName() + ": no result after " + state[0] + " ticks; vehicle ticks " + vehicle.tickCount + ", removed " + vehicle.isRemoved()
 						+ ", in level " + (lane.level.getEntity(vehicle.getId()) == vehicle) + ", entity ticking " + lane.level.isPositionEntityTicking(vehicle.blockPosition())
 						+ ", pos " + vehicle.blockPosition() + ", missiles seen "
-						+ tracker.seen + ", flying " + tracker.flying.size() + ", impacts " + tracker.impacts.size() + ", ammo left " + vehicle.inventory.ammoInventory.getStackInSlot(0).getCount());
+						+ tracker.seen + ", flying " + tracker.flying.size() + ", impacts " + tracker.impacts.size() + ", missiles of other weapons ignored " + tracker.foreign + ", ammo left " + vehicle.inventory.ammoInventory.getStackInSlot(0).getCount()
+						+ "; missiles:" + tracker.describe());
 			}
 			if (tracker.impacts.size() >= shots && tracker.flying.isEmpty()) {
 				if (tracker.seen != shots) {
@@ -353,6 +424,59 @@ public class VehicleGameTests {
 				fail("missile is not stuck in the ground: " + impact.pos + " stuck=" + impact.stuckInGround);
 			}
 		}
+	}
+
+	/*
+	 * Choosing the ammo (the siege weapon screen's Ammo tab): the rider, or a player with this weapon's inventory screen
+	 * open, may choose; a player without it may not; a screen open on another weapon does not count; a type the weapon
+	 * does not fire is refused.
+	 */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = "vehicleAmmoSelect")
+	public static void ammoChoiceFromTheInventoryScreen(GameTestHelper helper) {
+		if (net.shadowmage.ancientwarfare.gametest.GameTestSupport.skipMockServerPlayerTestWithEpicFight(helper, "ammoChoiceFromTheInventoryScreen")) {
+			return;
+		}
+		ServerLevel level = helper.getLevel();
+		Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
+		VehicleBase[] weapons = new VehicleBase[2];
+		for (int i = 0; i < 2; i++) {
+			weapons[i] = VehicleType.getVehicleForType(level, VehicleRegistry.CATAPULT_STAND_FIXED.getGlobalVehicleType(), 0).orElseThrow();
+			weapons[i].setPos(at.x + i * 4, at.y, at.z);
+			level.addFreshEntity(weapons[i]);
+		}
+		List<IAmmo> types = weapons[0].vehicleType.getValidAmmoTypes();
+		for (VehicleBase weapon : weapons) {
+			load(weapon, types.get(0), 4);
+			weapon.ammoHelper.updateAmmoCounts();
+			weapon.ammoHelper.updateSelectedAmmo(types.get(0).getRegistryName().toString());
+		}
+		net.minecraft.server.level.ServerPlayer withScreen = helper.makeMockServerPlayerInLevel();
+		net.minecraft.server.level.ServerPlayer without = helper.makeMockServerPlayerInLevel();
+		try {
+			withScreen.moveTo(at.x + 1, at.y, at.z);
+			without.moveTo(at.x + 1, at.y, at.z + 1);
+			withScreen.containerMenu = net.shadowmage.ancientwarfare.core.network.NetworkHandler.createContainerForTest(
+					net.shadowmage.ancientwarfare.core.network.NetworkHandler.GUI_VEHICLE_INVENTORY, withScreen, weapons[0].getId(), 0, 0);
+			String second = types.get(1).getRegistryName().toString();
+			java.util.function.BiConsumer<net.minecraft.server.level.ServerPlayer, Object[]> choose = (player, what) ->
+					new net.shadowmage.ancientwarfare.vehicle.network.PacketAmmoSelect((VehicleBase) what[0], (String) what[1]).executeForChecks(player);
+			choose.accept(without, new Object[] {weapons[0], second});
+			check(helper, weapons[0].ammoHelper.getCurrentAmmoType() == types.get(0), "a player without the screen open can't choose the ammo");
+			choose.accept(withScreen, new Object[] {weapons[1], second});
+			check(helper, weapons[1].ammoHelper.getCurrentAmmoType() == types.get(0), "a screen open on another weapon doesn't count");
+			choose.accept(withScreen, new Object[] {weapons[0], AmmoRegistry.ammoBallistaBolt.getRegistryName().toString()});
+			check(helper, weapons[0].ammoHelper.getCurrentAmmoType() == types.get(0), "a type the weapon does not fire is refused");
+			choose.accept(withScreen, new Object[] {weapons[0], second});
+			check(helper, weapons[0].ammoHelper.getCurrentAmmoType() == types.get(1), "the player with the weapon's screen open chooses its ammo, got " + weapons[0].ammoHelper.getCurrentAmmoType());
+		}
+		finally {
+			level.getServer().getPlayerList().remove(withScreen);
+			level.getServer().getPlayerList().remove(without);
+			for (VehicleBase weapon : weapons) {
+				weapon.discard();
+			}
+		}
+		helper.succeed();
 	}
 
 	/* ------------------------------------------------ weapons ------------------------------------------------ */
@@ -671,7 +795,8 @@ public class VehicleGameTests {
 	 * Improvement over 1.12 (config improvements.ammo_fallback): the selected ammunition is taken out of the weapon;
 	 * the weapon selects the other loaded type by itself. With the switch off it stays on the empty type, as in 1.12.
 	 */
-	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+	//own batch: it switches the shared ammo_fallback setting off for a while, which would break other tests running beside it
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 200, batch = "ammoFallbackSwitch1")
 	public static void improvementAmmoFallbackSelectsLoadedType(GameTestHelper helper) {
 		Lane lane = new Lane(helper, 1);
 		boolean saved = AWVehicleStatics.improvements.ammoFallback;
@@ -719,7 +844,8 @@ public class VehicleGameTests {
 	 * Improvement over 1.12 (config improvements.missile_hit_margin, default 0.5; 1.12: 0.3): a bolt that passes 0.4
 	 * blocks beside a zombie's bounding box hits it with the default margin and misses with the 1.12 value.
 	 */
-	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+	//own batch; it changes the shared missileHitMargin, and tests of one batch run at the same time
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 400, batch = "missileMargin1")
 	public static void improvementMissileHitMarginCatchesGrazingShots(GameTestHelper helper) {
 		Lane lane = new Lane(helper, 1);
 		double saved = AWVehicleStatics.improvements.missileHitMargin;
@@ -734,17 +860,43 @@ public class VehicleGameTests {
 			targets[i] = zombie;
 		}
 		int[] ticks = {0};
+		float[] seen = {-1, -1};
+		String[] seenBolt = {"?", "?"};
+		java.util.List<MissileBase> bolts = new java.util.ArrayList<>();
 		run(helper, lane, () -> {
+			//the schedule starts once the lane is entity-ticking at both targets and both shot starts; first in a
+			//batch the lane's chunks were still loading and a bolt never moved (age 0 after 15 ticks)
+			if (ticks[0] == 0) {
+				for (int i = 0; i < 2; i++) {
+					if (!lane.level.isPositionEntityTicking(targets[i].blockPosition()) || !lane.level.isPositionEntityTicking(BlockPos.containing(targets[i].getX() + 2.5, lane.y + 1.3, lane.z + 0.7))) {
+						return;
+					}
+				}
+			}
 			int t = ticks[0]++;
+			if (t == 19) {
+				seen[0] = targets[0].getHealth();
+			}
+			if (t == 34) {
+				seen[1] = targets[0].getHealth();
+			}
 			//one bolt per target, flying west 0.4 blocks south of the target's box (half width 0.3), at chest height
 			for (int i = 0; i < 2; i++) {
 				if (t == 5 + i * 30) {
 					AWVehicleStatics.improvements.missileHitMargin = margins[i];
 					MissileBase bolt = new MissileBase(lane.level);
-					bolt.setMissileParams2(AmmoRegistry.ammoBallistaBolt, (float) (targets[i].getX() + 2.5), (float) (lane.y + 1.0), (float) (lane.z + 0.3 + 0.4), 90, 0, 20);
+					//y + 1.3 (was 1.0, the floor's top face: a bolt could sink onto the floor before it reached the target)
+					bolt.setMissileParams2(AmmoRegistry.ammoBallistaBolt, (float) (targets[i].getX() + 2.5), (float) (lane.y + 1.3), (float) (lane.z + 0.3 + 0.4), 90, 0, 20);
 					lane.level.addFreshEntity(bolt);
+					bolts.add(bolt);
 				}
 				if (t == 5 + i * 30 + 15) {
+					//the bolt is removed before the margin goes back; a bolt that sank onto the floor next to the
+					//target lay there and hit it once the wider margin was back (failed under a fixed noon)
+					if (bolts.size() > i) {
+						seenBolt[i] = (bolts.get(i).isAlive() ? "alive" : "gone") + " at " + bolts.get(i).position() + " moving " + bolts.get(i).getDeltaMovement() + " age " + bolts.get(i).tickCount;
+						bolts.get(i).discard();
+					}
 					AWVehicleStatics.improvements.missileHitMargin = saved;
 				}
 			}
@@ -753,10 +905,10 @@ public class VehicleGameTests {
 				boolean missed = targets[0].getHealth() >= targets[0].getMaxHealth();
 				boolean hit = targets[1].getHealth() < targets[1].getMaxHealth() || !targets[1].isAlive();
 				if (!missed) {
-					fail("with the 1.12 margin of 0.3 the bolt 0.4 blocks beside the target hit it");
+					fail("with the 1.12 margin of 0.3 the bolt 0.4 blocks beside the target hit it (health " + targets[0].getHealth() + "/" + targets[0].getMaxHealth() + ", last damage " + (targets[0].getLastDamageSource() == null ? "none" : targets[0].getLastDamageSource().getMsgId()) + ", pos " + targets[0].blockPosition().toShortString() + ", lane y " + lane.y + ", health at t19 " + seen[0] + ", at t34 " + seen[1] + ", bolt 1 alive " + (bolts.isEmpty() ? "?" : bolts.get(0).isAlive() + " at " + bolts.get(0).position()) + ", dayTime " + lane.level.getDayTime() + ")");
 				}
 				if (!hit) {
-					fail("with the margin of 0.5 the bolt 0.4 blocks beside the target missed it");
+					fail("with the margin of 0.5 the bolt 0.4 blocks beside the target missed it (target " + targets[1].position() + ", bolt 2 at removal: " + seenBolt[1] + ", bolt 1: " + seenBolt[0] + ")");
 				}
 				done(helper, lane);
 			}
@@ -804,7 +956,8 @@ public class VehicleGameTests {
 	 * step) a target standing 0.6 to 0.75 blocks behind an end point is neither reached in that tick nor found in the
 	 * next one; those distances are logged and at least one has to exist, or the test proves nothing.
 	 */
-	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 4000)
+	//own batch; it changes the shared missileHitMargin, and tests of one batch run at the same time
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 4000, batch = "missileMargin2")
 	public static void improvementMissileHitTestCoversTheWholeStep(GameTestHelper helper) {
 		Lane lane = new Lane(helper, 2);
 		boolean savedSweep = AWVehicleStatics.improvements.missileHitSweep;
@@ -893,6 +1046,7 @@ public class VehicleGameTests {
 		int[] ticks = {0};
 		boolean[] started = {false};
 		run(helper, lane, () -> {
+			lane.discardStrayMissiles();
 			int t = ticks[0]++;
 			if (!started[0] && vehicle.tickCount > 5 && vehicle.firingHelper.isReadyToFire()) {
 				if (vehicle.ammoHelper.getCurrentAmmoType() != AmmoRegistry.ammoRocket) {
@@ -928,7 +1082,8 @@ public class VehicleGameTests {
 	 * selected with their count, so the next trigger pull fires them. With the switch off it stays on the flame
 	 * rockets with a count of 0, as in 1.12.
 	 */
-	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 1500)
+	//own batch: it switches the shared ammo_fallback setting off for a while, which would break other tests running beside it
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 1500, batch = "ammoFallbackSwitch2")
 	public static void improvementAmmoFallbackAfterABarrage(GameTestHelper helper) {
 		Lane lane = new Lane(helper, 11);
 		boolean saved = AWVehicleStatics.improvements.ammoFallback;
@@ -938,6 +1093,7 @@ public class VehicleGameTests {
 		//state: 0 = set up, 1 = waiting to fire, 2 = barrage running; pass 0 = switch off, 1 = on
 		int[] state = {0, 0, 0};
 		run(helper, lane, () -> {
+			lane.discardStrayMissiles();
 			boolean improved = state[1] == 1;
 			int t = state[2]++;
 			if (state[0] == 0) {
@@ -1004,7 +1160,8 @@ public class VehicleGameTests {
 	 * way the NPC crew AI aims it (IVehicle.leadTarget, handleSoldierTargetInput, isAimedAt) and fires one bolt
 	 * without scatter. Aimed at where the husk will be, the bolt hits; aimed at where it is (1.12), it passes behind.
 	 */
-	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 3000)
+	//own batch; it sets the shared crewLeadsTargets every tick, as the real-engineer test does
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 3000, batch = "crewLeads1")
 	public static void improvementCrewLeadsMovingTargets(GameTestHelper helper) {
 		Lane lane = new Lane(helper, 3, 1);
 		boolean savedLead = AWVehicleStatics.improvements.crewLeadsTargets;
@@ -1079,12 +1236,13 @@ public class VehicleGameTests {
 	}
 
 	/*
-	 * crew_leads_targets with a real siege engineer on a ballista turret (tester #73: the first test drove the calls
+	 * crew_leads_targets with a real siege engineer on a ballista turret (the first test drove the calls
 	 * without an NPC). A husk walks back and forth across the line of fire 30 blocks away at a zombie's walking speed
 	 * (0.115 blocks per tick), healed after every hit. Without scatter, the same time with the option off and on;
 	 * the improved crew has to hit with at least half of its bolts and more often than the 1.12 aim.
 	 */
-	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 6000)
+	//own batch; it sets the shared crewLeadsTargets every tick, as the moving-targets test does
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 6000, batch = "crewLeads2")
 	public static void improvementCrewLeadsWalkingTargetWithRealEngineer(GameTestHelper helper) {
 		boolean savedLead = AWVehicleStatics.improvements.crewLeadsTargets;
 		boolean savedScatter = AWVehicleStatics.generalSettings.adjustMissilesForAccuracy;

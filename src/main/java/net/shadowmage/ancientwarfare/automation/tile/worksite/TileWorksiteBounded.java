@@ -31,6 +31,7 @@ public abstract class TileWorksiteBounded extends TileWorksiteBase implements IB
 
 	private static final String BB_MIN_TAG = "bbMin";
 	private static final String BB_MAX_TAG = "bbMax";
+	private static final String SHOW_AREA_TAG = "showArea";
 	/*
 			 * minimum position of the work area bounding box, or a single block position if bbMax is not set
 			 * must not be null if this block has a work-area
@@ -43,6 +44,9 @@ public abstract class TileWorksiteBounded extends TileWorksiteBase implements IB
 	private BlockPos bbMax = BlockPos.ZERO;
 
 	AWChunkLoader.Ticket chunkTicket = null;
+
+	/* the area outline in the world, for every player; saved only when off (an old save has none: on) */
+	private boolean showArea = true;
 
 	public TileWorksiteBounded(BlockEntityType<?> type, BlockPos pos, BlockState state) {
 		super(type, pos, state);
@@ -237,8 +241,23 @@ public abstract class TileWorksiteBounded extends TileWorksiteBase implements IB
 	}
 
 	@Override
+	public boolean showArea() {
+		return showArea;
+	}
+
+	/* server side: the Bounds tab's Outline tile; every viewer's renderer gets it with the block update */
+	public void setShowArea(boolean show) {
+		if (showArea != show) {
+			showArea = show;
+			setChanged();
+			net.shadowmage.ancientwarfare.core.util.BlockTools.notifyBlockUpdate(this);
+		}
+	}
+
+	@Override
 	public void readFromNBT(CompoundTag tag) {
 		super.readFromNBT(tag);
+		showArea = !tag.contains(SHOW_AREA_TAG) || tag.getBoolean(SHOW_AREA_TAG);
 		if (tag.contains(BB_MIN_TAG)) {
 			bbMin = BlockPos.of(tag.getLong(BB_MIN_TAG));
 		}
@@ -256,6 +275,9 @@ public abstract class TileWorksiteBounded extends TileWorksiteBase implements IB
 	@Override
 	public void writeToNBT(CompoundTag tag) {
 		super.writeToNBT(tag);
+		if (!showArea) {
+			tag.putBoolean(SHOW_AREA_TAG, false);
+		}
 		if (bbMin != BlockPos.ZERO) {
 			tag.putLong(BB_MIN_TAG, bbMin.asLong());
 		}
@@ -267,6 +289,7 @@ public abstract class TileWorksiteBounded extends TileWorksiteBase implements IB
 	@Override
 	protected void writeUpdateNBT(CompoundTag tag) {
 		super.writeUpdateNBT(tag);
+		tag.putBoolean(SHOW_AREA_TAG, showArea);
 		if (bbMin != BlockPos.ZERO) {
 			tag.putLong(BB_MIN_TAG, bbMin.asLong());
 		}
@@ -278,6 +301,9 @@ public abstract class TileWorksiteBounded extends TileWorksiteBase implements IB
 	@Override
 	protected void handleUpdateNBT(CompoundTag tag) {
 		super.handleUpdateNBT(tag);
+		if (tag.contains(SHOW_AREA_TAG)) {
+			showArea = tag.getBoolean(SHOW_AREA_TAG);
+		}
 		if (tag.contains(BB_MIN_TAG)) {
 			bbMin = BlockPos.of(tag.getLong(BB_MIN_TAG));
 		}

@@ -12,8 +12,7 @@ public class PacketPackCommand extends PacketVehicleBase {
 	@Override
 	public void execute() {
 		//port addition (1.12 trusted every sender): only the player who has the inventory screen of this weapon open may pack it
-		if (sender != null && !sender.level().isClientSide && sender.containerMenu instanceof net.shadowmage.ancientwarfare.vehicle.container.ContainerVehicleInventory
-				&& ((net.shadowmage.ancientwarfare.vehicle.container.ContainerVehicleInventory) sender.containerMenu).vehicle == vehicle && sender.distanceTo(vehicle) < 8.d) {
+		if (senderHasInventoryOpen()) {
 			vehicle.packVehicle();
 		}
 	}

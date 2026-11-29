@@ -25,6 +25,15 @@ public interface IWarehouseStorageTile {
 
 	int extractItem(ItemStack filter, int amount);
 
+	/* by the warehouse's key: the default builds a stack from it; a storage block answers from its own map */
+	default int getQuantityStored(net.shadowmage.ancientwarfare.core.inventory.ItemHashEntry kind) {
+		return getQuantityStored(kind.getItemStack());
+	}
+
+	default int extractItem(net.shadowmage.ancientwarfare.core.inventory.ItemHashEntry kind, int amount) {
+		return extractItem(kind.getItemStack(), amount);
+	}
+
 	int insertItem(ItemStack filter, int amount);
 
 	void addViewer(ContainerWarehouseStorage containerWarehouseStorage);

@@ -69,17 +69,17 @@ public class ContainerEngineeringStation extends ContainerTileBase<TileEngineeri
 
 		Slot slot;
 		for (int y1 = 0; y1 < 2; y1++) {
-			int y2 = y1 * 18 + 8 + 3 * 18 + 4;
+			//relaid screen: "Materials" in 2 rows under the crafting block
+			int y2 = y1 * 18 + 104;
 			for (int x1 = 0; x1 < 9; x1++) {
-				int x2 = x1 * 18 + 8;
+				int x2 = x1 * 18 + 16;
 				int slotNum = y1 * 9 + x1;
 				slot = new SlotItemHandler(tileEntity.extraSlots, slotNum, x2, y2);
 				addSlotToContainer(slot);
 			}
 		}
 
-		int y1 = 8 + 3 * 18 + 8 + 2 * 18 + 4;
-		y1 = this.addPlayerSlots(y1);
+		addPlayerSlots(16, 144, 4);
 	}
 
 	@Override

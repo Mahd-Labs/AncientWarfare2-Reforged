@@ -23,6 +23,12 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class GuiStatue extends GuiContainerBase<ContainerStatue> {
+
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
 	private String selectedPart = "";
 	private boolean hideGUI;
 
@@ -37,9 +43,34 @@ public class GuiStatue extends GuiContainerBase<ContainerStatue> {
 		return Minecraft.getInstance().getWindow();
 	}
 
+	private static final String HINT_ESC = "Press ESC to exit this screen";
+	private static final String HINT_WHEEL = "HINT: Use mouse wheel over values to change them quickly";
+	//right edge of the widest control in the left column (the 100 wide entity button, the Z inputs at 74 + 30)
+	private static final int COLUMN_RIGHT = 104;
+
+	/*
+	 * The screen has no panel and its labels are white over the world: a flat dark panel behind the control column and
+	 * behind the two hint lines keeps them readable over sky, snow or sand. The flat panel colour has no light version,
+	 * so it is the same with the classic option (the labels stay white there too).
+	 */
 	@Override
 	protected void renderBg(GuiGraphics graphics, float var1, int var2, int var3) {
-		//noop
+		int fill = net.shadowmage.ancientwarfare.core.gui.theme.Theme.Colour.PANEL.dark();
+		int line = net.shadowmage.ancientwarfare.core.gui.theme.Theme.Colour.PANEL_LINE.dark();
+		graphics.fill(leftPos, topPos, leftPos + COLUMN_RIGHT + 4, topPos + height, fill);
+		graphics.fill(leftPos + COLUMN_RIGHT + 4, topPos, leftPos + COLUMN_RIGHT + 5, topPos + height, line);
+		if (!selectedPart.isEmpty()) {
+			int x = leftPos + 4 + 120 - 4;
+			int w = Math.max(font.width(HINT_ESC), font.width(HINT_WHEEL)) + 8;
+			int y = topPos + height - 36;
+			graphics.fill(x, y, x + w, y + 32, fill);
+			graphics.renderOutline(x, y, w, 32, line);
+		}
+	}
+
+	@Override
+	protected boolean labelsOverWorld() {
+		return true;
 	}
 
 	@Override
@@ -210,12 +241,13 @@ public class GuiStatue extends GuiContainerBase<ContainerStatue> {
 		addRotationInput(topY, leftOffset + 35, () -> getPartTransformValue(t -> Trig.toDegrees(t.getRotationY())), val -> updatePartTransform(t -> t.setRotationY(Trig.toRadians(val))));
 		addRotationInput(topY, leftOffset + 70, () -> getPartTransformValue(t -> Trig.toDegrees(t.getRotationZ())), val -> updatePartTransform(t -> t.setRotationZ(Trig.toRadians(val))));
 
-		addGuiElement(new Label(leftOffset + 120, height - 32, "Press ESC to exit this screen"));
-		addGuiElement(new Label(leftOffset + 120, height - 16, "HINT: Use mouse wheel over values to change them quickly"));
+		addGuiElement(new Label(leftOffset + 120, height - 32, HINT_ESC));
+		addGuiElement(new Label(leftOffset + 120, height - 16, HINT_WHEEL));
 	}
 
 	@Override
 	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		//noop
+		//no blur and no vanilla background (the world stays visible); the vanilla one is what calls renderBg
+		renderBg(graphics, partialTick, mouseX, mouseY);
 	}
 }

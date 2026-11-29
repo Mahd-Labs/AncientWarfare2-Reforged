@@ -91,8 +91,9 @@ public class WorkSiteAnimalFarm extends TileWorksiteBoundedInventory {
 			}
 
 			@Override
-			public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-				return isFood(stack.getItem()) ? super.insertItem(slot, stack, simulate) : stack;
+			public boolean isItemValid(int slot, ItemStack stack) {
+				//the filter for every way in: slot clicks and drags (Slot.mayPlace), shift-click, hoppers and pipes
+				return isFood(stack.getItem());
 			}
 		};
 
@@ -104,8 +105,9 @@ public class WorkSiteAnimalFarm extends TileWorksiteBoundedInventory {
 			}
 
 			@Override
-			public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-				return isTool(stack.getItem()) ? super.insertItem(slot, stack, simulate) : stack;
+			public boolean isItemValid(int slot, ItemStack stack) {
+				//the filter for every way in: slot clicks and drags (Slot.mayPlace), shift-click, hoppers and pipes
+				return isTool(stack.getItem());
 			}
 		};
 
@@ -445,7 +447,15 @@ public class WorkSiteAnimalFarm extends TileWorksiteBoundedInventory {
 				});
 				if (!killed) {
 					entityCulledIds.remove(culled.getId());
-					culledDrops.remove(culled.getId());
+					//drops already captured before the mod's death hook threw still go into the farm
+					List<ItemStack> captured = culledDrops.remove(culled.getId());
+					if (captured != null) {
+						for (ItemStack stack : captured) {
+							if (!stack.isEmpty()) {
+								InventoryTools.insertOrDropItem(mainInventory, stack, level, worldPosition);
+							}
+						}
+					}
 					return false;
 				}
 				List<ItemStack> capturedDrops = culledDrops.remove(animal.getId());
@@ -561,4 +571,16 @@ public class WorkSiteAnimalFarm extends TileWorksiteBoundedInventory {
 		}
 	}
 
+
+	/* FRONT = animal feed (isFood), BOTTOM = buckets and shears (isTool) */
+	@Override
+	public String getInventoryNameKey(RelativeSide inventory) {
+		if (inventory == RelativeSide.FRONT) {
+			return "guistrings.automation.inventory.feed";
+		}
+		if (inventory == RelativeSide.BOTTOM) {
+			return "guistrings.automation.inventory.tools";
+		}
+		return super.getInventoryNameKey(inventory);
+	}
 }

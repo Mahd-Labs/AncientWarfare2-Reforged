@@ -29,7 +29,7 @@ import javax.annotation.Nullable;
 import java.util.Optional;
 
 /*
- * Port notes: the structure side of the cross module hooks (PORTING.md "Priorities"): what the NPC module asks of the
+ * Port notes: the structure side of the cross module hooks: what the NPC module asks of the
  * structure module (npc.xmod.IStructureHooks; every method is the 1.12 code named in the interface javadoc) and the
  * two hooks core left for this module (BlockTools skippable blocks, CommandUtils block export). Installed from
  * AncientWarfareStructure.init.

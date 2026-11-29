@@ -86,6 +86,7 @@ public abstract class TileUpdatable extends BlockEntity {
 		if (level != null && !level.isClientSide) {
 			BlockState state = getBlockState();
 			level.sendBlockUpdated(worldPosition, state, state, 3);
+			net.shadowmage.ancientwarfare.core.util.CostCounters.syncSend(worldPosition);
 		}
 	}
 }

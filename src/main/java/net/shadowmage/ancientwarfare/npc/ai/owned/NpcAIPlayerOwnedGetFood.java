@@ -19,7 +19,9 @@ public class NpcAIPlayerOwnedGetFood extends NpcAI<NpcPlayerOwned> {
 		}
 		return npc.requiresUpkeep() && npc.getUpkeepPoint().isPresent()
 				&& (npc.getFoodRemaining() == 0 || (isGettingFood() && npc.getFoodRemaining() < npc.getUpkeepAmount()))
-				&& npc.getUpkeepDimensionId() == npc.level().dimension();
+				&& npc.getUpkeepDimensionId() == npc.level().dimension()
+				//an unfed NPC whose upkeep point holds no food makes its armoury trip instead of standing there
+				&& (npc.fetchGearAI == null || !npc.fetchGearAI.tripInsteadOfHunger());
 	}
 
 	private boolean isGettingFood() {

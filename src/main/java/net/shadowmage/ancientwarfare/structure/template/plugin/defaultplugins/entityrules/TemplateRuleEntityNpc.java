@@ -19,6 +19,7 @@ public class TemplateRuleEntityNpc extends TemplateRuleEntity<NpcBase> {
 	protected void updateEntityOnPlacement(int turns, BlockPos pos, NpcBase e) {
 		super.updateEntityOnPlacement(turns, pos, e);
 		e.setHomeAreaAtCurrentPosition();
+		e.setHomeSetByPlayer(false); //a default home
 	}
 
 	@Override

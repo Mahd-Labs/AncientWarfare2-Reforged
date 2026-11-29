@@ -87,6 +87,10 @@
       "text": "The Worker NPC is the generic survival spawned NPC. Without any equipped tools, the NPC does not have any role or job. They must be given a tool to give them a job and the ability to work at the appropriate Machines. The only thing this NPC does is eat your food, so make sure to give them a job as soon as possible. \nFor all Workers, the material quality of the equipment will contribute to the worker’s effectiveness and work output.  A workers level will also contribute to his effectiveness at his current task. Workers will automatically return to their home point at night or whenever it is raining. If a Worker NPC spots a hostile entity they will broadcast an alert and begin moving towards the nearest Town Hall/home point while attempting to evade the enemy.  If no Town Hall is present, or home point set, they will continue working like normal.  Other nearby NPCs may respond to this broadcast in different manners – other nearby Workers and Utility NPCs will begin to flee as well, while nearby Combat NPCs may move to attack the enemy."
     },
     {
+      "content_type": "text",
+      "text": "A worker works only with a tool in its main hand. A crafted worker starts with empty hands: give it a hoe for crop, fruit, animal and fish farms, an axe for tree farms, a pickaxe for the quarry, or a hammer for the warehouse and crafting blocks."
+    },
+    {
       "content_type": "image",
       "path": "/images/NPC_Warning1.jpg",
       "width": 722,
@@ -245,6 +249,10 @@
     {
       "content_type": "text",
       "text": "Equipping a Combat NPC with a Bow will turn him into an Archer. The Combat NPC’s skin will change to the Archer’s Skin, and if this does not happen, then the Combat NPC is not an Archer. In the Archer NPC’s menu is a checkbox marked “Stand Ground”, which can be used to prevent the Archer from moving closer to their target when engaging with one. Offhand, armor slots, and order slots can be set up however you like."
+    },
+    {
+      "content_type": "text",
+      "text": "Arrows. An Archer with a real arrow shoots every 1.75 seconds, and each shot wears its bow by 1. With no arrow it shoots a free arrow every 2.5 seconds, and the bow does not wear. Its quiver holds 64 plain arrows per tier. An Archer served by a Warehouse Armoury refills its quiver there from the warehouse once it is below half. Special arrows (tipped, spectral, other mods' arrows) go in its off hand and are fired first at targets that don't have their effect yet. You can also put arrows in its off hand yourself."
     },
     {
       "content_type": "item",

@@ -1,9 +1,9 @@
 package net.shadowmage.ancientwarfare.core.gui.elements;
 
+import net.shadowmage.ancientwarfare.core.gui.theme.Theme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.shadowmage.ancientwarfare.core.gui.GuiContainerBase;
 import net.shadowmage.ancientwarfare.core.gui.Listener;
-import net.shadowmage.ancientwarfare.core.util.RenderTools;
 
 public class TexturedButton extends GuiElement {
 	private final TextureSet textureSet;
@@ -37,10 +37,9 @@ public class TexturedButton extends GuiElement {
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		if (visible) {
-			int textureSize = 256;
 			boolean mouseOver = isMouseOverElement(mouseX, mouseY);
-			Texture texture = enabled ? mouseOver ? textureSet.getHighlighted() : textureSet.getEnabled() : textureSet.getDisabled();
-			RenderTools.renderQuarteredTexture(graphics, widgetTexture1, textureSize, textureSize, texture.getU(), texture.getV(), textureSet.getWidth(), textureSet.getHeight(), renderX, renderY, width, height);
+			Theme.Sprite sprite = enabled ? mouseOver ? textureSet.getHighlighted() : textureSet.getEnabled() : textureSet.getDisabled();
+			Theme.blit(graphics, sprite, renderX, renderY, width, height);
 		}
 	}
 
@@ -62,23 +61,24 @@ public class TexturedButton extends GuiElement {
 	}
 
 	public enum TextureSet {
-		LEFT_ARROW(Texture.LEFT_ARROW_DISABLED, Texture.LEFT_ARROW_ENABLED, Texture.LEFT_ARROW_HIGHLIGHTED, 10, 16), RIGHT_ARROW(Texture.RIGHT_ARROW_DISABLED, Texture.RIGHT_ARROW_ENABLED, Texture.RIGHT_ARROW_HIGHLIGHTED, 10, 16);
+		LEFT_ARROW(Theme.Sprite.ARROW_LEFT_OFF, Theme.Sprite.ARROW_LEFT, Theme.Sprite.ARROW_LEFT_HOVER, 10, 16),
+		RIGHT_ARROW(Theme.Sprite.ARROW_RIGHT_OFF, Theme.Sprite.ARROW_RIGHT, Theme.Sprite.ARROW_RIGHT_HOVER, 10, 16);
 
-		public Texture getDisabled() {
+		public Theme.Sprite getDisabled() {
 			return disabled;
 		}
 
-		public Texture getEnabled() {
+		public Theme.Sprite getEnabled() {
 			return enabled;
 		}
 
-		public Texture getHighlighted() {
+		public Theme.Sprite getHighlighted() {
 			return highlighted;
 		}
 
-		private final Texture disabled;
-		private final Texture enabled;
-		private final Texture highlighted;
+		private final Theme.Sprite disabled;
+		private final Theme.Sprite enabled;
+		private final Theme.Sprite highlighted;
 
 		public int getWidth() {
 			return width;
@@ -91,32 +91,12 @@ public class TexturedButton extends GuiElement {
 		private final int width;
 		private final int height;
 
-		TextureSet(Texture disabled, Texture enabled, Texture highlighted, int width, int height) {
+		TextureSet(Theme.Sprite disabled, Theme.Sprite enabled, Theme.Sprite highlighted, int width, int height) {
 			this.disabled = disabled;
 			this.enabled = enabled;
 			this.highlighted = highlighted;
 			this.width = width;
 			this.height = height;
-		}
-	}
-
-	private enum Texture {
-		LEFT_ARROW_DISABLED(170, 121), LEFT_ARROW_ENABLED(190, 121), LEFT_ARROW_HIGHLIGHTED(210, 121), RIGHT_ARROW_DISABLED(180, 121), RIGHT_ARROW_ENABLED(200, 121), RIGHT_ARROW_HIGHLIGHTED(220, 121);
-
-		public int getU() {
-			return u;
-		}
-
-		public int getV() {
-			return v;
-		}
-
-		private final int u;
-		private final int v;
-
-		Texture(int u, int v) {
-			this.u = u;
-			this.v = v;
 		}
 	}
 }

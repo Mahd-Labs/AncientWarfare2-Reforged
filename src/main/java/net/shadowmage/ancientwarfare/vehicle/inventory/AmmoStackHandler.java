@@ -21,8 +21,9 @@ public class AmmoStackHandler extends ItemStackHandler {
 	}
 
 	@Override
-	public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-		return isValidAmmo(stack) ? super.insertItem(slot, stack, simulate) : stack;
+	public boolean isItemValid(int slot, ItemStack stack) {
+		//the filter for every way in: slot clicks and drags (Slot.mayPlace), shift-click, hoppers and pipes
+		return isValidAmmo(stack);
 	}
 
 	private boolean isValidAmmo(ItemStack stack) {

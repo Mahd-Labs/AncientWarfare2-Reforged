@@ -38,27 +38,37 @@ public class ItemResearchNotes extends ItemBaseCore {
 
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
+		tooltip.addAll(tooltipLines(stack, clientPlayerName.get()));
+	}
+
+	/*
+	 * The note's lines: the research's name, then whether it is known and what a use does. A note without a research
+	 * (a bare item from a give or another mod's list) says "No Research"; a research id no longer loaded shows the id.
+	 * playerName null (no local player yet): the research counts as not known.
+	 */
+	public static List<Component> tooltipLines(ItemStack stack, String playerName) {
+		List<Component> lines = new java.util.ArrayList<>();
 		CompoundTag tag = ItemTools.getTag(stack);
-		Component researchName = Component.literal("corrupt_item");
+		if (!tag.contains(RESEARCH_NAME_TAG)) {
+			lines.add(Component.translatable("guistrings.research.no_research"));
+			return lines;
+		}
+		String name = tag.getString(RESEARCH_NAME_TAG);
 		boolean known = false;
-		if (tag.contains(RESEARCH_NAME_TAG)) {
-			String name = tag.getString(RESEARCH_NAME_TAG);
-			String playerName = clientPlayerName.get();
-			if (ResearchRegistry.researchExists(name) && playerName != null) {
-				researchName = Component.translatable(ResearchGoal.getUnlocalizedName(name));
-				known = ResearchTracker.INSTANCE.hasClientPlayerCompleted(playerName, name);
-			} else {
-				researchName = Component.literal("missing_goal_for_id_corrupt_item");
-			}
-		}
-		tooltip.add(researchName);
-		if (known) {
-			tooltip.add(Component.translatable("guistrings.research.known_research"));
-			tooltip.add(Component.translatable("guistrings.research.click_to_add_progress"));
+		if (ResearchRegistry.researchExists(name)) {
+			lines.add(Component.translatable(ResearchGoal.getUnlocalizedName(name)));
+			known = playerName != null && ResearchTracker.INSTANCE.hasClientPlayerCompleted(playerName, name);
 		} else {
-			tooltip.add(Component.translatable("guistrings.research.unknown_research"));
-			tooltip.add(Component.translatable("guistrings.research.click_to_learn"));
+			lines.add(Component.literal(name));
 		}
+		if (known) {
+			lines.add(Component.translatable("guistrings.research.known_research"));
+			lines.add(Component.translatable("guistrings.research.click_to_add_progress"));
+		} else {
+			lines.add(Component.translatable("guistrings.research.unknown_research"));
+			lines.add(Component.translatable("guistrings.research.click_to_learn"));
+		}
+		return lines;
 	}
 
 	/*

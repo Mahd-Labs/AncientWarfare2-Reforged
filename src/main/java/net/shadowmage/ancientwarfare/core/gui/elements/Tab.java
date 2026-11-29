@@ -1,11 +1,11 @@
 package net.shadowmage.ancientwarfare.core.gui.elements;
 
+import net.shadowmage.ancientwarfare.core.gui.theme.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.shadowmage.ancientwarfare.core.gui.GuiContainerBase.ActivationEvent;
 import net.shadowmage.ancientwarfare.core.gui.Listener;
 import net.shadowmage.ancientwarfare.core.interfaces.ITabCallback;
-import net.shadowmage.ancientwarfare.core.util.RenderTools;
 
 /*
  * tab element for use by CompositeTabbed.  Only has minimal self function
@@ -44,15 +44,9 @@ public class Tab extends GuiElement {
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		if (visible) {
-			int y = 162;
-			if (selected) {
-				y = 138;
-			}
-			if (!top) {
-				y += 48;
-			}
-			RenderTools.renderQuarteredTexture(graphics, widgetTexture1, 256, 256, 152, y, 104, 24, renderX, renderY, width, 16);
-			graphics.drawString(Minecraft.getInstance().font, label, renderX + 3, renderY + 4, 0xffffffff, true);
+			Theme.Sprite sprite = top ? selected ? Theme.Sprite.TAB_TOP_ON : Theme.Sprite.TAB_TOP : selected ? Theme.Sprite.TAB_BOTTOM_ON : Theme.Sprite.TAB_BOTTOM;
+			Theme.blit(graphics, sprite, renderX, renderY, width, 16);
+			graphics.drawString(Minecraft.getInstance().font, label, renderX + 3, renderY + 4, Theme.Colour.TAB_TEXT.get(), true);
 		}
 	}
 

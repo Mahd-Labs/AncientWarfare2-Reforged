@@ -1,218 +1,327 @@
 package net.shadowmage.ancientwarfare.npc.gui;
 
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.language.I18n;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
-import net.shadowmage.ancientwarfare.core.block.Direction;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.shadowmage.ancientwarfare.automation.block.BlockWorksiteBase;
+import net.shadowmage.ancientwarfare.core.block.BlockRotationHandler;
 import net.shadowmage.ancientwarfare.core.container.ContainerBase;
 import net.shadowmage.ancientwarfare.core.gui.GuiContainerBase;
-import net.shadowmage.ancientwarfare.core.gui.elements.Button;
-import net.shadowmage.ancientwarfare.core.gui.elements.CompositeScrolled;
-import net.shadowmage.ancientwarfare.core.gui.elements.ItemSlot;
-import net.shadowmage.ancientwarfare.core.gui.elements.Label;
-import net.shadowmage.ancientwarfare.core.gui.elements.Line;
-import net.shadowmage.ancientwarfare.core.interfaces.ITooltipRenderer;
-import net.shadowmage.ancientwarfare.core.util.InventoryTools;
-import net.shadowmage.ancientwarfare.core.util.StringTools;
+import net.shadowmage.ancientwarfare.core.gui.kit.GhostSlot;
+import net.shadowmage.ancientwarfare.core.gui.kit.Kit;
+import net.shadowmage.ancientwarfare.core.gui.kit.Painter;
+import net.shadowmage.ancientwarfare.core.gui.kit.RowScroll;
+import net.shadowmage.ancientwarfare.core.gui.kit.StatusStrip;
+import net.shadowmage.ancientwarfare.core.gui.kit.StripText;
+import net.shadowmage.ancientwarfare.core.gui.kit.Tile;
+import net.shadowmage.ancientwarfare.core.gui.theme.Theme;
+import net.shadowmage.ancientwarfare.core.input.InputHandler;
 import net.shadowmage.ancientwarfare.npc.container.ContainerRoutingOrder;
+import net.shadowmage.ancientwarfare.npc.init.AWNPCItems;
 import net.shadowmage.ancientwarfare.npc.orders.RoutingOrder.RoutePoint;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
+/*
+ * The routing order, relaid in the dark set: 256 x 240, master and detail. Top: the route's
+ * points in order, 4 rows of 16 (number, block, name, action, ▲ ▼ ✘) with the kit scroll bar for more. Click a row to
+ * select it; below are the selected point's action, side, wear and tag tiles and its 12 filter slots (kit GhostSlot, the
+ * old click rules), then the strip, then the player's inventory. Changes are sent once, on close, as before.
+ */
 public class GuiRoutingOrder extends GuiContainerBase<ContainerRoutingOrder> {
+	private static final int W = 256;
+	private static final int H = 240;
+	private static final int ROW_Y = 34;
+	private static final int ROW_H = 16;
+	private static final int ROWS = 4;
+	private static final int CONTROLS_Y = 102;
+	private static final int GHOSTS_Y = 121;
+	private static final int STRIP_Y = 140;
+	public static final int FILTERS = 12;
 
 	private boolean hasChanged = false;
-	private CompositeScrolled area;
+	private final Tile[][] rowTiles = new Tile[ROWS][];
+	private final GhostSlot[] ghosts = new GhostSlot[FILTERS];
+	private Tile side;
+	private Tile type;
+	private Tile damage;
+	private Tile tag;
+	private RowScroll scroll;
+	private int selected = 0;
 
 	public GuiRoutingOrder(ContainerBase container) {
-		super(container);
+		super(container, W, H);
+	}
+
+	@Override
+	protected Theme.Set themeSet() {
+		return Theme.relaid();
+	}
+
+	@Override
+	public Component getTitle() {
+		return new ItemStack(AWNPCItems.ROUTING_ORDER.get()).getHoverName();
+	}
+
+	private List<RoutePoint> points() {
+		return getContainer().routingOrder.getEntries();
+	}
+
+	private int count() {
+		return points().size();
+	}
+
+	@Nullable
+	private RoutePoint point() {
+		return selected >= 0 && selected < count() ? points().get(selected) : null;
 	}
 
 	@Override
 	public void initElements() {
-		area = new CompositeScrolled(this, 0, 0, imageWidth, imageHeight - 4 * 18 - 8 - 4 - 8);
-		addGuiElement(area);
+		addGuiElement(new Painter(this::paint));
+		statusStrip = new StatusStrip(1, STRIP_Y, W - 2).idle(() -> StripText.of(point() == null ? Component.translatable("guistrings.npc.ord.empty") : rowText(selected),
+				Component.translatable("guistrings.npc.wo.idle2")));
+		scroll = new RowScroll(ROWS * ROW_H, ROWS, this::count);
+		addVanillaWidget(scroll, 250, ROW_Y);
+		for (int r = 0; r < ROWS; r++) {
+			int row = r;
+			int y = ROW_Y + ROW_H * r;
+			Tile up = new Tile(16, 16, Component.literal("▲"), b -> {
+				int i = index(row);
+				getContainer().routingOrder.increment(i);
+				follow(i, i - 1);
+			}).greyed(() -> index(row) == 0 ? Component.translatable("guistrings.npc.wo.s.first", pointName(index(row))) : null)
+					.strip(() -> StripText.of(Component.translatable("guistrings.npc.wo.s.up", pointName(index(row))), Component.translatable("guistrings.npc.wo.s.order2")));
+			Tile down = new Tile(16, 16, Component.literal("▼"), b -> {
+				int i = index(row);
+				getContainer().routingOrder.decrement(i);
+				follow(i, i + 1);
+			}).greyed(() -> index(row) >= count() - 1 ? Component.translatable("guistrings.npc.wo.s.last", pointName(index(row))) : null)
+					.strip(() -> StripText.of(Component.translatable("guistrings.npc.wo.s.down", pointName(index(row))), Component.translatable("guistrings.npc.wo.s.order2")));
+			Tile remove = new Tile(16, 16, Component.literal("✘"), b -> {
+				int i = index(row);
+				if (i < count()) {
+					getContainer().routingOrder.remove(i);
+					if (selected > i || selected >= count()) {
+						selected = Math.max(0, selected - 1);
+					}
+					hasChanged = true;
+				}
+			}).strip(() -> StripText.of(Component.translatable("guistrings.npc.wo.s.remove", pointName(index(row))), Component.translatable("guistrings.npc.wo.s.order2")));
+			addVanillaWidget(up, 196, y);
+			addVanillaWidget(down, 214, y);
+			addVanillaWidget(remove, 232, y);
+			rowTiles[r] = new Tile[] {up, down, remove};
+		}
+		side = new Tile(48, 16, Component.empty(), b -> {
+			//six faces: five steps forward is one back
+			for (int i = 0; i < (b == 1 ? 5 : 1); i++) {
+				getContainer().routingOrder.changeBlockSide(selected);
+			}
+			hasChanged = true;
+		}).text(this::sideName).rightClicks().strip(() -> StripText.of(Component.translatable("guistrings.npc.ro.s.side", sideName()), sideLine2()));
+		type = new Tile(84, 16, Component.empty(), b -> {
+			getContainer().routingOrder.changeRouteType(selected, b == 1);
+			hasChanged = true;
+		}).text(this::typeName).rightClicks().strip(() -> StripText.of(point() == null ? Component.empty()
+				: Component.translatable(point().getRouteType().getTranslationKey().replaceFirst("^route\\.", "route.s.")), Component.translatable("guistrings.npc.ro.s.type2")));
+		damage = new Tile(48, 16, Component.translatable("guistrings.npc.ro.match_dmg"), b -> {
+			getContainer().routingOrder.toggleIgnoreDamage(selected);
+			hasChanged = true;
+		}).selected(() -> point() != null && !point().getIgnoreDamage()).strip(() -> StripText.of(Component.translatable("guistrings.npc.ro.s.dmg"), null));
+		tag = new Tile(48, 16, Component.translatable("guistrings.npc.ro.match_tag"), b -> {
+			getContainer().routingOrder.toggleIgnoreTag(selected);
+			hasChanged = true;
+		}).selected(() -> point() != null && !point().getIgnoreTag()).strip(() -> StripText.of(Component.translatable("guistrings.npc.ro.s.tag"), null));
+		addVanillaWidget(type, 8, CONTROLS_Y);
+		addVanillaWidget(side, 96, CONTROLS_Y);
+		addVanillaWidget(damage, 148, CONTROLS_Y);
+		addVanillaWidget(tag, 200, CONTROLS_Y);
+		for (int i = 0; i < FILTERS; i++) {
+			int slot = i;
+			ghosts[i] = new GhostSlot(() -> point() == null ? ItemStack.EMPTY : point().getFilterInSlot(slot), stack -> {
+				if (point() != null) {
+					point().setFilter(slot, stack);
+					hasChanged = true;
+				}
+			}).strip(() -> filterStrip(slot));
+			//item origins at x 16 + 18k, y 122: the slot's frame is one pixel out
+			addVanillaWidget(ghosts[i], 15 + 18 * i, GHOSTS_Y);
+		}
 	}
 
 	@Override
 	public void setupElements() {
-		area.clearElements();
-		List<RoutePoint> entries = getContainer().routingOrder.getEntries();
-		ItemSlot slot;
-		Label label;
-		Button button;
-		int totalHeight = 12;
-		int index = 0;
-
-		Block block;
-		BlockPos pos;
-
-		String labelString;
-		for (RoutePoint point : entries) {
-			pos = point.getTarget();
-			block = player.level().getBlockState(pos).getBlock();
-			label = new Label(8, totalHeight, block == null ? "" : block.getName().getString());
-			area.addGuiElement(label);
-
-			label = new Label(120, totalHeight, StringTools.formatPos(pos));
-			area.addGuiElement(label);
-
-			labelString = Direction.getDirectionFor(point.getBlockSide()).getTranslationKey();
-			button = new IndexedButton(8, totalHeight + 10, 55, 12, labelString, index) {
-				@Override
-				protected void onPressed() {
-					getContainer().routingOrder.changeBlockSide(index);
-					refreshGui();
-					hasChanged = true;
-				}
-			};
-			area.addGuiElement(button);
-
-			labelString = point.getRouteType().getTranslationKey();
-			button = new IndexedButton(8 + 55 + 2, totalHeight + 10, 79, 12, labelString, index) {
-				@Override
-				protected void onPressed(int mButton) {
-					getContainer().routingOrder.changeRouteType(index, mButton == 1);
-					refreshGui();
-					hasChanged = true;
-				}
-			};
-			area.addGuiElement(button);
-
-			labelString = point.getIgnoreDamage() ? ChatFormatting.RED.toString() + ChatFormatting.STRIKETHROUGH.toString() : "";
-			labelString += I18n.get("guistrings.dmg");
-			button = new IndexedButton(8 + 55 + 2 + 79 + 2, totalHeight + 10, 38, 12, labelString, index) {
-				@Override
-				protected void onPressed() {
-					getContainer().routingOrder.toggleIgnoreDamage(index);
-					hasChanged = true;
-					refreshGui();
-				}
-			};
-			button.addTooltip(I18n.get("guistrings.dmg.tooltipprefix." + (point.getIgnoreDamage() ? "disabled" : "enabled")) + I18n.get("guistrings.dmg.tooltip"), 28);
-			area.addGuiElement(button);
-
-			labelString = point.getIgnoreTag() ? ChatFormatting.RED.toString() + ChatFormatting.STRIKETHROUGH.toString() : "";
-			labelString += I18n.get("guistrings.tag");
-			button = new IndexedButton(8 + 55 + 2 + 79 + 2 + 38 + 2, totalHeight + 10, 38, 12, labelString, index) {
-				@Override
-				protected void onPressed() {
-					getContainer().routingOrder.toggleIgnoreTag(index);
-					hasChanged = true;
-					refreshGui();
-				}
-			};
-			button.addTooltip(I18n.get("guistrings.tag.tooltipprefix." + (point.getIgnoreTag() ? "disabled" : "enabled")) + I18n.get("guistrings.tag.tooltip"), 28);
-			area.addGuiElement(button);
-
-			for (int i = 0; i < point.getFilterSize(); i++) {
-				slot = new IndexedRoutePointItemSlot(9 + i * 18, totalHeight + 10 + 12 + 2, point.getFilterInSlot(i), this, point, i) {
-					@Override
-					public void onSlotClicked(ItemStack stack, boolean rightClicked) {
-						onFilterSlotClicked(this, point, index, stack, rightClicked);
-					}
-				};
-				area.addGuiElement(slot);
-			}
-
-			button = new IndexedButton(8 + 55 + 2 + 80 + 2 + 40 + 2 + 40, totalHeight, 12, 9, "guistrings.npc.remove_point", index) {
-				@Override
-				protected void onPressed() {
-					getContainer().routingOrder.remove(index);
-					refreshGui();
-					hasChanged = true;
-				}
-			};
-			area.addGuiElement(button);
-
-			button = new IndexedButton(8 + 55 + 2 + 80 + 2 + 40 + 2 + 40, totalHeight + 15, 12, 12, "guistrings.moveup", index) {
-				@Override
-				protected void onPressed() {
-					getContainer().routingOrder.increment(index);
-					refreshGui();
-					hasChanged = true;
-				}
-			};
-			area.addGuiElement(button);
-
-			button = new IndexedButton(8 + 55 + 2 + 80 + 2 + 40 + 2 + 40, totalHeight + 29, 12, 12, "guistrings.movedown", index) {
-				@Override
-				protected void onPressed() {
-					getContainer().routingOrder.decrement(index);
-					refreshGui();
-					hasChanged = true;
-				}
-			};
-			area.addGuiElement(button);
-
-			totalHeight += 18 + 10 + 12 + 8;
-
-			area.addGuiElement(new Line(0, totalHeight - 1, imageWidth - 13, totalHeight - 1, 1, 0x000000ff));
-
-			totalHeight += 6;
-
-			index++;
-		}
-		area.setAreaSize(totalHeight);
 	}
 
-	private void onFilterSlotClicked(ItemSlot slot, RoutePoint point, int index, ItemStack stack, boolean rightClicked) {
-		//TODO move this functionality in as default for item-slots, or toggleable to enable?
-		if (!slot.getStack().isEmpty() && Screen.hasShiftDown()) {
-			if (!rightClicked)//left
-			{
-				slot.getStack().grow(32);
-				point.setFilter(index, slot.getStack());
-			} else if (rightClicked)//right
-			{
-				slot.getStack().shrink(32);
-				if (slot.getStack().getCount() < 1) {
-					slot.getStack().setCount(1);
-				}
-				point.setFilter(index, slot.getStack());
-			}
-		} else if (!slot.getStack().isEmpty() && Screen.hasControlDown()) {
-			if (!rightClicked)//left
-			{
-				slot.getStack().grow(1);
-				point.setFilter(index, slot.getStack());
-			} else if (rightClicked)//right
-			{
-				slot.getStack().shrink(1);
-				if (slot.getStack().getCount() < 1) {
-					slot.getStack().setCount(1);
-				}
-				point.setFilter(index, slot.getStack());
-			}
-		} else {
-			if (stack.isEmpty()) {
-				point.setFilter(index, ItemStack.EMPTY);
-				slot.setItem(ItemStack.EMPTY);
-			} else {
-				if (InventoryTools.doItemStacksMatchRelaxed(stack, slot.getStack())) {
-					if (!rightClicked)//left
-					{
-						slot.getStack().grow(stack.getCount());
-						point.setFilter(index, slot.getStack());
-					} else if (rightClicked)//right
-					{
-						slot.getStack().shrink(stack.getCount());
-						if (slot.getStack().getCount() < 1) {
-							slot.getStack().setCount(1);
-						}
-						point.setFilter(index, slot.getStack());
-					}
-				} else {
-					stack = stack.copy();
-					point.setFilter(index, stack);
-					slot.setItem(stack);
-				}
-			}
+	private int index(int row) {
+		return scroll.first() + row;
+	}
+
+	/* a move keeps the picked point picked */
+	private void follow(int from, int to) {
+		if (selected == from) {
+			selected = Math.max(0, Math.min(count() - 1, to));
+		} else if (selected == to) {
+			selected = from;
 		}
 		hasChanged = true;
+	}
+
+	@Override
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+		if (selected >= count()) {
+			selected = Math.max(0, count() - 1);
+		}
+		for (int r = 0; r < ROWS; r++) {
+			boolean shown = index(r) < count();
+			for (Tile tile : rowTiles[r]) {
+				tile.visible = shown;
+				tile.active = shown;
+			}
+		}
+		boolean detail = point() != null;
+		for (Tile tile : new Tile[] {side, type, damage, tag}) {
+			tile.visible = detail;
+			tile.active = detail;
+		}
+		for (GhostSlot ghost : ghosts) {
+			ghost.visible = detail;
+			ghost.active = detail;
+		}
+		super.render(graphics, mouseX, mouseY, partialTicks);
+	}
+
+	@Override
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		int row = rowAt((int) mouseX - leftPos, (int) mouseY - topPos);
+		if (row >= 0 && button == 0) {
+			selected = index(row);
+			Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+			return true;
+		}
+		return super.mouseClicked(mouseX, mouseY, button);
+	}
+
+	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		if (mouseY >= topPos + ROW_Y && mouseY < topPos + ROW_Y + ROWS * ROW_H && scroll.wheel(scrollY)) {
+			return true;
+		}
+		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+	}
+
+	@Nullable
+	private Level level() {
+		return Minecraft.getInstance().level;
+	}
+
+	private boolean loaded(BlockPos pos) {
+		Level level = level();
+		return level != null && level.isLoaded(pos);
+	}
+
+	private Component pointName(int index) {
+		if (index >= count()) {
+			return Component.empty();
+		}
+		BlockPos pos = points().get(index).getTarget();
+		return loaded(pos) ? level().getBlockState(pos).getBlock().getName() : Component.translatable("guistrings.npc.wo.not_loaded");
+	}
+
+	private Component sideName() {
+		Direction dir = point() == null ? Direction.DOWN : point().getBlockSide();
+		return Component.translatable("guistrings.inventory.direction." + dir.getName());
+	}
+
+	/* on a worksite, the face as its Sides screen names it (Front, Back, Left, ...) */
+	private Component sideLine2() {
+		RoutePoint point = point();
+		if (point != null && loaded(point.getTarget())) {
+			BlockState state = level().getBlockState(point.getTarget());
+			if (state.hasProperty(BlockWorksiteBase.FACING)) {
+				BlockRotationHandler.RelativeSide face = BlockRotationHandler.RelativeSide.getSideViewed(BlockRotationHandler.RotationType.FOUR_WAY,
+						state.getValue(BlockWorksiteBase.FACING), point.getBlockSide());
+				return Component.translatable("guistrings.npc.ro.s.side_ws", Component.translatable(face.getTranslationKey()));
+			}
+		}
+		return Component.translatable("guistrings.npc.uo.s.side2");
+	}
+
+	private StripText filterStrip(int slot) {
+		ItemStack stack = point() == null ? ItemStack.EMPTY : point().getFilterInSlot(slot);
+		return StripText.of(stack.isEmpty() ? Component.translatable("guistrings.npc.ro.s.filter")
+				: Component.translatable("guistrings.npc.ro.s.filter_set", stack.getHoverName(), stack.getCount()), Component.translatable("guistrings.npc.ro.s.filter2"));
+	}
+
+	private Component rowText(int index) {
+		BlockPos pos = points().get(index).getTarget();
+		return Component.translatable("guistrings.npc.ro.s.row", index + 1, pointName(index), pos.getX() + " " + pos.getY() + " " + pos.getZ());
+	}
+
+	private Component typeName() {
+		return point() == null ? Component.empty() : Component.translatable(point().getRouteType().getTranslationKey());
+	}
+
+	private void paint(GuiGraphics graphics, int left, int top, int mouseX, int mouseY) {
+		Kit.icon(graphics, new ItemStack(AWNPCItems.ROUTING_ORDER.get()), left + 4, top + 4, false);
+		Kit.title(graphics, getTitle(), left + 24, top + 8, 160, Theme.Colour.KIT_TITLE.get(), false);
+		Kit.textRight(graphics, Component.translatable("guistrings.npc.ord.count", count()), left + 248, top + 8, Theme.Colour.KIT_SEC.get(), false);
+		if (count() == 0) {
+			graphics.drawString(font, Component.translatable("guistrings.npc.ord.empty"), left + 8, top + ROW_Y + 4, Theme.Colour.KIT_BODY.get(), false);
+			Kit.text(graphics, Component.translatable("guistrings.npc.ord.empty2", InputHandler.ALT_ITEM_USE_1.getTranslatedKeyMessage()), left + 8, top + ROW_Y + 16, 240,
+					Theme.Colour.KIT_HINT.get(), false);
+			return;
+		}
+		graphics.drawString(font, Component.translatable("guistrings.npc.ro.col_point"), left + 28, top + 24, Theme.Colour.KIT_HINT.get(), false);
+		graphics.drawString(font, Component.translatable("guistrings.npc.ro.col_does"), left + 140, top + 24, Theme.Colour.KIT_HINT.get(), false);
+		int hovered = rowAt(mouseX - left, mouseY - top);
+		for (int r = 0; r < ROWS && index(r) < count(); r++) {
+			int i = index(r);
+			int y = top + ROW_Y + ROW_H * r;
+			if (i == selected) {
+				graphics.fill(left + 4, y, left + 194, y + ROW_H, Theme.Colour.KIT_SEL.get());
+			} else if (r == hovered) {
+				graphics.fill(left + 4, y, left + 194, y + ROW_H, Theme.Colour.KIT_ROW_HOVER.get());
+			}
+			RoutePoint point = points().get(i);
+			BlockPos pos = point.getTarget();
+			Kit.textRight(graphics, Component.literal(String.valueOf(i + 1)), left + 20, y + 4, Theme.Colour.KIT_SEC.get(), false);
+			boolean shown = loaded(pos);
+			ItemStack icon = shown ? new ItemStack(level().getBlockState(pos).getBlock()) : ItemStack.EMPTY;
+			Kit.icon(graphics, icon.isEmpty() ? new ItemStack(AWNPCItems.ROUTING_ORDER.get()) : icon, left + 28, y, !shown || icon.isEmpty());
+			Kit.text(graphics, pointName(i), left + 46, y + 4, 70, shown ? Theme.Colour.KIT_BODY.get() : Theme.Colour.KIT_HINT.get(), false);
+			Kit.text(graphics, Component.translatable(point.getRouteType().getTranslationKey()), left + 120, y + 4, 72, Theme.Colour.KIT_SEC.get(), false);
+		}
+	}
+
+	private int rowAt(int x, int y) {
+		if (x < 4 || x >= 194 || y < ROW_Y) {
+			return -1;
+		}
+		int row = (y - ROW_Y) / ROW_H;
+		return row < ROWS && index(row) < count() ? row : -1;
+	}
+
+	@Nullable
+	@Override
+	protected StripText elementStrip(int mouseX, int mouseY) {
+		int row = rowAt(mouseX - leftPos, mouseY - topPos);
+		if (row < 0) {
+			return null;
+		}
+		return StripText.of(rowText(index(row)), Component.translatable(scroll.scrolls() ? "guistrings.npc.ord.scroll" : "guistrings.npc.ro.s.row2"));
+	}
+
+	/* for the showcase */
+	public int selectedForChecks() {
+		return selected;
 	}
 
 	@Override
@@ -222,25 +331,4 @@ public class GuiRoutingOrder extends GuiContainerBase<ContainerRoutingOrder> {
 		}
 		return super.onGuiCloseRequested();
 	}
-
-	private class IndexedRoutePointItemSlot extends ItemSlot {
-		final RoutePoint point;
-		final int index;
-
-		public IndexedRoutePointItemSlot(int topLeftX, int topLeftY, ItemStack item, ITooltipRenderer render, RoutePoint point, int index) {
-			super(topLeftX, topLeftY, item, render);
-			this.point = point;
-			this.index = index;
-		}
-	}
-
-	private class IndexedButton extends Button {
-		final int index;
-
-		public IndexedButton(int topLeftX, int topLeftY, int width, int height, String text, int index) {
-			super(topLeftX, topLeftY, width, height, text);
-			this.index = index;
-		}
-	}
-
 }

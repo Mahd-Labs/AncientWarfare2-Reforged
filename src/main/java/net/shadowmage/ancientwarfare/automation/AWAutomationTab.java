@@ -40,9 +40,12 @@ public class AWAutomationTab {
 				output.accept(AWAutomationBlocks.AUTO_CRAFTING_ITEM.get());
 				output.accept(AWAutomationBlocks.WAREHOUSE_CONTROL_ITEM.get());
 				output.accept(AWAutomationBlocks.WAREHOUSE_INTERFACE_ITEM.get());
+				output.accept(AWAutomationBlocks.WAREHOUSE_PORT_ITEM.get());
+				output.accept(AWAutomationBlocks.WAREHOUSE_NETWORK_LINK_ITEM.get());
 				output.accept(AWAutomationBlocks.WAREHOUSE_CRAFTING_ITEM.get());
 				acceptAll(output, AWAutomationBlocks.WAREHOUSE_STORAGE_ITEMS);
 				output.accept(AWAutomationBlocks.WAREHOUSE_STOCK_VIEWER_ITEM.get());
+				output.accept(AWAutomationBlocks.ARMOURY_ITEM.get());
 				output.accept(AWAutomationBlocks.WAREHOUSE_STOCK_LINKER_ITEM.get());
 				output.accept(AWAutomationBlocks.MAILBOX_ITEM.get());
 				acceptAll(output, AWAutomationBlocks.FLYWHEEL_CONTROLLER_ITEMS);

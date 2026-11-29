@@ -91,6 +91,8 @@ public class AWAutomationStatics extends ModConfiguration {
 	public static final double torqueToMj = 1.d;
 
 	public static boolean renderWorkBounds = true;
+	/* the fruit farm finds right-click fruit by itself (age at its maximum, takes bone meal) */
+	public static boolean fruitFarmAutoDetectRightClick = true;
 
 	public static String[] animal_farm_pickups = new String[] {"minecraft:leather",
 			"minecraft:beef",
@@ -125,6 +127,7 @@ public class AWAutomationStatics extends ModConfiguration {
 	private ModConfigSpec.IntValue energyMinNetworkUpdateFrequencyValue;
 	private ModConfigSpec.BooleanValue enableEnergyNetworkUpdatesValue;
 	private ModConfigSpec.IntValue mailboxTimePerBlockValue;
+	private ModConfigSpec.BooleanValue fruitFarmAutoDetectRightClickValue;
 	private ModConfigSpec.IntValue mailboxTimeForDimensionValue;
 	private ModConfigSpec.DoubleValue lowEfficiencyFactorValue;
 	private ModConfigSpec.DoubleValue medEfficiencyFactorValue;
@@ -192,6 +195,9 @@ public class AWAutomationStatics extends ModConfiguration {
 		handCrankedGeneratorOutputValue = dbl("hand_cranked_generator_output_factor", hand_cranked_generator_output, "Factor applied to energy output from hand-cranked generator.\n" + "Default = " + hand_cranked_generator_output + "\n" + "Lower values reduce output.\nHigher values increase output.\n" + "Zero or negative values will result in no energy output");
 		windmillPerSizeOutputValue = dbl("windmill_per_size_output_factor", windmill_per_size_output, "Factor applied to energy output from windmill based on size.\n" + "Default = " + windmill_per_size_output + "\n" + "Lower values reduce output.\nHigher values increase output.\n" + "Zero or negative values will result in no energy output");
 		animalFarmPickupsValue = config.comment("List of items that Animal Farms can pickup\n" + "Animal farms will periodically pickup any of these items detected (if they're not caught on-demand by the farmer culling animals).\n" + "Use the format modid:itemid").defineListAllowEmpty("animal_farm_pickups", new ArrayList<>(Arrays.asList(animal_farm_pickups)), () -> "", o -> o instanceof String);
+		fruitFarmAutoDetectRightClickValue = config.comment("The fruit farm also picks, with a right-click, fruit of other mods that nobody listed: any block that takes bone meal and\n"
+				+ "has an integer property \"age\" at its highest value. Blocks in the block tag ancientwarfare:fruit_farm/right_click are always picked;\n"
+				+ "ancientwarfare:fruit_farm/never_right_click is never clicked.\nDefault = true").define("fruit_farm_auto_detect_right_click", true);
 		config.pop();
 
 		config.push(clientOptions);
@@ -232,6 +238,7 @@ public class AWAutomationStatics extends ModConfiguration {
 		windmill_per_size_output = windmillPerSizeOutputValue.get();
 		enable_energy_client_updates = enableEnergyClientUpdatesValue.get();
 		renderWorkBounds = renderWorkBoundsValue.get();
+		fruitFarmAutoDetectRightClick = fruitFarmAutoDetectRightClickValue.get();
 		animal_farm_pickups = animalFarmPickupsValue.get().toArray(new String[0]);
 	}
 

@@ -1,11 +1,11 @@
 package net.shadowmage.ancientwarfare.core.gui.elements;
 
+import net.shadowmage.ancientwarfare.core.gui.theme.Theme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.shadowmage.ancientwarfare.core.gui.GuiContainerBase;
 import net.shadowmage.ancientwarfare.core.gui.GuiContainerBase.ActivationEvent;
 import net.shadowmage.ancientwarfare.core.gui.Listener;
 import net.shadowmage.ancientwarfare.core.interfaces.ITabCallback;
-import net.shadowmage.ancientwarfare.core.util.RenderTools;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -154,7 +154,7 @@ public class CompositeTabbed extends Composite implements ITabCallback {
 		if (hasBottomTabs) {
 			height -= 13;
 		}
-		RenderTools.renderQuarteredTexture(graphics, backgroundTextureLocation, 256, 256, 0, 0, 256, 240, renderX, topY, width, height);
+		Theme.blit(graphics, Theme.Sprite.PANEL, renderX, topY, width, height);
 		setViewport(graphics);
 		for (GuiElement element : this.tabs.values()) {
 			element.render(graphics, mouseX, mouseY, partialTick);

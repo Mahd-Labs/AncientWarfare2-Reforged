@@ -104,9 +104,23 @@ public class StructureTemplateManager {
 		return loadedTemplates.entrySet().stream().filter(e -> e.getValue().getValidationSettings().isSurvival()).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 	}
 
-	/* server side: a client asked for a template (1.12: PacketStructure with the syncTemplate tag) */
-	public static void onTemplateRequest(String name) {
-		getTemplate(name).ifPresent(StructureTemplateManager::syncTemplateToClient);
+	/*
+	 * server side: a client asked for a template (1.12: PacketStructure with the syncTemplate tag). 1.12 answered every
+	 * player with it; only the asker gets it now, and a player not in creative only a template of the survival list (the
+	 * only ones its screens show).
+	 */
+	public static void onTemplateRequest(ServerPlayer player, String name) {
+		getTemplate(name).filter(template -> mayFetch(player, template)).ifPresent(template -> {
+			if (isDedicatedServer()) {
+				PacketStructure pkt = new PacketStructure();
+				pkt.packetData.put(SINGLE_STRUCTURE_TAG, template.serializeNBT());
+				NetworkHandler.sendToPlayer(player, pkt);
+			}
+		});
+	}
+
+	public static boolean mayFetch(net.minecraft.world.entity.player.Player player, StructureTemplate template) {
+		return player.isCreative() || template.getValidationSettings().isSurvival();
 	}
 
 	public static void onTemplateData(CompoundTag tag) {

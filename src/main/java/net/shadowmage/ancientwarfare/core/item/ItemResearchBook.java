@@ -26,13 +26,13 @@ public class ItemResearchBook extends ItemBaseCore {
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
 		super.appendHoverText(stack, context, tooltip, flag);
+		//research has no use in the beta; the line says so first
+		tooltip.add(Component.translatable("guistrings.research.beta_no_use").withStyle(net.minecraft.ChatFormatting.GOLD));
+		tooltip.add(Component.translatable("guistrings.research.beta_undecided").withStyle(net.minecraft.ChatFormatting.GRAY));
+		//no "use the item to assign / to view" hints while research has no use; a bound book still names its researcher
 		String name = getResearcherName(stack);
-		if (name == null) {
-			tooltip.add(Component.translatable("guistrings.research.researcher_name").append(": ").append(Component.translatable("guistrings.research.no_researcher")));
-			tooltip.add(Component.translatable("guistrings.research.right_click_to_bind"));
-		} else {
+		if (name != null) {
 			tooltip.add(Component.translatable("guistrings.research.researcher_name").append(": " + name));
-			tooltip.add(Component.translatable("guistrings.research.right_click_to_view"));
 		}
 	}
 

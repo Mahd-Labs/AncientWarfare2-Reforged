@@ -125,7 +125,10 @@ public class WorldGenGameTests {
 	 * tick handler runs) selects the only registered world gen template, validates the position, registers the
 	 * structure in the structure map and the tick handler builds it
 	 */
-	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+	//timeout: the budgeted build waits up to 200 ticks for its chunks before it places (and then loads any still missing);
+	//a timeout equal to that wait failed whenever the chunks took that long (seen once under Epic Fight, "floor blocks: 0"
+	//with the build finishing in the next tick)
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 600)
 	public static void worldGeneratorPlacesStructure(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		String name = "gametest_worldgen_hut";

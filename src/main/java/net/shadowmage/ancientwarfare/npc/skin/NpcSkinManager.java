@@ -27,9 +27,9 @@ import java.util.stream.Stream;
  * resources, so a skin is simply the texture "ancientwarfare:skin_pack/<file>" (file names lower-cased, see
  * skin_pack/_renamed.txt) and no image loading is needed; this class is common code (the type lists are needed by
  * the containers as well). Files are listed in sorted order (1.12: directory order of the jar).
- * Reduced: skins from the config folder and player-name skins (Mojang profile lookup) are not loaded - the client
- * may install playerSkinLookup; without it a "player" skin falls back to the default as it did in 1.12 when the
- * profile could not be loaded.
+ * Reduced: skins from the config folder are not loaded. Player-name skins are looked up by each client as player
+ * heads are (PlayerSkinCache); until a name resolves, or when it never does, a "player" skin falls back to the default
+ * as it did in 1.12 when the profile could not be loaded.
  */
 public class NpcSkinManager {
 	private NpcSkinManager() {}
@@ -40,7 +40,8 @@ public class NpcSkinManager {
 
 	private static final String DEFAULT_SKINS = "assets/ancientwarfare/skin_pack";
 
-	public static Function<String, Optional<ResourceLocation>> playerSkinLookup = name -> Optional.empty();
+	/* player-name skins: resolved by each client (PlayerSkinCache, fetch installed by AncientWarfareNPCClient) */
+	public static Function<String, Optional<ResourceLocation>> playerSkinLookup = PlayerSkinCache::texture;
 
 	public static Optional<ResourceLocation> getPlayerSkin(String playerName) {
 		return playerSkinLookup.apply(playerName);

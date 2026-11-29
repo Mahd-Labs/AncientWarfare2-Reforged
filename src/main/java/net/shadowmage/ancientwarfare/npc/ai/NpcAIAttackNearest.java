@@ -28,6 +28,7 @@ public class NpcAIAttackNearest extends NearestAttackableTargetGoal<LivingEntity
 	protected void findTarget() {
 		java.util.List<LivingEntity> list = mob.level().getEntitiesOfClass(LivingEntity.class, getTargetSearchArea(getFollowDistance()),
 				e -> e != null && selector.test(e) && !e.isSpectator() && canAttack(e, TargetingConditions.DEFAULT));
+		net.shadowmage.ancientwarfare.core.util.CostCounters.entityScan(mob, list.size());
 		target = list.stream().min(java.util.Comparator.comparingDouble(e -> mob.distanceToSqr(e))).orElse(null);
 	}
 

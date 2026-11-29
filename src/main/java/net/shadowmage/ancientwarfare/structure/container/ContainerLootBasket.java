@@ -16,14 +16,13 @@ public class ContainerLootBasket extends ContainerTileBase<TileLootBasket> {
 		super(player, x, y, z);
 
 		getItemHandler().ifPresent(inventory -> {
-			int yBase = 18;
-			int xBase = 8;
-
+			//the dark set, as the backpack: rows at 26, the player's inventory at 30 + 18 x rows
+			int rows = (inventory.getSlots() + 8) / 9;
 			for (int slot = 0; slot < inventory.getSlots(); slot++) {
-				addSlotToContainer(new SlotItemHandler(inventory, slot, xBase + (slot % 9) * 18, yBase + (slot / 9) * 18));
+				addSlotToContainer(new SlotItemHandler(inventory, slot, 16 + (slot % 9) * 18, 26 + (slot / 9) * 18));
 			}
 
-			addPlayerSlots(8, yBase + ((inventory.getSlots()) / 9) * 18 + 13, 4);
+			addPlayerSlots(16, 30 + 18 * rows, 4);
 		});
 	}
 

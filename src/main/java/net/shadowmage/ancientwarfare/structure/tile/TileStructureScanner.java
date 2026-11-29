@@ -35,15 +35,16 @@ public class TileStructureScanner extends TileUpdatable implements IBlockBreakHa
 
 	private ItemStackHandler scannerInventory = new ItemStackHandler(1) {
 		@Override
-	public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-			return stack.getItem() == AWStructureItems.STRUCTURE_SCANNER.get() ? super.insertItem(slot, stack, simulate) : stack;
+	public boolean isItemValid(int slot, ItemStack stack) {
+			//the filter for every way in: slot clicks and drags (Slot.mayPlace), shift-click, hoppers and pipes
+			return stack.getItem() == AWStructureItems.STRUCTURE_SCANNER.get();
 		}
 
 		@Override
 	protected void onContentsChanged(int slot) {
 			super.onContentsChanged(slot);
-
-			if (!level.isClientSide) {
+			setChanged(); //the scanner item put in or taken out is saved with the chunk
+			if (level != null && !level.isClientSide) {
 				BlockTools.notifyBlockUpdate(TileStructureScanner.this);
 			}
 		}

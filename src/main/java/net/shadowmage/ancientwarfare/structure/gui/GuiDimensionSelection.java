@@ -15,6 +15,12 @@ import java.util.Set;
 
 public class GuiDimensionSelection extends GuiContainerBase {
 
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
+
 	private final GuiStructureScanner parent;
 
 	private CompositeScrolled area;
@@ -27,7 +33,6 @@ public class GuiDimensionSelection extends GuiContainerBase {
 	public GuiDimensionSelection(GuiStructureScanner parent) {
 		super(ContainerBase.createDetached(parent.getContainer().player));
 		this.parent = parent;
-		this.shouldCloseOnVanillaKeys = false;
 		for (int dim : parent.getContainer().getValidator().getAcceptedDimensions()) {
 			dims.add(dim);
 		}

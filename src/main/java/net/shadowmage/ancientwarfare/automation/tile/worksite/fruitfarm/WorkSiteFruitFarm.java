@@ -68,7 +68,9 @@ public class WorkSiteFruitFarm extends TileWorksiteFarm {
 	protected void scanBlockPosition(BlockPos pos) {
 		for (BlockPos currentPos = pos; currentPos.getY() < pos.getY() + MAX_HEIGHT_SEARCH; currentPos = currentPos.above()) {
 			BlockState state = level.getBlockState(currentPos);
-			if (FruitFarmRegistry.getPickable(state).isRipe(state)) {
+			IFruit known = FruitFarmRegistry.getPickable(state);
+			//fruit the registry does not know, picked by a right-click (Pam's HarvestCraft 2, Mama's Herbs and Harvest...)
+			if (known.matches(state) ? known.isRipe(state) : RightClickHarvest.isRipe(state)) {
 				blocksToPick.add(currentPos);
 			}
 
@@ -122,11 +124,59 @@ public class WorkSiteFruitFarm extends TileWorksiteFarm {
 		Iterator<BlockPos> it = blocksToPick.iterator();
 		BlockPos pickPos = it.next();
 		it.remove();
+		//fruit the registry does not know is picked by a right-click; the mod's own code runs inside the guard
 		return foreignBlocks.run(level, pickPos, "picking", () -> {
 			BlockState state = level.getBlockState(pickPos);
 			IFruit pickable = FruitFarmRegistry.getPickable(state);
+			if (!pickable.matches(state)) {
+				return pickByRightClick(pickPos, state);
+			}
 			return pickable.pick(level, state, pickPos, getFortune(), inventoryForDrops);
 		});
+	}
+
+	/* a right-click with an empty hand; the fruit thrown out or handed to the fake player goes into the farm */
+	private boolean pickByRightClick(BlockPos pickPos, BlockState state) {
+		if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel) || !RightClickHarvest.isRipe(state)) {
+			return false;
+		}
+		//the output itself needs an empty slot; the seed slots take only plantable items, so they do not count
+		//(a full farm used to pick on and drop the fruit on the ground)
+		if (!hasEmptySlot(mainInventory)) {
+			reportStatus(net.shadowmage.ancientwarfare.automation.tile.worksite.WorksiteStatus.OUTPUT_FULL);
+			return false;
+		}
+		java.util.List<ItemStack> picked = new java.util.ArrayList<>();
+		try {
+			return RightClickHarvest.pick(serverLevel, pickPos, picked) == RightClickHarvest.Result.PICKED;
+		}
+		finally {
+			//what was picked goes into the farm also when the block's code threw afterwards;
+			//what does not fit makes the farm say "output full"
+			storePicked(picked);
+		}
+	}
+
+	/*
+	 * a click can hand out more than the last free slot takes (several kinds of fruit, or a
+	 * big stack). What does not fit is dropped on the farm block itself and the farm says "output full"; with no free
+	 * output slot the next pick does not happen (pickByRightClick), so it stops picking until the output is emptied.
+	 */
+	private void storePicked(java.util.List<ItemStack> picked) {
+		java.util.List<ItemStack> left = InventoryTools.insertItems(inventoryForDrops, picked, false);
+		if (!left.isEmpty()) {
+			InventoryTools.insertOrDropItems(inventoryForDrops, left, level, worldPosition);
+			reportStatus(net.shadowmage.ancientwarfare.automation.tile.worksite.WorksiteStatus.OUTPUT_FULL);
+		}
+	}
+
+	private static boolean hasEmptySlot(IItemHandler handler) {
+		for (int i = 0; i < handler.getSlots(); i++) {
+			if (handler.getStackInSlot(i).isEmpty()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static final IWorksiteAction PICK_ACTION = WorksiteImplementation::getEnergyPerActivation;

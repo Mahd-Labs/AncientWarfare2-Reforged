@@ -115,6 +115,21 @@ public class TileWarehouseStorage extends TileControlled implements IWarehouseSt
 	}
 
 	@Override
+	public int getQuantityStored(net.shadowmage.ancientwarfare.core.inventory.ItemHashEntry kind) {
+		return inventory.getQuantityStored(kind);
+	}
+
+	@Override
+	public int extractItem(net.shadowmage.ancientwarfare.core.inventory.ItemHashEntry kind, int amount) {
+		int removed = inventory.extractItem(kind, amount);
+		updateViewersForInventory();
+		if (removed > 0) {
+			markDirty();
+		}
+		return removed;
+	}
+
+	@Override
 	public int extractItem(ItemStack filter, int amount) {
 		int removed = inventory.extractItem(filter, amount);
 		updateViewersForInventory();

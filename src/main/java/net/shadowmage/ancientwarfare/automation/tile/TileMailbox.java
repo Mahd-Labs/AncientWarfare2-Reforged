@@ -35,9 +35,22 @@ public class TileMailbox extends TileOwned implements ISidedItemHandlerTile, IRo
 	private boolean autoExport;//TODO : should automatically try and export from output side
 	private boolean privateBox;
 
-	public ItemStackHandler sendInventory = new ItemStackHandler(18);
+	//every slot change marks the box changed: mail leaves the send slots and arrives in the received slots by itself
+	//(and through hoppers), and without the mark a chunk unload saved the old slots: sent mail came back, delivered mail
+	//was lost
+	public ItemStackHandler sendInventory = new ItemStackHandler(18) {
+		@Override
+		protected void onContentsChanged(int slot) {
+			markDirty();
+		}
+	};
 	public List<Direction> sendSides = Lists.newArrayList();
-	public ItemStackHandler receivedInventory = new ItemStackHandler(18);
+	public ItemStackHandler receivedInventory = new ItemStackHandler(18) {
+		@Override
+		protected void onContentsChanged(int slot) {
+			markDirty();
+		}
+	};
 	public List<Direction> receivedSides = Lists.newArrayList();
 
 	private String mailboxName;
@@ -72,6 +85,9 @@ public class TileMailbox extends TileOwned implements ISidedItemHandlerTile, IRo
 	private void trySendItems(MailboxData data) {
 		ItemStack item;
 		String owner = privateBox ? getOwner().getName() : null;
+		if (!data.hasMailbox(owner, destinationName)) {
+			return; //the target name was deleted: the items wait here (sending would make the name again, out of sight)
+		}
 		String dim = level.dimension().location().toString();
 		for (int slot = 0; slot < sendInventory.getSlots(); slot++) {
 			item = sendInventory.getStackInSlot(slot);

@@ -63,6 +63,16 @@ public class InputHandler {
 		registerCallBack(ALT_ITEM_USE_5, new ItemInputCallback(ItemAltFunction.ALT_FUNCTION_5));
 	}
 
+	public static KeyMapping keyFor(ItemAltFunction altFunction) {
+		return switch (altFunction) {
+			case ALT_FUNCTION_1 -> ALT_ITEM_USE_1;
+			case ALT_FUNCTION_2 -> ALT_ITEM_USE_2;
+			case ALT_FUNCTION_3 -> ALT_ITEM_USE_3;
+			case ALT_FUNCTION_4 -> ALT_ITEM_USE_4;
+			case ALT_FUNCTION_5 -> ALT_ITEM_USE_5;
+		};
+	}
+
 	public static void registerCallBack(KeyMapping keyBinding, IInputCallback callback) {
 		Predicate<InputCallbackDispatcher> matchingKeyBinding = d -> d.getKeyBinding().equals(keyBinding);
 		if (keybindingCallbacks.stream().anyMatch(matchingKeyBinding)) {

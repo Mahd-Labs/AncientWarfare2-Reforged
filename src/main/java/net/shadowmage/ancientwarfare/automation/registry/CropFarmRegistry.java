@@ -60,8 +60,25 @@ public class CropFarmRegistry {
 		return crops.stream().filter(h -> h.matches(state)).findFirst().orElse(DEFAULT_CROP);
 	}
 
+	private static final java.util.Set<ICrop> FAILED_CROPS = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
 	public static ICrop getCrop(ItemStack stack) {
-		return crops.stream().filter(h -> h.matches(stack)).findFirst().orElse(DEFAULT_CROP);
+		for (ICrop crop : crops) {
+			try {
+				if (crop.matches(stack)) {
+					return crop;
+				}
+			}
+			catch (RuntimeException e) {
+				//an entry that can't judge items (another mod's or a broken file's) is skipped, never fails the caller;
+				//said once per entry in the log
+				if (FAILED_CROPS.add(crop)) {
+					net.shadowmage.ancientwarfare.automation.AncientWarfareAutomation.LOG.warn("Crop farm entry {} could not check the item {} and is skipped for items: {}",
+							crop.getClass().getSimpleName(), stack, e.toString());
+				}
+			}
+		}
+		return DEFAULT_CROP;
 	}
 
 	public static class TillableParser implements IRegistryDataParser {

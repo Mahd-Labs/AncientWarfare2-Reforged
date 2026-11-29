@@ -1,8 +1,8 @@
 package net.shadowmage.ancientwarfare.npc.xmod;
 
 /*
- * Port notes: static holder for the cross module hooks of the NPC module (see PORTING.md "Priorities": NPC code that
- * references vehicles / structures keeps working with or without those modules). The owning module installs its
+ * Port notes: static holder for the cross module hooks of the NPC module (NPC code that references vehicles /
+ * structures keeps working with or without those modules). The owning module installs its
  * implementation from its init(); until then the no-op defaults are used. Call sites are marked
  * "// TODO-CROSS(structure|vehicle): <original class.method>".
  */

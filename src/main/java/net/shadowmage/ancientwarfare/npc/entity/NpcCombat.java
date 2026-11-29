@@ -39,7 +39,6 @@ import net.shadowmage.ancientwarfare.npc.config.AWNPCStatics;
 import net.shadowmage.ancientwarfare.npc.item.ItemCombatOrder;
 import net.shadowmage.ancientwarfare.npc.item.ItemCommandBaton;
 
-import java.util.Collection;
 
 @SuppressWarnings({"squid:MaximumInheritanceDepth", "squid:S2160"})
 public class NpcCombat extends NpcPlayerOwned implements RangedAttackMob {
@@ -49,6 +48,11 @@ public class NpcCombat extends NpcPlayerOwned implements RangedAttackMob {
 	private final NpcAIPlayerOwnedPatrol patrolAI;
 
 	private NpcBase distressedTarget;
+	private static final String QUIVER_TAG = "quiver";
+	/* plain arrows carried (archers; filled at an armoury); may stay above the capacity after a lower tier is set */
+	private int quiver;
+	/* the delay the ranged goal sets after the last shot (35 for a real arrow, the config's for a free one) */
+	private int lastShotDelay = ArcherAmmo.ARROW_SHOT_DELAY;
 
 	@SuppressWarnings("squid:S4738")
 	public NpcCombat(EntityType<? extends NpcCombat> type, Level par1World) {
@@ -75,7 +79,17 @@ public class NpcCombat extends NpcPlayerOwned implements RangedAttackMob {
 
 		//6--empty....
 		//7==combat task, inserted from onweaponinventoryupdated
-		goalSelector.addGoal(8, new NpcAIMedicBase<NpcCombat>(this));
+		NpcAIMedicBase<NpcCombat> medicAI = new NpcAIMedicBase<>(this);
+		if (net.shadowmage.ancientwarfare.npc.config.AWNPCStatics.improvedMedicStaysNear) {
+			//improvement (config improvements.medic_stays_near): healing comes before the combat task (melee / ranged,
+			//added at 4 in onWeaponInventoryChanged), and the medic stays near where it stood; 1.12 had the heal goal at 8
+			goalSelector.addGoal(3, medicAI);
+			goalSelector.addGoal(3, new net.shadowmage.ancientwarfare.npc.ai.NpcAIMedicStayNear(this, medicAI));
+		} else {
+			goalSelector.addGoal(8, medicAI);
+		}
+		//an idle NPC fetches gear for its empty slots from an armoury (the free priority 7)
+		goalSelector.addGoal(7, fetchGearAI = new net.shadowmage.ancientwarfare.npc.ai.owned.NpcAIPlayerOwnedFetchGear(this));
 		goalSelector.addGoal(8, new NpcAIDistressResponse(this));
 		goalSelector.addGoal(9, patrolAI);
 
@@ -90,13 +104,20 @@ public class NpcCombat extends NpcPlayerOwned implements RangedAttackMob {
 		targetSelector.addGoal(1, new NpcAIOwnerHurtByTarget(this));
 		targetSelector.addGoal(2, new NpcAIOwnerHurtTarget(this));
 		targetSelector.addGoal(3, new NpcAIHurt(this));
-		targetSelector.addGoal(4, new NpcAIAttackNearest(this, selector));
+		//a medic that stays near (improvements.medic_stays_near) picks only enemies within 6 blocks by itself
+		targetSelector.addGoal(4, new NpcAIAttackNearest(this, e -> selector.test(e)
+				&& !(net.shadowmage.ancientwarfare.npc.config.AWNPCStatics.improvedMedicStaysNear && "medic".equals(getNpcSubType()) && distanceToSqr(e) > 6 * 6)));
 
 		setCanPickUpLoot(true);
 	}
 
 	@Override
 	public boolean canHoldItem(ItemStack stack) {
+		//picked up from the ground: a classed NPC's main hand holds only its class's gear, as for every other way in
+		if (!getNpcClass().isEmpty() && getEquipmentSlotForItem(stack) == net.minecraft.world.entity.EquipmentSlot.MAINHAND
+				&& !NpcClasses.classOf(stack, getNpcType()).equals(getNpcClass())) {
+			return false;
+		}
 		return getMainHandItem().isEmpty() || getMainHandItem().getItem() == stack.getItem();
 	}
 
@@ -146,30 +167,11 @@ public class NpcCombat extends NpcPlayerOwned implements RangedAttackMob {
 		return false;
 	}
 
+	/* the class fixed by the spawner; a legacy NPC (no class) is what its main hand makes it */
 	@Override
 	public String getNpcSubType() {
-		return getSubtypeFromEquipment();
-	}
-
-	private String getSubtypeFromEquipment() {
-		ItemStack stack = getMainHandItem();
-		if (!stack.isEmpty()) {
-			Item item = stack.getItem();
-			Collection<String> tools = NpcBase.getToolClasses(stack);
-			if (tools.contains("axe")) {
-				return "medic";
-			} else if (tools.contains("hammer")) {
-				return "engineer";
-			}
-			if (isBow(item)) {
-				return "archer";
-			} else if (item instanceof ItemCommandBaton) {
-				return "commander";
-			} else if (item.isEnchantable(stack)) {
-				return "soldier";
-			}
-		}
-		return "";
+		String npcClass = getNpcClass();
+		return npcClass.isEmpty() ? NpcClasses.classOf(getMainHandItem(), getNpcType()) : npcClass;
 	}
 
 	@Override
@@ -185,19 +187,65 @@ public class NpcCombat extends NpcPlayerOwned implements RangedAttackMob {
 		if (tag.contains(PATROL_AI_TAG)) {
 			patrolAI.readFromNBT(tag.getCompound(PATROL_AI_TAG));
 		}
+		quiver = Math.max(0, tag.getInt(QUIVER_TAG)); //absent: 0
 	}
 
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
 		tag.put(PATROL_AI_TAG, patrolAI.writeToNBT(new CompoundTag()));
+		if (quiver > 0) {
+			tag.putInt(QUIVER_TAG, quiver);
+		}
+	}
+
+	/* a repack keeps the quiver (the spawner item stores the NPC) */
+	@Override
+	public void writeAdditionalItemData(CompoundTag tag) {
+		super.writeAdditionalItemData(tag);
+		if (quiver > 0) {
+			tag.putInt(QUIVER_TAG, quiver);
+		}
+	}
+
+	@Override
+	public void readAdditionalItemData(CompoundTag tag) {
+		super.readAdditionalItemData(tag);
+		quiver = Math.max(0, tag.getInt(QUIVER_TAG));
+	}
+
+	public int getQuiver() {
+		return quiver;
+	}
+
+	public void setQuiver(int quiver) {
+		this.quiver = Math.max(0, quiver);
+	}
+
+	public int getQuiverCapacity() {
+		return ArcherAmmo.capacity(getTier());
+	}
+
+	public int getLastShotDelay() {
+		return lastShotDelay;
+	}
+
+	/* the quiver drops as plain arrows (stacks of 64) with the equipment */
+	@Override
+	protected void dropCustomDeathLoot(net.minecraft.server.level.ServerLevel serverLevel, net.minecraft.world.damagesource.DamageSource source, boolean wasRecentlyHit) {
+		super.dropCustomDeathLoot(serverLevel, source, wasRecentlyHit);
+		while (quiver > 0) {
+			int n = Math.min(quiver, 64);
+			spawnAtLocation(new ItemStack(net.minecraft.world.item.Items.ARROW, n));
+			quiver -= n;
+		}
 	}
 
 	@Override
 	public void performRangedAttack(LivingEntity target, float force) {
 		// minimum inaccuracy = 3.0f, slowly reaches 0 (or close to it) as the NPC reaches max level
 		float inaccuracy = 3.0f - ((float) Math.sqrt(getLevelingStats().getBaseLevel()) / (float) Math.sqrt(AWNPCStatics.maxNpcCombatLevel) * 3.0f);
-		RangeAttackHelper.doRangedAttack(this, target, force, inaccuracy);
+		lastShotDelay = ArcherAmmo.delayAfter(ArcherAmmo.shoot(this, target, force, inaccuracy));
 	}
 
 	public void respondToDistress(NpcBase source) {

@@ -1,5 +1,6 @@
 package net.shadowmage.ancientwarfare.core.gui.elements;
 
+import net.shadowmage.ancientwarfare.core.gui.theme.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -87,7 +88,7 @@ public class ItemSlot extends GuiElement {
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		if (visible) {
 			if (renderSlotBackground) {
-				RenderTools.renderQuarteredTexture(graphics, widgetTexture1, 256, 256, 152, 120, 18, 18, renderX, renderY, width, height);
+				Theme.blit(graphics, Theme.Sprite.SLOT, renderX, renderY, width, height);
 			}
 
 			if (!this.item.isEmpty()) {

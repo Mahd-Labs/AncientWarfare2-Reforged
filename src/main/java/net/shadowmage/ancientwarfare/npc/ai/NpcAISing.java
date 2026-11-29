@@ -56,6 +56,7 @@ public class NpcAISing extends NpcAI<NpcBase> {
 					playerCheckDelay = PLAYER_DELAY;
 					AABB aabb = npc.getBoundingBox().inflate(PLAYER_RANGE, PLAYER_RANGE, PLAYER_RANGE);
 					List<Player> list = npc.level().getEntitiesOfClass(Player.class, aabb);
+					net.shadowmage.ancientwarfare.core.util.CostCounters.entityScan(npc, list.size());
 					if (!list.isEmpty()) {
 						setNextSong(data);
 					}

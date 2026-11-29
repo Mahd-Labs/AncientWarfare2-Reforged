@@ -77,6 +77,10 @@ public final class AncientWarfareNPC {
 	public static AWNPCStatics statics;
 
 	public static void init(IEventBus modBus, ModContainer container) {
+		//optional Epic Fight compat: nothing of it is loaded without Epic Fight
+		if (net.neoforged.fml.ModList.get().isLoaded(net.shadowmage.ancientwarfare.npc.compat.epicfight.EpicFightCompat.MOD_ID)) {
+			net.shadowmage.ancientwarfare.npc.compat.epicfight.EpicFightCompat.init(modBus, container);
+		}
 		statics = new AWNPCStatics("ancientwarfare-npc");
 		statics.register(modBus, container);
 
@@ -90,6 +94,7 @@ public final class AncientWarfareNPC {
 		NeoForge.EVENT_BUS.register(net.shadowmage.ancientwarfare.npc.event.EventHandler.INSTANCE);
 		NeoForge.EVENT_BUS.register(FactionTracker.INSTANCE);
 		NeoForge.EVENT_BUS.addListener(AncientWarfareNPC::registerCommands);
+		NeoForge.EVENT_BUS.addListener(net.shadowmage.ancientwarfare.npc.ai.owned.NpcAIPlayerOwnedFetchGear::onEquipmentChange);
 		NeoForge.EVENT_BUS.addListener(AncientWarfareNPC::worldLoaded);
 
 		NetworkHandler.registerContainer(NetworkHandler.GUI_NPC_INVENTORY, ContainerNpcInventory::new);
@@ -119,7 +124,19 @@ public final class AncientWarfareNPC {
 		NetworkHandler.registerContainer(NetworkHandler.GUI_NPC_PLAYER_OWNED_TRADE, ContainerNpcPlayerOwnedTrade::new);
 		NetworkHandler.registerContainer(NetworkHandler.GUI_NPC_FACTION_BARD, ContainerNpcFactionBard::new);
 
+		//addition: a bed placed within a town hall's reach makes default-home NPCs nearby look again at once
+		net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent event) -> {
+			if (event.getPlacedBlock().getBlock() instanceof net.minecraft.world.level.block.BedBlock && event.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
+				for (net.shadowmage.ancientwarfare.npc.entity.NpcBase npc : level.getEntitiesOfClass(net.shadowmage.ancientwarfare.npc.entity.NpcBase.class, new net.minecraft.world.phys.AABB(event.getPos()).inflate(net.shadowmage.ancientwarfare.npc.entity.NpcBase.TOWN_HALL_BED_RANGE * 2))) {
+					npc.resetTownHallBedSearch();
+				}
+			}
+		});
 		PacketBase.registerPacketType(NetworkHandler.PACKET_NPC_COMMAND, PacketNpcCommand.class, PacketNpcCommand::new, net.shadowmage.ancientwarfare.core.network.PacketBase.Direction.TO_SERVER);
+		//UI prototype (ui-explore): the look-at panel
+		PacketBase.registerPacketType(NetworkHandler.PACKET_BATON_MODE, net.shadowmage.ancientwarfare.npc.network.PacketBatonMode.class, net.shadowmage.ancientwarfare.npc.network.PacketBatonMode::new, net.shadowmage.ancientwarfare.core.network.PacketBase.Direction.TO_SERVER);
+		PacketBase.registerPacketType(NetworkHandler.PACKET_GLANCE_REQUEST, net.shadowmage.ancientwarfare.npc.glance.PacketGlanceRequest.class, net.shadowmage.ancientwarfare.npc.glance.PacketGlanceRequest::new, net.shadowmage.ancientwarfare.core.network.PacketBase.Direction.TO_SERVER);
+		PacketBase.registerPacketType(NetworkHandler.PACKET_GLANCE, net.shadowmage.ancientwarfare.npc.glance.PacketGlance.class, net.shadowmage.ancientwarfare.npc.glance.PacketGlance::new, net.shadowmage.ancientwarfare.core.network.PacketBase.Direction.TO_CLIENT);
 		PacketBase.registerPacketType(NetworkHandler.PACKET_FACTION_UPDATE, PacketFactionUpdate.class, PacketFactionUpdate::new, net.shadowmage.ancientwarfare.core.network.PacketBase.Direction.TO_CLIENT);
 		PacketBase.registerPacketType(NetworkHandler.PACKET_EXTENDED_REACH_ATTACK, PacketExtendedReachAttack.class, PacketExtendedReachAttack::new, net.shadowmage.ancientwarfare.core.network.PacketBase.Direction.TO_SERVER);
 		// TODO-CROSS(structure): PacketBase.registerPacketType(NetworkHandler.PACKET_STRUCTURE_ENTRY, PacketStructureEntry.class, PacketStructureEntry::new) - the structure module registers its own packet when it is ported
@@ -151,6 +168,11 @@ public final class AncientWarfareNPC {
 		new CommandFaction().register(evt.getDispatcher());
 		new CommandTeams().register(evt.getDispatcher());
 		new CommandDebugAI().register(evt.getDispatcher());
+		new net.shadowmage.ancientwarfare.npc.command.CommandNpcTier().register(evt.getDispatcher());
+		if (!net.neoforged.fml.loading.FMLEnvironment.production) {
+			//the picture demo command (/awglance) is for development runs only, not in the released game
+			net.shadowmage.ancientwarfare.npc.glance.CommandGlanceDemo.register(evt.getDispatcher());
+		}
 	}
 
 	private static void worldLoaded(LevelEvent.Load evt) {

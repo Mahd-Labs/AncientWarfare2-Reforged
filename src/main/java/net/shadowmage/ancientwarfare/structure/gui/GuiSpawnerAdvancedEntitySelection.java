@@ -20,6 +20,12 @@ import java.util.stream.Collectors;
 
 public class GuiSpawnerAdvancedEntitySelection extends GuiContainerBase {
 
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
+
 	private final GuiContainerBase parent;
 	private final EntitySpawnSettings settings;
 
@@ -59,16 +65,15 @@ public class GuiSpawnerAdvancedEntitySelection extends GuiContainerBase {
 		addGuiElement(selectionLabel);
 
 		search = new Text(8, 30, 240, "", this) {
+			//every change of the text, typed or emptied by a right click, refilters the list
 			@Override
-			protected void handleKeyInput(int keyCode, char ch) {
-				String old = getText();
-				super.handleKeyInput(keyCode, ch);
-				String text = getText();
-				if (!text.equals(old)) {
+			public void onTextUpdated(String oldText, String newText) {
+				super.onTextUpdated(oldText, newText);
+				if (!newText.equals(oldText)) {
 					refreshGui();
 				}
 			}
-		};
+		}.markSearch();
 		addGuiElement(search);
 	}
 
@@ -77,7 +82,7 @@ public class GuiSpawnerAdvancedEntitySelection extends GuiContainerBase {
 		area.clearElements();
 
 		List<ResourceLocation> entities = BuiltInRegistries.ENTITY_TYPE.keySet().stream().filter(rl -> {
-			if (rl == null || AWStructureStatics.excludedSpawnerEntities.contains(rl.toString())) {//skip excluded entities
+			if (rl == null || net.shadowmage.ancientwarfare.core.entity.AWEntityRegistry.idListContains(net.shadowmage.ancientwarfare.core.network.ServerRules.excludedSpawnerEntities(), rl)) {//skip excluded entities
 				return false;
 			}
 			return (search.getText().isEmpty() || rl.toString().contains(search.getText().toLowerCase()));

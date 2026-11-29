@@ -15,6 +15,7 @@ import net.shadowmage.ancientwarfare.core.util.WorldTools;
 import net.shadowmage.ancientwarfare.structure.tile.TileDraftingStation;
 
 import javax.annotation.Nonnull;
+import java.util.List;
 import java.util.Optional;
 
 public class ContainerDraftingStation extends ContainerStructureSelectionBase {
@@ -46,28 +47,36 @@ public class ContainerDraftingStation extends ContainerStructureSelectionBase {
 		remainingTime = tile.getRemainingTime();
 		totalTime = tile.getTotalTime();
 
-		int y2 = 94;
-
-		int xp;
-		int yp;
-		int slotNum;
-		for (int y1 = 0; y1 < 3; y1++) {
-			for (int x1 = 0; x1 < 9; x1++) {
-				slotNum = y1 * 9 + x1;
-				xp = 8 + x1 * 18;
-				yp = y2 + y1 * 18;
-				addSlotToContainer(new SlotItemHandler(tile.inputSlots, slotNum, xp, yp));
-			}
+		//the dark set's crop farm frame (192 x 240): input at y 78, output at the end of the Start row, the player's
+		//inventory at 138
+		for (int i = 0; i < 27; i++) {
+			addSlotToContainer(new SlotItemHandler(tile.inputSlots, i, 16 + (i % 9) * 18, 78 + (i / 9) * 18));
 		}
-
-		addSlotToContainer(new SlotItemHandler(tile.outputSlot, 0, 8 + 4 * 18, 94 - 16 - 18) {
+		addSlotToContainer(new SlotItemHandler(tile.outputSlot, 0, 168, 44) {
 			@Override
-	public boolean mayPlace(ItemStack stack) {
+			public boolean mayPlace(ItemStack stack) {
 				return false;
 			}
 		});
+		this.addPlayerSlots(16, 138, 4);
+	}
 
-		this.addPlayerSlots(156);
+	public boolean isFinished() {
+		return isFinished;
+	}
+
+	public int getTotalTime() {
+		return totalTime;
+	}
+
+	/* every click marks the station changed on the server (it is no ContainerTileBase: a shift-click merging into an input
+	   stack changed it in place, unseen by the handler) */
+	@Override
+	public void clicked(int slotId, int button, net.minecraft.world.inventory.ClickType clickType, Player player) {
+		super.clicked(slotId, button, clickType, player);
+		if (!player.level().isClientSide) {
+			tile.setChanged();
+		}
 	}
 
 	@Override
@@ -83,7 +92,9 @@ public class ContainerDraftingStation extends ContainerStructureSelectionBase {
 			ItemStack slotStack = theSlot.getItem();
 			slotStackCopy = slotStack.copy();
 
-			int playerSlotStart = tile.inputSlots.getSlots();
+			//input 0 to 26, output 27, then the player's slots (the output slot used to count as a player slot: a
+			//shift-click moved the finished item into Input, and the last player slot did nothing)
+			int playerSlotStart = tile.inputSlots.getSlots() + 1;
 			int playerSlotEnd = playerSlotStart + playerSlots;
 			if (slotClickedIndex < playerSlotStart)//storage slots
 			{
@@ -93,7 +104,7 @@ public class ContainerDraftingStation extends ContainerStructureSelectionBase {
 				}
 			} else if (slotClickedIndex < playerSlotEnd)//player slots, merge into storage
 			{
-				if (!this.moveItemStackTo(slotStack, 0, playerSlotStart, false))//merge into storage
+				if (!this.moveItemStackTo(slotStack, 0, tile.inputSlots.getSlots(), false))//merge into Input
 				{
 					return ItemStack.EMPTY;
 				}
@@ -127,11 +138,10 @@ public class ContainerDraftingStation extends ContainerStructureSelectionBase {
 
 	private ListTag getResourceListTag(NonNullList<ItemStack> resources) {
 		ListTag list = new ListTag();
-		CompoundTag tag;
 		for (ItemStack item : resources) {
-			tag = new CompoundTag();
-			NBTHelper.writeItemStack(item, tag);
-			list.add(tag);
+			//writeItemStack returns the written tag (ItemStack.save makes a new one): adding the empty tag passed in sent
+			//every entry as {} and the client's list was always empty
+			list.add(NBTHelper.writeItemStack(item));
 		}
 		return list;
 	}
@@ -241,7 +251,7 @@ public class ContainerDraftingStation extends ContainerStructureSelectionBase {
 			totalTime = tile.getTotalTime();
 			tag.putInt(TOTAL_TIME_TAG, totalTime);
 		}
-		if (!neededResources.equals(tile.getNeededResources())) {
+		if (!sameStacks(neededResources, tile.getNeededResources())) {
 			if (tag == null) {
 				tag = new CompoundTag();
 			}
@@ -253,6 +263,20 @@ public class ContainerDraftingStation extends ContainerStructureSelectionBase {
 		if (tag != null) {
 			sendDataToClient(tag);
 		}
+	}
+
+	/* item, components and count per entry (ItemStack has no equals: a list of copies never equalled the tile's, so the
+	   whole list went to the client every tick) */
+	private static boolean sameStacks(List<ItemStack> a, List<ItemStack> b) {
+		if (a.size() != b.size()) {
+			return false;
+		}
+		for (int i = 0; i < a.size(); i++) {
+			if (!ItemStack.matches(a.get(i), b.get(i))) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 }

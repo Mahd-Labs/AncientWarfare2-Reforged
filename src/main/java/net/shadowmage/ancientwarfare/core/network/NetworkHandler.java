@@ -84,6 +84,10 @@ public final class NetworkHandler {
 	public static final int PACKET_SHOW_BBS = 35;
 	public static final int PACKET_ITEM_MOUSE_SCROLL = 36;
 	public static final int PACKET_STRUCTURE_REQUEST = 37;//port addition
+	public static final int PACKET_SERVER_RULES = 39;//the server decides (PacketServerRules)
+	public static final int PACKET_GLANCE_REQUEST = 40;//UI prototype (ui-explore)
+	public static final int PACKET_GLANCE = 41;//UI prototype (ui-explore)
+	public static final int PACKET_BATON_MODE = 42;//the command wheel sets the baton's mode
 	// ids 100+ are free for packets that did not exist in 1.12 (port additions)
 
 	public static final int GUI_CRAFTING = 0;
@@ -150,6 +154,9 @@ public final class NetworkHandler {
 	public static final int GUI_STAKE = 60;
 	public static final int GUI_STATUE = 61;
 	public static final int GUI_NPC_FACTION_SPELLCASTER_WIZARDRY = 62;
+	public static final int GUI_WORKSITE_WORKERS = 63;
+	public static final int GUI_WAREHOUSE_PORT = 65;
+	public static final int GUI_ARMOURY = 64;
 	// ids 100+ are free for GUIs that did not exist in 1.12 (port additions)
 
 	@FunctionalInterface
@@ -184,6 +191,7 @@ public final class NetworkHandler {
 		modBus.addListener(this::registerPayloads);
 		PacketBase.registerPacketType(PACKET_GUI, PacketGui.class, PacketGui::new, PacketBase.Direction.TO_SERVER);
 		PacketBase.registerPacketType(PACKET_GUI_TO_CLIENT, PacketGuiToClient.class, PacketGuiToClient::new, PacketBase.Direction.TO_CLIENT);
+		PacketBase.registerPacketType(PACKET_SERVER_RULES, PacketServerRules.class, PacketServerRules::new, PacketBase.Direction.TO_CLIENT);
 	}
 
 	@SuppressWarnings({"unchecked", "rawtypes"})
@@ -211,9 +219,20 @@ public final class NetworkHandler {
 		return player.connection != null && net.neoforged.neoforge.network.registration.NetworkRegistry.hasChannel(player.connection, pkt.type().id());
 	}
 
+	/*
+	 * GameTests only: takes every packet sent to one player instead of sending it (mock players have no channels, and a
+	 * FakePlayer has no network channel at all)
+	 */
+	@javax.annotation.Nullable
+	public static java.util.function.BiConsumer<ServerPlayer, PacketBase> sentForTests = null;
+
 	public static void sendToPlayer(ServerPlayer player, PacketBase pkt) {
 		if (pkt.getClass() == PacketGui.class) {
 			pkt = new PacketGuiToClient((PacketGui) pkt);
+		}
+		if (sentForTests != null) {
+			sentForTests.accept(player, pkt);
+			return;
 		}
 		if (canReceive(player, pkt)) {
 			PacketDistributor.sendToPlayer(player, pkt);
@@ -228,11 +247,21 @@ public final class NetworkHandler {
 		}
 	}
 
+	/* GameTests only: takes every packet sent to the clients tracking an entity instead of sending it */
+	@javax.annotation.Nullable
+	public static java.util.function.BiConsumer<Entity, PacketBase> trackingSentForTests = null;
+
 	public static void sendToAllTracking(Entity e, PacketBase pkt) {
+		if (trackingSentForTests != null) {
+			trackingSentForTests.accept(e, pkt);
+			return;
+		}
+		net.shadowmage.ancientwarfare.core.util.CostCounters.syncSend(e);
 		PacketDistributor.sendToPlayersTrackingEntity(e, pkt);
 	}
 
 	public static void sendToAllTrackingChunk(Level world, int cx, int cz, PacketBase pkt) {
+		net.shadowmage.ancientwarfare.core.util.CostCounters.syncSendChunk(cx, cz);
 		if (world instanceof ServerLevel) {
 			PacketDistributor.sendToPlayersTrackingChunk((ServerLevel) world, new ChunkPos(cx, cz), pkt);
 		}

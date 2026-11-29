@@ -47,7 +47,14 @@ public abstract class TileWorksiteBoundedInventory extends TileWorksiteBounded i
 	public TileWorksiteBoundedInventory(BlockEntityType<?> type, BlockPos pos, BlockState state) {
 		super(type, pos, state);
 		initSideMappings();
-		mainInventory = new ItemStackHandler(MAIN_INVENTORY_SIZE);
+		//a hopper, pipe or courier taking output marks the worksite changed (an idle worksite marked nothing, so a chunk
+		//saved later kept the old output while the taker kept the item too)
+		mainInventory = new ItemStackHandler(MAIN_INVENTORY_SIZE) {
+			@Override
+			protected void onContentsChanged(int slot) {
+				markDirty();
+			}
+		};
 		setSideInventory(RelativeSide.TOP, mainInventory, RelativeSide.BOTTOM);
 	}
 
@@ -71,6 +78,18 @@ public abstract class TileWorksiteBoundedInventory extends TileWorksiteBounded i
 
 	public Map<RelativeSide, IItemHandler> getSideInventories() {
 		return sideInventories;
+	}
+
+	/*
+	 * The plain name of one of this block's inventories (key = the inventory's RelativeSide id, as in
+	 * setSideInventory), shown on the worksite screen and on the Sides screen. The main inventory (TOP) is where the
+	 * worksite puts what it harvests, mines or catches. Subclasses name their other inventories.
+	 */
+	public String getInventoryNameKey(RelativeSide inventory) {
+		if (inventory == RelativeSide.TOP) {
+			return "guistrings.automation.inventory.output";
+		}
+		return "guistrings.automation.inventory.nothing";
 	}
 
 	public Map<RelativeSide, RelativeSide> getInventorySideMappings() {

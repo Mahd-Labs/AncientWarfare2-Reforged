@@ -97,6 +97,9 @@ public class PacketGameTests {
 		PacketEntity bigEntity = new PacketEntity(pig);
 		bigEntity.packetData = tag(400);
 		samples.add(bigEntity);
+		samples.add(net.shadowmage.ancientwarfare.core.network.PacketServerRules.fromServerConfig()); //the server decides
+		samples.add(new net.shadowmage.ancientwarfare.npc.glance.PacketGlanceRequest(true, 42, pos, true)); //UI prototype
+		samples.add(new net.shadowmage.ancientwarfare.npc.glance.PacketGlance(false, 0, pos, java.util.List.of(net.minecraft.network.chat.Component.translatable("glance.npc.title", "Hilda", "Farmer", 7, 10, 1), net.minecraft.network.chat.Component.literal("x")), 1, 0.5F));
 		samples.add(new PacketGui(tag(4)));
 		samples.add(new PacketGui(tag(400)));
 		samples.add(new net.shadowmage.ancientwarfare.core.network.PacketGuiToClient(new PacketGui(tag(400))));
@@ -117,6 +120,7 @@ public class PacketGameTests {
 
 		samples.add(new PacketHighlightBlock(new BlockHighlightInfo(pos, 123456789L)));
 		samples.add(new PacketShowBoundingBoxes(true));
+		samples.add(new net.shadowmage.ancientwarfare.npc.network.PacketBatonMode(net.shadowmage.ancientwarfare.npc.item.ItemCommandBaton.BatonMode.SET_HOME));
 		PacketSoundBlockPlayerSpecValues sound = new PacketSoundBlockPlayerSpecValues();
 		set(sound, "tilePos", pos);
 		set(sound, "stopped", true);
@@ -239,10 +243,13 @@ public class PacketGameTests {
 	 */
 	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = "core_empty", timeoutTicks = 100)
 	public static void clientCannotOpenArbitraryGui(GameTestHelper helper) {
+		if (net.shadowmage.ancientwarfare.gametest.GameTestSupport.skipMockServerPlayerTestWithEpicFight(helper, "clientCannotOpenArbitraryGui")) {
+			return;
+		}
 		net.minecraft.server.level.ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		BlockPos at = helper.absolutePos(new BlockPos(2, 2, 2));
 		player.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-		net.shadowmage.ancientwarfare.npc.entity.NpcBase npc = net.shadowmage.ancientwarfare.npc.init.AWNPCEntities.createNpc(helper.getLevel(), "combat", "soldier", "");
+		net.shadowmage.ancientwarfare.npc.entity.NpcBase npc = net.shadowmage.ancientwarfare.gametest.GameTestSupport.createNpcWithStarterGear(helper.getLevel(), "combat", "soldier", "");
 		npc.setOwnerName("alice");
 		npc.setPos(at.getX() + 1.5, at.getY(), at.getZ() + 0.5);
 		helper.getLevel().addFreshEntity(npc);
@@ -273,6 +280,9 @@ public class PacketGameTests {
 	 */
 	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = "core_empty", timeoutTicks = 100)
 	public static void clientCannotGrantResearch(GameTestHelper helper) {
+		if (net.shadowmage.ancientwarfare.gametest.GameTestSupport.skipMockServerPlayerTestWithEpicFight(helper, "clientCannotGrantResearch")) {
+			return;
+		}
 		net.minecraft.server.level.ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		String name = "AwPacketTestMallory";
 		net.shadowmage.ancientwarfare.core.research.ResearchTracker tracker = net.shadowmage.ancientwarfare.core.research.ResearchTracker.INSTANCE;

@@ -15,6 +15,12 @@ import net.shadowmage.ancientwarfare.structure.util.BlockSongPlayData;
 
 public class GuiSoundBlock extends GuiContainerBase<ContainerSoundBlock> {
 
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
+
 	private CompositeScrolled area;
 	private Checkbox playerEntry;
 	private Checkbox loop;

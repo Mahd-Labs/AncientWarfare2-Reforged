@@ -10,6 +10,10 @@ public class GuiWorksiteFishFarm extends GuiWorksiteBase {
 
 	@Override
 	public void initElements() {
+		if (tabs()) {
+			initTabbed();
+			return;
+		}
 		addLabels();
 		addSideSelectButton();
 		addBoundsAdjustButton();
@@ -18,7 +22,16 @@ public class GuiWorksiteFishFarm extends GuiWorksiteBase {
 
 	@Override
 	public void setupElements() {
+		if (!tabs()) {
+			updateStatusLine();
+		}
 
 	}
 
+
+	/* no slots under Output: one line pointing to the Catch tab */
+	@Override
+	protected net.minecraft.network.chat.Component row2Hint() {
+		return net.minecraft.network.chat.Component.translatable("guistrings.automation.ws.fish_hint");
+	}
 }

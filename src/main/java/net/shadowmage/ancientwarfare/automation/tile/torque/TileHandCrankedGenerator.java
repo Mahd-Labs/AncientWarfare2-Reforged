@@ -283,4 +283,17 @@ public class TileHandCrankedGenerator extends TileTorqueSingleCell implements IW
 		return inputCell.getEnergy() + torqueCell.getEnergy();
 	}
 
+
+	/* the workers' automatic search finds work sites through WorksiteIndex */
+	@Override
+	public void onLoad() {
+		super.onLoad();
+		net.shadowmage.ancientwarfare.core.util.WorksiteIndex.add(this);
+	}
+
+	@Override
+	public void setRemoved() {
+		super.setRemoved();
+		net.shadowmage.ancientwarfare.core.util.WorksiteIndex.remove(this);
+	}
 }

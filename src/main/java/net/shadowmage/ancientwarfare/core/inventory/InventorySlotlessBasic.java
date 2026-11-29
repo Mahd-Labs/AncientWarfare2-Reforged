@@ -24,6 +24,22 @@ public class InventorySlotlessBasic {
 		return itemMap.getCount(filter);
 	}
 
+	public int getQuantityStored(ItemHashEntry kind) {
+		return itemMap.getCount(kind);
+	}
+
+	/* extractItem by the key itself */
+	public int extractItem(ItemHashEntry kind, int amount) {
+		if (amount <= 0) {
+			return 0;
+		}
+		int count = itemMap.getCount(kind);
+		amount = amount > count ? count : amount;
+		itemMap.decreaseCount(kind, amount);
+		currentSize -= amount;
+		return amount;
+	}
+
 	public int getAvailableSpaceFor(ItemStack filter) {
 		return totalSize - currentSize;
 	}

@@ -132,6 +132,19 @@ public final class ShowcaseHarness {
 					// the server thread stages the subject; give it a tick, then let the client settle
 					// smoke and flames of the previous subject would drift through the next picture (as the 1.12 harness)
 					mc.particleEngine.setLevel(mc.level);
+					Subject staged = subjects.get(index);
+					boolean hud = staged.kind().equals("hud");
+					mc.options.hideGui = !hud && !staged.kind().equals("held");
+					mc.getToasts().clear();
+					if (hud && ((int[]) staged.payload())[1] == 1) {
+						//a new player's tutorial hints: four stacked toasts push the look-at panel down (as a new player's game showed)
+						for (int i = 0; i < 3; i++) {
+							mc.getToasts().addToast(new net.minecraft.client.gui.components.toasts.SystemToast(new net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId(),
+									net.minecraft.network.chat.Component.literal("Toast " + (i + 1)), null));
+						}
+						mc.getToasts().addToast(new net.minecraft.client.gui.components.toasts.TutorialToast(net.minecraft.client.gui.components.toasts.TutorialToast.Icons.MOVEMENT_KEYS,
+								net.minecraft.network.chat.Component.translatable("tutorial.move.title", "W", "A", "S", "D"), net.minecraft.network.chat.Component.translatable("tutorial.move.description", "Space"), false));
+					}
 					ticks = 0;
 					frames = 0;
 					phase = Phase.SETTLE;
@@ -140,7 +153,7 @@ public final class ShowcaseHarness {
 					if (ticks == 3) {
 						mc.particleEngine.setLevel(mc.level); // the old block may still have emitted some before the client saw the change
 					}
-					if (++ticks >= settleTicks && frames >= settleFrames) {
+					if (++ticks >= (subjects.get(index).kind().equals("hud") || subjects.get(index).kind().equals("held") ? 50 : settleTicks) && frames >= settleFrames) {
 						capture(mc);
 						next(mc);
 					}
@@ -289,6 +302,17 @@ public final class ShowcaseHarness {
 				}
 			}
 		}
+		//HUD: the baton's hint line and the look-at panel over an NPC at 3, 5 and 7 blocks, with and without a tutorial toast
+		for (int d : new int[] {3, 5, 7}) {
+			for (int toast = 0; toast < 2; toast++) {
+				all.add(new Subject("hud", ResourceLocation.fromNamespaceAndPath(ns, "baton_glance"), "d" + d + (toast == 1 ? "_toast" : ""), new int[] {d, toast}, false));
+			}
+		}
+		//an item drawn by its own renderer, in every place an item is drawn: both hands (first person), the hotbar slots,
+		//on the ground and in an item frame; near and far
+		for (String at : new String[] {"near", "far"}) {
+			all.add(new Subject("held", ResourceLocation.fromNamespaceAndPath(ns, "wooden_coffin"), at, at.equals("near") ? 2 : 4, false));
+		}
 		all.sort(Comparator.comparing(Subject::kind).thenComparing((Subject s) -> s.id().getPath()).thenComparing(s -> s.variant() == null ? "" : s.variant()).thenComparing(Subject::back));
 		for (Subject s : all) {
 			if (pattern == null || pattern.matcher(s.kind() + "/" + s.id().getPath()).find()) {
@@ -300,6 +324,8 @@ public final class ShowcaseHarness {
 	private static void next(Minecraft mc) {
 		index++;
 		if (index >= subjects.size()) {
+			mc.options.hideGui = true;
+			mc.getToasts().clear();
 			if (ShowcaseGuis.start(mc, outDir, failures)) {
 				phase = Phase.GUIS;
 			} else {
@@ -330,7 +356,10 @@ public final class ShowcaseHarness {
 
 	private static void stage(IntegratedServer server, Subject subject) {
 		ServerLevel level = server.overworld();
-		// clear previous
+		// clear previous (the "held" subjects fill the hotbar; later pictures show the player's inventory)
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			player.getInventory().clearContent();
+		}
 		if (stagedEntity != null) {
 			stagedEntity.discard();
 			stagedEntity = null;
@@ -402,8 +431,66 @@ public final class ShowcaseHarness {
 				size = Math.max(1.0, Math.max(entity.getBbWidth(), entity.getBbHeight()));
 				height = Math.max(1.0, entity.getBbHeight());
 			}
+			case "hud" -> {
+				int d = ((int[]) subject.payload())[0];
+				Entity npc = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath(AncientWarfare.MOD_ID, "aw_npc_combat")).create(level);
+				if (npc == null) {
+					throw new IllegalStateException("no combat NPC");
+				}
+				npc.moveTo(STAGE_X + 0.5, STAGE_Y, STAGE_Z + 0.5, 180F, 0F);
+				if (npc instanceof Mob mob) {
+					mob.setNoAi(true);
+					mob.setPersistenceRequired();
+				}
+				npc.setSilent(true);
+				//the player's own NPC: its panel shows the owner's lines (job and level, hunger, food bar), as in play
+				if (npc instanceof net.shadowmage.ancientwarfare.npc.entity.NpcBase owned && !server.getPlayerList().getPlayers().isEmpty()) {
+					owned.setOwner(server.getPlayerList().getPlayers().get(0));
+				}
+				level.addFreshEntity(npc);
+				stagedEntity = npc;
+				double eye = STAGE_Y + npc.getBbHeight() * 0.6;
+				for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+					player.setGameMode(GameType.CREATIVE);
+					player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.shadowmage.ancientwarfare.npc.init.AWNPCItems.WOODEN_COMMAND_BATON.get()));
+					player.teleportTo(level, STAGE_X + 0.5, eye - player.getEyeHeight(), STAGE_Z + 0.5 + d, 180F, 0F);
+				}
+				return;
+			}
+			case "held" -> {
+				int d = (Integer) subject.payload();
+				net.shadowmage.ancientwarfare.structure.block.BlockWoodenCoffin.Variant[] woods = net.shadowmage.ancientwarfare.structure.block.BlockWoodenCoffin.Variant.values();
+				//on the ground d blocks ahead of the player
+				net.minecraft.world.entity.item.ItemEntity ground = new net.minecraft.world.entity.item.ItemEntity(level, STAGE_X + 0.5, STAGE_Y, STAGE_Z + 0.5,
+						net.shadowmage.ancientwarfare.structure.item.ItemBlockWoodenCoffin.getVariantStack(woods[0]));
+				ground.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+				ground.setPickUpDelay(32767);
+				ground.setUnlimitedLifetime();
+				level.addFreshEntity(ground);
+				//in an item frame on a wall one block further
+				BlockPos wall = center.offset(0, 1, -2);
+				level.setBlock(wall, Blocks.STONE.defaultBlockState(), 3);
+				net.minecraft.world.entity.decoration.ItemFrame frame = new net.minecraft.world.entity.decoration.ItemFrame(level, wall.south(), net.minecraft.core.Direction.SOUTH);
+				frame.setItem(net.shadowmage.ancientwarfare.structure.item.ItemBlockWoodenCoffin.getVariantStack(woods[1 % woods.length]), false);
+				level.addFreshEntity(frame);
+				for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+					player.setGameMode(GameType.CREATIVE);
+					//both hands, and every wood in the hotbar
+					for (int i = 0; i < 9; i++) {
+						player.getInventory().setItem(i, i < woods.length ? net.shadowmage.ancientwarfare.structure.item.ItemBlockWoodenCoffin.getVariantStack(woods[i]) : ItemStack.EMPTY);
+					}
+					player.getInventory().selected = 0;
+					player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, net.shadowmage.ancientwarfare.structure.item.ItemBlockWoodenCoffin.getVariantStack(woods[2 % woods.length]));
+					player.teleportTo(level, STAGE_X + 0.5, STAGE_Y, STAGE_Z + 0.5 + d, 180F, d == 2 ? 30F : 15F);
+				}
+				return;
+			}
 			default -> {
 			}
+		}
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
 		}
 		// camera: south-east of the stage looking north-west and down, distance scaled by subject size
 		double dist = 1.0 + size * 1.5;
@@ -434,6 +521,18 @@ public final class ShowcaseHarness {
 		}
 		catch (IOException e) {
 			failures.add(subject.kind() + "/" + subject.id() + ": screenshot " + e);
+		}
+		if (subject.kind().equals("hud")) {
+			//the hint lines must keep clear of the look-at panel (both rectangles from the frame just drawn)
+			int[] panel = net.shadowmage.ancientwarfare.npc.glance.GlanceClient.lastPanelForChecks;
+			int[] hint = net.shadowmage.ancientwarfare.npc.gui.GuiBatonCommands.lastHintForChecks;
+			String name = subject.fileName();
+			if (panel == null || hint == null) {
+				failures.add(name + ": " + (panel == null ? "no look-at panel" : "") + (hint == null ? " no hint line" : ""));
+			} else if (hint[0] < panel[0] + panel[2] && panel[0] < hint[0] + hint[2] && hint[1] < panel[1] + panel[3] && panel[1] < hint[1] + hint[3]) {
+				failures.add(name + ": the hint lines " + java.util.Arrays.toString(hint) + " overlap the look-at panel " + java.util.Arrays.toString(panel));
+			}
+			AncientWarfare.LOG.info("[showcase] hud {} panel {} hint {}", name, java.util.Arrays.toString(panel), java.util.Arrays.toString(hint));
 		}
 		if ((index + 1) % 25 == 0) {
 			AncientWarfare.LOG.info("[showcase] {}/{}", index + 1, subjects.size());

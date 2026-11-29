@@ -19,6 +19,7 @@ import net.shadowmage.ancientwarfare.core.gamedata.AWGameData;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.annotation.Nonnull;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -41,30 +42,20 @@ public class ContainerMailbox extends ContainerTileBase<TileMailbox> {
 	public ContainerMailbox(Player player, int x, int y, int z) {
 		super(player, x, y, z);
 
-		int xPos, yPos, x1, y1;
+		//the dark set's crop farm frame (192 x 240): received at y 42, send at y 94, the player's inventory at 138
 		for (int i = 0; i < 18; i++) {
-			x1 = i % 9;
-			y1 = i / 9;
-			xPos = x1 * 18 + 8;
-			yPos = y1 * 18 + 8 + 12;
-			addSlotToContainer(new SlotItemHandler(tileEntity.receivedInventory, i, xPos, yPos) {
+			addSlotToContainer(new SlotItemHandler(tileEntity.receivedInventory, i, 16 + (i % 9) * 18, 42 + (i / 9) * 18) {
 				@Override
 				public boolean mayPlace(ItemStack stack) {
 					return false;
 				}
 			});
 		}
-
 		for (int i = 0; i < 18; i++) {
-			x1 = i % 9;
-			y1 = i / 9;
-			xPos = x1 * 18 + 8;
-			yPos = y1 * 18 + 8 + 12 + 2 * 18 + 12;
-			addSlotToContainer(new SlotItemHandler(tileEntity.sendInventory, i, xPos, yPos));
+			addSlotToContainer(new SlotItemHandler(tileEntity.sendInventory, i, 16 + (i % 9) * 18, 94 + (i / 9) * 18));
 		}
-
-		y1 = 8 + 12 + 12 + 4 * 18;
-		guiHeight = addPlayerSlots(y1 + 12) + 8 + 24;
+		addPlayerSlots(16, 138, 4);
+		guiHeight = 240;
 
 		if (!player.level().isClientSide) {
 			MailboxData data = AWGameData.INSTANCE.getData(player.level(), MailboxData.class);
@@ -74,8 +65,8 @@ public class ContainerMailbox extends ContainerTileBase<TileMailbox> {
 			autoExport = tileEntity.isAutoExport();
 			mailboxName = tileEntity.getMailboxName();
 			targetName = tileEntity.getTargetName();
-			sendSides = tileEntity.sendSides;
-			receivedSides = tileEntity.receivedSides;
+			sendSides = new ArrayList<>(tileEntity.sendSides);
+			receivedSides = new ArrayList<>(tileEntity.receivedSides);
 		}
 	}
 
@@ -108,19 +99,24 @@ public class ContainerMailbox extends ContainerTileBase<TileMailbox> {
 		sendDataToClient(tag);
 	}
 
+	private static List<Direction> directions(int[] ordinals) {
+		Direction[] all = Direction.values();
+		return Arrays.stream(ordinals).filter(o -> o >= 0 && o < all.length).mapToObj(o -> all[o]).collect(Collectors.toList());
+	}
+
 	@Override
 	public void handlePacketData(CompoundTag tag) {
 		handleAccessChange(tag);
-		if (tag.contains("sendSides")) {
-			int[] sides = tag.getIntArray("sendSides");
-			tileEntity.sendSides = Arrays.stream(sides).mapToObj(o -> Direction.values()[o]).collect(Collectors.toList());
-			sendSides = tileEntity.sendSides;
+		//the side lists come only from the server (sendInitData / detectAndSendChanges); the server changes sides through
+		//updateSides. A client message carrying them is ignored, and an index out of range is dropped (review)
+		if (player.level().isClientSide && tag.contains("sendSides")) {
+			tileEntity.sendSides = directions(tag.getIntArray("sendSides"));
+			sendSides = new ArrayList<>(tileEntity.sendSides);
 			tileEntity.onSidesChanged();
 		}
-		if (tag.contains("receivedSides")) {
-			int[] sides = tag.getIntArray("receivedSides");
-			tileEntity.receivedSides = Arrays.stream(sides).mapToObj(o -> Direction.values()[o]).collect(Collectors.toList());
-			receivedSides = tileEntity.receivedSides;
+		if (player.level().isClientSide && tag.contains("receivedSides")) {
+			tileEntity.receivedSides = directions(tag.getIntArray("receivedSides"));
+			receivedSides = new ArrayList<>(tileEntity.receivedSides);
 			tileEntity.onSidesChanged();
 		}
 		if (tag.contains("autoExport")) {
@@ -174,15 +170,24 @@ public class ContainerMailbox extends ContainerTileBase<TileMailbox> {
 	private void handleAccessChange(CompoundTag tag) {
 		if (tag.contains("accessChange")) {
 			CompoundTag slotTag = tag.getCompound("accessChange");
-			RelativeSide base = RelativeSide.values()[slotTag.getInt("baseSide")];
-			RelativeSide access = RelativeSide.values()[slotTag.getInt("accessSide")];
-
-			updateSides(base, access);
+			RelativeSide[] all = RelativeSide.values();
+			int base = slotTag.getInt("baseSide");
+			int access = slotTag.getInt("accessSide");
+			//our screen sends one of the six faces as base and TOP (received), BOTTOM (send) or NONE as access; anything
+			//else is a message no client of ours sends (ANY_SIDE or NONE as base has no face and put null in a side list)
+			if (base < 0 || base > RelativeSide.RIGHT.ordinal() || access < 0 || access >= all.length
+					|| all[access] != RelativeSide.TOP && all[access] != RelativeSide.BOTTOM && all[access] != RelativeSide.NONE) {
+				return;
+			}
+			updateSides(all[base], all[access]);
 		}
 	}
 
 	public void updateSides(RelativeSide base, RelativeSide access) {
 		Direction facing = RelativeSide.getMCSideToAccess(BlockRotationHandler.RotationType.FOUR_WAY, tileEntity.getPrimaryFacing(), base);
+		if (facing == null) {
+			return;
+		}
 		List<Direction> removeFrom;
 		List<Direction> addTo;
 		if (access == RelativeSide.TOP || access == RelativeSide.BOTTOM) {
@@ -194,15 +199,19 @@ public class ContainerMailbox extends ContainerTileBase<TileMailbox> {
 				addTo = tileEntity.sendSides;
 			}
 			removeFrom.remove(facing);
-			addTo.add(facing);
+			if (!addTo.contains(facing)) {
+				addTo.add(facing);
+			}
 
 		} else {
 			tileEntity.sendSides.remove(facing);
 			tileEntity.receivedSides.remove(facing);
 		}
 		tileEntity.onSidesChanged();
-		sendSides = tileEntity.sendSides;
-		receivedSides = tileEntity.receivedSides;
+		//copies: with the tile's own lists detectAndSendChanges compared a list with itself and a second viewer never
+		//saw the change
+		sendSides = new ArrayList<>(tileEntity.sendSides);
+		receivedSides = new ArrayList<>(tileEntity.receivedSides);
 	}
 
 	public void sendSlotChange(RelativeSide base, RelativeSide access) {
@@ -227,11 +236,14 @@ public class ContainerMailbox extends ContainerTileBase<TileMailbox> {
 			if (tag == null) {
 				tag = new CompoundTag();
 			}
-			sendSides = tileEntity.sendSides;
+			sendSides = new ArrayList<>(tileEntity.sendSides);
 			tag.putIntArray("sendSides", sendSides.stream().mapToInt(Enum::ordinal).toArray());
 		}
 		if (!receivedSides.equals(tileEntity.receivedSides)) {
-			receivedSides = tileEntity.receivedSides;
+			if (tag == null) {
+				tag = new CompoundTag();
+			}
+			receivedSides = new ArrayList<>(tileEntity.receivedSides);
 			tag.putIntArray("receivedSides", receivedSides.stream().mapToInt(Enum::ordinal).toArray());
 		}
 		String name = tileEntity.getMailboxName();
@@ -376,23 +388,43 @@ public class ContainerMailbox extends ContainerTileBase<TileMailbox> {
 		sendDataToServer(tag);
 	}
 
+	/*
+	 * Shift-click (1.12 had a stub that moved nothing): from the received or the send slots to the player; from the player
+	 * into the send slots. Nothing goes into the received slots.
+	 */
 	@Override
 	public ItemStack transferStackInSlot(Player par1EntityPlayer, int slotClickedIndex) {
-		ItemStack slotStackCopy = ItemStack.EMPTY;
-		Slot theSlot = this.getSlot(slotClickedIndex);
-		if (theSlot != null && theSlot.hasItem()) {
-			ItemStack slotStack = theSlot.getItem();
-			slotStackCopy = slotStack.copy();
-			if (slotStack.getCount() == 0) {
-				theSlot.set(ItemStack.EMPTY);
-			} else {
-				theSlot.setChanged();
-			}
-			if (slotStack.getCount() == slotStackCopy.getCount()) {
+		int received = tileEntity.receivedInventory.getSlots();
+		int boxEnd = received + tileEntity.sendInventory.getSlots();
+		int playerEnd = boxEnd + playerSlots;
+		Slot theSlot = slotClickedIndex >= 0 && slotClickedIndex < slots.size() ? this.getSlot(slotClickedIndex) : null;
+		if (theSlot == null || !theSlot.hasItem()) {
+			return ItemStack.EMPTY;
+		}
+		ItemStack slotStack = theSlot.getItem();
+		ItemStack slotStackCopy = slotStack.copy();
+		if (slotClickedIndex < boxEnd) {
+			if (!this.moveItemStackTo(slotStack, boxEnd, playerEnd, false)) {
 				return ItemStack.EMPTY;
 			}
-			theSlot.onTake(par1EntityPlayer, slotStack);
+		} else if (slotClickedIndex < playerEnd) {
+			if (!this.moveItemStackTo(slotStack, received, boxEnd, false)) {
+				return ItemStack.EMPTY;
+			}
+		} else {
+			return ItemStack.EMPTY;
 		}
+		if (slotStack.isEmpty()) {
+			theSlot.set(ItemStack.EMPTY);
+		} else {
+			theSlot.setChanged();
+		}
+		if (slotStack.getCount() == slotStackCopy.getCount()) {
+			return ItemStack.EMPTY;
+		}
+		//a partial move shrinks or grows a box stack in place, which the handler does not see
+		tileEntity.markDirty();
+		theSlot.onTake(par1EntityPlayer, slotStack);
 		return slotStackCopy;
 	}
 

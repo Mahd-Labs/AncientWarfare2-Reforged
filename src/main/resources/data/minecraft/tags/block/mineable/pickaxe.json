@@ -2,6 +2,9 @@
 	"replace": false,
 	"values": [
 		"ancientwarfare:warehouse_interface",
+		"ancientwarfare:warehouse_port",
+		"ancientwarfare:warehouse_network_link",
+		"ancientwarfare:armoury",
 		"ancientwarfare:warehouse_crafting",
 		"ancientwarfare:warehouse_stock_viewer",
 		"ancientwarfare:warehouse_stock_linker",

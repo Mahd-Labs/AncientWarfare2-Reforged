@@ -27,6 +27,14 @@ public abstract class TileControlled extends TileUpdatable implements IControlle
 
 	@Override
 	public final void update() {
+		if (controller != null && controller.isRemoved()) {
+			//the controller's chunk unloaded (it keeps its tiles' lists then) while this tile stays loaded: no stale
+			//controller (a stock linker would keep its last signal); the position is kept and the link tried again below
+			controllerPosition = controller.getPosisition();
+			controller = null;
+			//broken or unloaded: a stock viewer clears its list and a linker its counts, as when the link is cut (review)
+			onControllerChanged();
+		}
 		if (!init) {
 			init = true;
 			if (!loadController() && controllerPosition == null) {
@@ -73,7 +81,8 @@ public abstract class TileControlled extends TileUpdatable implements IControlle
 
 	@Override
 	public boolean isValidController(IControllerTile tile) {
-		return BlockTools.isPositionWithinBounds(getBlockPos(), tile.getWorkBoundsMin(), tile.getWorkBoundsMax());
+		return !(tile instanceof net.minecraft.world.level.block.entity.BlockEntity be && be.isRemoved())
+				&& BlockTools.isPositionWithinBounds(getBlockPos(), tile.getWorkBoundsMin(), tile.getWorkBoundsMax());
 	}
 
 	@Override
@@ -85,6 +94,7 @@ public abstract class TileControlled extends TileUpdatable implements IControlle
 		 * controller cannot use a storage block it cannot reach); the saved controller position is kept, so the tile
 		 * finds its controller again when the chunk comes back. Nothing here may throw.
 		 */
+		onTileRemoved();
 		TileWarehouseBase oldController = controller;
 		controller = null;
 		init = false;
@@ -117,9 +127,14 @@ public abstract class TileControlled extends TileUpdatable implements IControlle
 	protected void onControllerChanged() {
 	}
 
+	/* the block was broken or its chunk unloaded (setRemoved); nothing here may throw */
+	protected void onTileRemoved() {
+	}
+
 	@Override
 	public final Optional<TileWarehouseBase> getController() {
-		return Optional.ofNullable(controller);
+		//a controller whose chunk unloaded is none, also in the ticks before update() lets go of it
+		return Optional.ofNullable(controller).filter(c -> !c.isRemoved());
 	}
 
 	@Override

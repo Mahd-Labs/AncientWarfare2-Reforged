@@ -1,5 +1,6 @@
 package net.shadowmage.ancientwarfare.automation.tile.worksite.treefarm;
 
+import net.shadowmage.ancientwarfare.automation.tile.worksite.WorksiteStatus;
 import net.minecraft.world.item.ShearsItem;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.shadowmage.ancientwarfare.automation.init.AWAutomationBlocks;
@@ -324,5 +325,16 @@ public class WorkSiteTreeFarm extends TileWorksiteFarm {
 			return plant();
 		}
 		return false;
+	}
+
+	@Override
+	protected String getPlantableInventoryNameKey() {
+		return "guistrings.automation.inventory.saplings";
+	}
+
+	/* empty ground to plant, but nothing in the Saplings inventory */
+	@Override
+	protected WorksiteStatus getIdleStatus() {
+		return !blocksToPlant.isEmpty() && plantableCount <= 0 ? WorksiteStatus.NO_PLANTABLES : super.getIdleStatus();
 	}
 }

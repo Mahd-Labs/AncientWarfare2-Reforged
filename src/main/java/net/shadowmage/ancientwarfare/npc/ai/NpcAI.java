@@ -121,6 +121,10 @@ public abstract class NpcAI<T extends NpcBase> extends Goal {
 	}
 
 	protected final void moveToPosition(double x, double y, double z, double sqDist) {
+		//an NPC that has not come closer for a while steps aside first (NpcUnjam), then carries on
+		if (NpcUnjam.update(npc, this, x, y, z)) {
+			return;
+		}
 		moveRetryDelay -= 10;
 		if (moveRetryDelay <= 0) {
 			if (sqDist > maxPFDistSq) {
@@ -252,20 +256,61 @@ public abstract class NpcAI<T extends NpcBase> extends Goal {
 		return false;
 	}
 
+	/*
+	 * Improvement over 1.12 (config improvements.reuse_paths, see NpcNavigator.waitsAfterFailedSearch): no new search to
+	 * a place the last search could not reach, for a while; the NPC goes on along the way it has.
+	 */
+	private boolean waitsAfterFailedSearch(BlockPos target) {
+		return npc.getNavigation() instanceof NpcNavigator navigator && navigator.waitsAfterFailedSearch(target);
+	}
+
+	/*
+	 * Vanilla searches only for a mob on the ground, in water or lava, or riding (GroundPathNavigation.canUpdatePath) and
+	 * gives nothing otherwise. Searched before (an NPC's first tick, before it has landed; a fall), that empty answer was
+	 * taken as a failed search and the navigator held off that place for 1, 2, then 4 s. No search then; the next move
+	 * call tries again.
+	 */
+	private boolean maySearch() {
+		return npc.onGround() || npc.isInLiquid() || npc.isPassenger();
+	}
+
+	private void noteSearch(BlockPos target, @Nullable Path path) {
+		if (npc.getNavigation() instanceof NpcNavigator navigator) {
+			navigator.noteSearch(target, path);
+		}
+	}
+
 	protected final void setPath(double x, double y, double z) {
-		if (keepsPathTo(BlockPos.containing(x, y, z))) {
+		BlockPos target = BlockPos.containing(x, y, z);
+		if (keepsPathTo(target) || waitsAfterFailedSearch(target) || !maySearch()) {
 			return;
 		}
-		Path path = trimPath(npc.getNavigation().createPath(x, y, z, 0));
-		npc.getNavigation().moveTo(path, moveSpeed);
+		Path path = npc.getNavigation().createPath(x, y, z, 0);
+		noteSearch(target, path);
+		npc.getNavigation().moveTo(trimPath(path), moveSpeed);
+	}
+
+	/*
+	 * A search now, even while the navigator holds off after a failed search to this place (setPath waits then): for a
+	 * goal that must judge a fresh search, not the old failed path.
+	 */
+	protected final void searchNow(BlockPos pos) {
+		if (!maySearch()) {
+			return;
+		}
+		Path path = npc.getNavigation().createPath(pos, 0);
+		noteSearch(pos, path);
+		npc.getNavigation().moveTo(trimPath(path), moveSpeed);
+		moveRetryDelay = 5;
 	}
 
 	protected final void setPath(BlockPos pos) {
-		if (keepsPathTo(pos)) {
+		if (keepsPathTo(pos) || waitsAfterFailedSearch(pos) || !maySearch()) {
 			return;
 		}
-		Path path = trimPath(npc.getNavigation().createPath(pos, 0));
-		npc.getNavigation().moveTo(path, moveSpeed);
+		Path path = npc.getNavigation().createPath(pos, 0);
+		noteSearch(pos, path);
+		npc.getNavigation().moveTo(trimPath(path), moveSpeed);
 	}
 
 	protected Path trimPath(Path path) {

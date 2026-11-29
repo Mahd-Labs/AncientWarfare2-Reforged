@@ -56,7 +56,8 @@ public class ItemHandlerBackpack implements IItemHandlerModifiable {
 
 	@Override
 	public boolean isItemValid(int slot, ItemStack stack) {
-		return backpackInventory.isItemValid(slot, stack);
+		//no backpack inside a backpack, also by a slot click or drag (insertItem already refused it)
+		return !(stack.getItem() instanceof ItemBackpack) && backpackInventory.isItemValid(slot, stack);
 	}
 
 	@Override

@@ -90,9 +90,138 @@ public class StructureGameTests {
 	}
 
 	/*
+	 * The structure builder's Done writes the chosen structure into the builder in the player's hand while the client
+	 * closes the screen; the client must be told (else it keeps the old choice, and a creative player moving the item
+	 * sends the stale copy back).
+	 */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE)
+	public static void structureBuilderDoneReachesClient(GameTestHelper helper) {
+		if (net.shadowmage.ancientwarfare.gametest.GameTestSupport.skipMockServerPlayerTestWithEpicFight(helper, "structureBuilderDoneReachesClient")) {
+			return;
+		}
+		net.minecraft.server.level.ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.shadowmage.ancientwarfare.structure.init.AWStructureItems.STRUCTURE_BUILDER.get()));
+			net.shadowmage.ancientwarfare.core.container.ContainerBase container = net.shadowmage.ancientwarfare.core.network.NetworkHandler
+					.createContainerForTest(net.shadowmage.ancientwarfare.core.network.NetworkHandler.GUI_BUILDER, player, 0, 0, 0);
+			java.util.List<ItemStack> accepted = net.shadowmage.ancientwarfare.gametest.GameTestSupport.openForClientClose(player, container);
+			CompoundTag done = new CompoundTag();
+			done.putString("structName", "chosen_for_test");
+			container.handlePacketData(done);
+			net.shadowmage.ancientwarfare.gametest.GameTestSupport.runAfterClientClose(player);
+			net.shadowmage.ancientwarfare.structure.item.ItemStructureSettings held = net.shadowmage.ancientwarfare.structure.item.ItemStructureSettings.getSettingsFor(player.getMainHandItem());
+			check(helper, held.hasName() && "chosen_for_test".equals(held.name()), "the builder in the hand does not carry the choice on the server");
+			check(helper, accepted.stream().anyMatch(s -> s.getItem() instanceof net.shadowmage.ancientwarfare.structure.item.ItemStructureBuilder
+							&& net.shadowmage.ancientwarfare.structure.item.ItemStructureSettings.getSettingsFor(s).hasName()
+							&& "chosen_for_test".equals(net.shadowmage.ancientwarfare.structure.item.ItemStructureSettings.getSettingsFor(s).name())),
+					"the client was never sent the builder with the chosen structure");
+			helper.succeed();
+		}
+		finally {
+			player.containerMenu = player.inventoryMenu;
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+	}
+
+	/*
+	 * A client's template request is answered to that client only (1.12 sent the template to every player), and a
+	 * player not in creative gets only templates of the survival list.
+	 */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE)
+	public static void templateRequestAnsweredToAskerOnly(GameTestHelper helper) {
+		if (net.shadowmage.ancientwarfare.gametest.GameTestSupport.skipMockServerPlayerTestWithEpicFight(helper, "templateRequestAnsweredToAskerOnly")) {
+			return;
+		}
+		java.util.Collection<net.shadowmage.ancientwarfare.structure.template.StructureTemplate> templates = net.shadowmage.ancientwarfare.structure.template.StructureTemplateManager.getLoadedTemplates();
+		var creativeOnly = templates.stream().filter(t -> !t.getValidationSettings().isSurvival()).findFirst();
+		var survival = templates.stream().filter(t -> t.getValidationSettings().isSurvival()).findFirst();
+		check(helper, creativeOnly.isPresent() && survival.isPresent(), "no survival and creative-only templates loaded to test with");
+		net.minecraft.server.level.ServerPlayer asker = helper.makeMockServerPlayerInLevel();
+		net.minecraft.server.level.ServerPlayer other = helper.makeMockServerPlayerInLevel();
+		net.minecraft.server.level.ServerPlayer survivalAsker = net.neoforged.neoforge.common.util.FakePlayerFactory.get(helper.getLevel(),
+				new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "aw_template_asker"));
+		java.util.List<String> sent = new java.util.ArrayList<>();
+		try {
+			survivalAsker.setGameMode(GameType.SURVIVAL);
+			net.shadowmage.ancientwarfare.core.network.NetworkHandler.sentForTests = (p, pkt) -> {
+				if (pkt instanceof net.shadowmage.ancientwarfare.structure.network.PacketStructure) {
+					sent.add(p == asker ? "asker" : p == other ? "other" : p == survivalAsker ? "survival" : "someone");
+				}
+			};
+			net.shadowmage.ancientwarfare.structure.template.StructureTemplateManager.onTemplateRequest(asker, creativeOnly.get().name);
+			check(helper, sent.equals(List.of("asker")), "a creative player's request went to " + sent);
+			sent.clear();
+			net.shadowmage.ancientwarfare.structure.template.StructureTemplateManager.onTemplateRequest(survivalAsker, creativeOnly.get().name);
+			check(helper, sent.isEmpty(), "a survival player fetched a template outside the survival list: " + sent);
+			net.shadowmage.ancientwarfare.structure.template.StructureTemplateManager.onTemplateRequest(survivalAsker, survival.get().name);
+			check(helper, sent.equals(List.of("survival")), "a survival player's request for a survival template went to " + sent);
+			helper.succeed();
+		}
+		finally {
+			net.shadowmage.ancientwarfare.core.network.NetworkHandler.sentForTests = null;
+			helper.getLevel().getServer().getPlayerList().remove(asker);
+			helper.getLevel().getServer().getPlayerList().remove(other);
+		}
+	}
+
+	/*
 	 * every state of every structure block: place it (as /setblock does, nothing configured), tick the block entity,
 	 * random tick the block, ask for its shapes and drops, remove it
 	 */
+	/*
+	 * The faction NPC entity ids have no dots any more (LambDynamicLights crash); the dotted 1.0 ids and the 1.12
+	 * ids of the original templates still give the same kinds: as a saved entity, in an advanced spawner, in a template
+	 * entity rule. And no entity id of ours is a dotted prefix of another (no dots at all).
+	 */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE)
+	public static void oldFactionNpcIdsStillLoad(GameTestHelper helper) {
+		for (ResourceLocation id : BuiltInRegistries.ENTITY_TYPE.keySet()) {
+			if (id.getNamespace().equals(AncientWarfare.MOD_ID)) {
+				check(helper, !id.getPath().contains("."), "no dots in our entity ids: " + id);
+			}
+		}
+		String[][] pairs = {{"faction.soldier", "faction_soldier"}, {"faction.soldier.elite", "faction_soldier_elite"}, {"faction.archer.elite", "faction_archer_elite"},
+				{"faction.leader", "faction_leader"}, {"faction.leader.elite", "faction_leader_elite"}, {"faction.civilian.female", "faction_civilian_female"}};
+		for (String[] pair : pairs) {
+			ResourceLocation newId = ResourceLocation.fromNamespaceAndPath(AncientWarfare.MOD_ID, pair[1]);
+			EntityType<?> expected = BuiltInRegistries.ENTITY_TYPE.getOptional(newId).orElse(null);
+			check(helper, expected != null, "registered: " + newId);
+			//a 1.0 save: the entity tag names the dotted id
+			CompoundTag saved = new CompoundTag();
+			saved.putString("id", AncientWarfare.MOD_ID + ":" + pair[0]);
+			check(helper, EntityType.by(saved).orElse(null) == expected, "a 1.0 saved " + pair[0] + " loads as " + pair[1]);
+			//an advanced spawner saved with the dotted id, and one from a 1.12 template (ancientwarfarenpc namespace)
+			for (String spawnerId : new String[] {AncientWarfare.MOD_ID + ":" + pair[0], "ancientwarfarenpc:" + pair[0]}) {
+				net.shadowmage.ancientwarfare.structure.tile.SpawnerSettings.EntitySpawnSettings spawn = new net.shadowmage.ancientwarfare.structure.tile.SpawnerSettings.EntitySpawnSettings(null);
+				CompoundTag tag = new CompoundTag();
+				tag.putString("entityId", spawnerId);
+				spawn.readFromNBT(tag);
+				CompoundTag written = new CompoundTag();
+				spawn.writeToNBT(written);
+				check(helper, written.getString("entityId").equals(newId.toString()), "a spawner with " + spawnerId + " spawns " + newId + ", got " + written.getString("entityId"));
+			}
+			//a template entity rule naming the 1.12 id
+			net.minecraft.world.entity.Entity made = net.shadowmage.ancientwarfare.structure.util.EntityHelper.createEntity(ResourceLocation.parse("ancientwarfarenpc:" + pair[0]), helper.getLevel());
+			check(helper, made != null && made.getType() == expected, "a template rule with ancientwarfarenpc:" + pair[0] + " makes " + pair[1]);
+			if (made != null) {
+				made.discard();
+			}
+			//the faction NPC name in spawner screens and tooltips is built from the dotted id
+			net.shadowmage.ancientwarfare.structure.tile.SpawnerSettings.EntitySpawnSettings named = new net.shadowmage.ancientwarfare.structure.tile.SpawnerSettings.EntitySpawnSettings(null);
+			CompoundTag namedTag = new CompoundTag();
+			namedTag.putString("entityId", newId.toString());
+			CompoundTag custom = new CompoundTag();
+			custom.putString("factionName", "bandit");
+			namedTag.put("customTag", custom);
+			named.readFromNBT(namedTag);
+			String expectedKey = ("entity.ancientwarfarenpc." + pair[0]).replace("faction", "bandit") + ".name";
+			check(helper, named.getEntityName().equals(expectedKey), "spawner name key " + named.getEntityName() + ", expected " + expectedKey);
+			//text lists (configs, data) that name the old id still match
+			check(helper, net.shadowmage.ancientwarfare.core.entity.AWEntityRegistry.idListContains(java.util.Set.of(AncientWarfare.MOD_ID + ":" + pair[0]), newId), "an id list with the old " + pair[0] + " matches");
+		}
+		helper.succeed();
+	}
+
 	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE)
 	public static void everyBlockStateTicks(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
@@ -232,6 +361,38 @@ public class StructureGameTests {
 		helper.succeed();
 	}
 
+	/* a gate's owner is changed only by a creative player; a survival player with the gate screen open cannot */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE)
+	public static void gateOwnerChangeOnlyFromCreative(GameTestHelper helper) {
+		if (net.shadowmage.ancientwarfare.gametest.GameTestSupport.skipMockServerPlayerTestWithEpicFight(helper, "gateOwnerChangeOnlyFromCreative")) {
+			return;
+		}
+		ServerLevel level = helper.getLevel();
+		BlockPos p1 = helper.absolutePos(new BlockPos(3, 2, 6));
+		BlockPos p2 = helper.absolutePos(new BlockPos(5, 4, 6));
+		EntityGate gate = Gate.constructGate(level, p1, p2, Gate.getGateByID(0), Direction.SOUTH, Owner.EMPTY).orElse(null);
+		check(helper, gate != null, "gate was not constructed");
+		level.addFreshEntity(gate);
+		net.minecraft.server.level.ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setGameMode(GameType.SURVIVAL);
+			net.shadowmage.ancientwarfare.core.container.ContainerBase c = net.shadowmage.ancientwarfare.core.network.NetworkHandler.createContainerForTest(
+					net.shadowmage.ancientwarfare.core.network.NetworkHandler.GUI_GATE_CONTROL, player, gate.getId(), 0, 0);
+			CompoundTag forged = new CompoundTag();
+			forged.putString("owner", "SomeFriend");
+			c.handlePacketData(forged);
+			check(helper, !"SomeFriend".equals(gate.getOwner().getName()), "a survival player changed the gate's owner to " + gate.getOwner().getName());
+			player.setGameMode(GameType.CREATIVE);
+			c.handlePacketData(forged);
+			check(helper, "SomeFriend".equals(gate.getOwner().getName()), "a creative player could not change the owner: " + gate.getOwner().getName());
+		}
+		finally {
+			level.getServer().getPlayerList().remove(player);
+			gate.discard();
+		}
+		helper.succeed();
+	}
+
 	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
 	public static void gateOpensAndCloses(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
@@ -342,6 +503,162 @@ public class StructureGameTests {
 			BlockState expected = level.getBlockState(p);
 			BlockState actual = level.getBlockState(q);
 			check(helper, expected.equals(actual), "block mismatch at offset " + p.subtract(min) + ": scanned " + expected + ", built " + actual + info);
+		}
+		helper.succeed();
+	}
+
+	/* a drafting station that has a structure with this needed list (as a save would hold it) */
+	private static TileDraftingStation draftingStation(GameTestHelper helper, BlockPos pos, ItemStack... needed) {
+		helper.setBlock(pos, AWStructureBlocks.DRAFTING_STATION.get());
+		TileDraftingStation station = helper.getBlockEntity(pos);
+		CompoundTag tag = station.saveWithFullMetadata(helper.getLevel().registryAccess());
+		tag.putString("structureName", "test_structure");
+		tag.putInt("totalTime", 64);
+		net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+		for (ItemStack stack : needed) {
+			CompoundTag entry = new CompoundTag();
+			entry.put("stackRequired", net.shadowmage.ancientwarfare.core.util.NBTHelper.writeItemStack(stack));
+			list.add(entry);
+		}
+		tag.put("buildResources", list);
+		station.loadWithComponents(tag, helper.getLevel().registryAccess());
+		return station;
+	}
+
+	private static net.shadowmage.ancientwarfare.structure.container.ContainerDraftingStation draftingContainer(GameTestHelper helper, BlockPos pos,
+			net.minecraft.server.level.ServerPlayer player) {
+		BlockPos at = helper.absolutePos(pos);
+		return (net.shadowmage.ancientwarfare.structure.container.ContainerDraftingStation) net.shadowmage.ancientwarfare.core.network.NetworkHandler
+				.createContainerForTest(net.shadowmage.ancientwarfare.core.network.NetworkHandler.GUI_DRAFTING_STATION, player, at.getX(), at.getY(), at.getZ());
+	}
+
+	/*
+	 * The still-needed list goes to the client only when it changes. It is compared entry by entry: the container keeps
+	 * copies, and ItemStack has no equals, so a plain list compare never matched and the list was resent every tick.
+	 */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = "draftingContainer")
+	public static void draftingNeededListSentOnlyOnChange(GameTestHelper helper) {
+		if (net.shadowmage.ancientwarfare.gametest.GameTestSupport.skipMockServerPlayerTestWithEpicFight(helper, "draftingNeededListSentOnlyOnChange")) {
+			return;
+		}
+		BlockPos pos = new BlockPos(4, 2, 4);
+		TileDraftingStation station = draftingStation(helper, pos, new ItemStack(Items.OAK_PLANKS, 40), new ItemStack(Items.COBBLESTONE, 24));
+		net.minecraft.server.level.ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			var container = draftingContainer(helper, pos, player);
+			container.detectAndSendChanges();
+			ItemStack first = container.neededResources.get(0);
+			container.detectAndSendChanges();
+			check(helper, container.neededResources.get(0) == first, "an unchanged needed list was replaced (and sent) again");
+			station.getNeededResources().get(0).shrink(1); //the tile ate one plank
+			container.detectAndSendChanges();
+			check(helper, container.neededResources.get(0).getCount() == 39, "a changed needed list was not taken: " + container.neededResources);
+		}
+		finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/* the still-needed list survives the way to the client: each entry is written as the item, not as an empty tag (a
+	   template's list holds one entry per full stack, so one item can have several) */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = "draftingContainer")
+	public static void draftingNeededListReachesTheClient(GameTestHelper helper) throws ReflectiveOperationException {
+		if (net.shadowmage.ancientwarfare.gametest.GameTestSupport.skipMockServerPlayerTestWithEpicFight(helper, "draftingNeededListReachesTheClient")) {
+			return;
+		}
+		BlockPos pos = new BlockPos(4, 2, 4);
+		draftingStation(helper, pos, new ItemStack(Items.OAK_PLANKS, 40), new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.COBBLESTONE, 52));
+		net.minecraft.server.level.ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			var container = draftingContainer(helper, pos, player);
+			java.lang.reflect.Method write = container.getClass().getDeclaredMethod("getResourceListTag", net.minecraft.core.NonNullList.class);
+			java.lang.reflect.Method read = container.getClass().getDeclaredMethod("readResourceList", net.minecraft.nbt.ListTag.class, net.minecraft.core.NonNullList.class);
+			write.setAccessible(true);
+			read.setAccessible(true);
+			net.minecraft.nbt.ListTag sent = (net.minecraft.nbt.ListTag) write.invoke(container, container.neededResources);
+			net.minecraft.core.NonNullList<ItemStack> received = net.minecraft.core.NonNullList.create();
+			read.invoke(container, sent, received);
+			check(helper, received.size() == 3 && ItemStack.matches(received.get(0), new ItemStack(Items.OAK_PLANKS, 40))
+					&& ItemStack.matches(received.get(1), new ItemStack(Items.COBBLESTONE, 64)) && ItemStack.matches(received.get(2), new ItemStack(Items.COBBLESTONE, 52)), "the client would get " + received + " from " + sent);
+		}
+		finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/* shift-click on Output moves the finished item to the player, not into Input; shift-click on the last player slot works */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = "draftingContainer")
+	public static void draftingOutputShiftClickGoesToPlayer(GameTestHelper helper) {
+		if (net.shadowmage.ancientwarfare.gametest.GameTestSupport.skipMockServerPlayerTestWithEpicFight(helper, "draftingOutputShiftClickGoesToPlayer")) {
+			return;
+		}
+		BlockPos pos = new BlockPos(4, 2, 4);
+		TileDraftingStation station = draftingStation(helper, pos);
+		net.minecraft.server.level.ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			var container = draftingContainer(helper, pos, player);
+			station.outputSlot.setStackInSlot(0, new ItemStack(Items.PAPER));
+			container.quickMoveStack(player, 27);
+			check(helper, station.outputSlot.getStackInSlot(0).isEmpty(), "Output still holds " + station.outputSlot.getStackInSlot(0));
+			check(helper, station.inputSlots.getStackInSlot(0).isEmpty(), "the finished item went into Input: " + station.inputSlots.getStackInSlot(0));
+			check(helper, player.getInventory().countItem(Items.PAPER) == 1, "the player did not get the finished item");
+			int last = container.slots.size() - 1;
+			container.getSlot(last).set(new ItemStack(Items.COBBLESTONE, 5));
+			container.quickMoveStack(player, last);
+			check(helper, station.inputSlots.getStackInSlot(0).getCount() == 5, "the last player slot did not move into Input: " + station.inputSlots.getStackInSlot(0));
+		}
+		finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
+	}
+
+	/* the structure scanner block marks its chunk changed when the scanner item is put in (it only sent a block update) */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = "slotMarks")
+	public static void scannerItemMarksTheChunk(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(4, 2, 4);
+		helper.setBlock(pos, AWStructureBlocks.STRUCTURE_SCANNER_BLOCK.get());
+		net.shadowmage.ancientwarfare.structure.tile.TileStructureScanner scanner = helper.getBlockEntity(pos);
+		net.minecraft.world.level.chunk.LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(pos));
+		chunk.setUnsaved(false);
+		ItemStack left = scanner.getScannerInventory().insertItem(0, new ItemStack(net.shadowmage.ancientwarfare.structure.init.AWStructureItems.STRUCTURE_SCANNER.get()), false);
+		check(helper, left.isEmpty(), "the scanner block did not take the scanner: " + left);
+		check(helper, chunk.isUnsaved(), "the scanner item put in did not mark the chunk changed");
+		helper.succeed();
+	}
+
+	/* a shift-click that merges into an input stack of the drafting station marks the chunk (its screen is no ContainerTileBase) */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = "slotMarks")
+	public static void draftingShiftClickMergeMarksTheChunk(GameTestHelper helper) {
+		if (net.shadowmage.ancientwarfare.gametest.GameTestSupport.skipMockServerPlayerTestWithEpicFight(helper, "draftingShiftClickMergeMarksTheChunk")) {
+			return;
+		}
+		BlockPos pos = new BlockPos(4, 2, 4);
+		helper.setBlock(pos, AWStructureBlocks.DRAFTING_STATION.get());
+		BlockPos at = helper.absolutePos(pos);
+		TileDraftingStation station = helper.getBlockEntity(pos);
+		station.inputSlots.setStackInSlot(0, new ItemStack(Items.COBBLESTONE, 10));
+		net.minecraft.server.level.ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			net.shadowmage.ancientwarfare.core.container.ContainerBase c = net.shadowmage.ancientwarfare.core.network.NetworkHandler.createContainerForTest(
+					net.shadowmage.ancientwarfare.core.network.NetworkHandler.GUI_DRAFTING_STATION, player, at.getX(), at.getY(), at.getZ());
+			player.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE, 5));
+			int hotbar0 = -1;
+			for (int i = 0; i < c.slots.size(); i++) {
+				if (c.getSlot(i).container == player.getInventory() && c.getSlot(i).getContainerSlot() == 0) {
+					hotbar0 = i;
+				}
+			}
+			net.minecraft.world.level.chunk.LevelChunk chunk = helper.getLevel().getChunkAt(at);
+			chunk.setUnsaved(false);
+			c.clicked(hotbar0, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, player);
+			check(helper, station.inputSlots.getStackInSlot(0).getCount() == 15, "the shift-click did not merge into Input: " + station.inputSlots.getStackInSlot(0));
+			check(helper, chunk.isUnsaved(), "a shift-click merged into Input but the chunk is not marked changed");
+		}
+		finally {
+			helper.getLevel().getServer().getPlayerList().remove(player);
 		}
 		helper.succeed();
 	}

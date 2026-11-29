@@ -33,6 +33,11 @@ public class PacketGui extends PacketBase {
 		this.packetData = tag;
 	}
 
+	/* what the packet carries (GameTests read what a container sends) */
+	public CompoundTag getData() {
+		return packetData;
+	}
+
 	@Override
 	protected void writeToStream(RegistryFriendlyByteBuf data) {
 		data.writeNbt(packetData == null ? new CompoundTag() : packetData);

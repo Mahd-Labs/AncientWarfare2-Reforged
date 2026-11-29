@@ -3,6 +3,9 @@ package net.shadowmage.ancientwarfare.core.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -13,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.shadowmage.ancientwarfare.core.container.ContainerBase;
 import net.shadowmage.ancientwarfare.core.gui.elements.GuiElement;
 import net.shadowmage.ancientwarfare.core.gui.elements.Tooltip;
+import net.shadowmage.ancientwarfare.core.gui.theme.Theme;
 import net.shadowmage.ancientwarfare.core.interfaces.IContainerGuiCallback;
 import net.shadowmage.ancientwarfare.core.interfaces.ITooltipRenderer;
 import net.shadowmage.ancientwarfare.core.interfaces.IWidgetSelection;
@@ -21,6 +25,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /*
  * Port notes (1.12 GuiContainer -> 1.21.1 AbstractContainerScreen). See core/gui/README.md for the full table.
@@ -40,7 +45,6 @@ import java.util.List;
 public abstract class GuiContainerBase<T extends ContainerBase> extends AbstractContainerScreen<ContainerBase> implements IContainerGuiCallback, ITooltipRenderer, IWidgetSelection {
 
 	private GuiElement selectedWidget = null;
-	protected boolean shouldCloseOnVanillaKeys = true;
 	private float partialRenderTick = 0.f;
 	private boolean initDone = false;
 	private boolean shouldUpdate = false;
@@ -56,6 +60,91 @@ public abstract class GuiContainerBase<T extends ContainerBase> extends Abstract
 
 	private ResourceLocation backgroundTexture;
 
+	/* vanilla widgets on this screen, with their place relative to the screen's top left */
+	private final List<HostedWidget> hostedWidgets = new ArrayList<>();
+
+	private record HostedWidget(AbstractWidget widget, int x, int y) {}
+
+	/* the relaid screens (core/gui/kit): the status strip; null on the other screens */
+	@javax.annotation.Nullable
+	protected net.shadowmage.ancientwarfare.core.gui.kit.StatusStrip statusStrip;
+	@javax.annotation.Nullable
+	private java.util.List<net.minecraft.network.chat.Component> stripTooltip;
+
+	/* a screen with a strip whose old elements keep their tooltips (the worksite Sides tab, unchanged in its texts) */
+	protected boolean keepElementTooltips;
+
+	/* the strip text of a slot under the mouse (relaid screens); the item tooltip stays vanilla */
+	@javax.annotation.Nullable
+	protected net.shadowmage.ancientwarfare.core.gui.kit.StripText slotStrip(Slot slot) {
+		return null;
+	}
+
+	/* the control the strip speaks for: under the mouse, or with keyboard focus */
+	@javax.annotation.Nullable
+	protected AbstractWidget stripControl(int mouseX, int mouseY) {
+		AbstractWidget focused = null;
+		for (HostedWidget hosted : hostedWidgets) {
+			AbstractWidget widget = hosted.widget();
+			if (!widget.visible || !(widget instanceof net.shadowmage.ancientwarfare.core.gui.kit.StripSource)) {
+				continue;
+			}
+			if (widget.isMouseOver(mouseX, mouseY)) {
+				return widget;
+			}
+			if (widget.isFocused() && net.minecraft.client.Minecraft.getInstance().getLastInputType().isKeyboard()) {
+				focused = widget;
+			}
+		}
+		return focused;
+	}
+
+	private void renderStrip(GuiGraphics graphics, int mouseX, int mouseY) {
+		if (statusStrip == null) {
+			return;
+		}
+		AbstractWidget control = stripControl(mouseX, mouseY);
+		net.shadowmage.ancientwarfare.core.gui.kit.StripText text = null;
+		Object owner = control;
+		if (getFocused() instanceof net.shadowmage.ancientwarfare.core.gui.kit.ValueField typing && typing.isFocused()) {
+			//an open typing field: its line, whatever the mouse is over
+			text = typing.typingText();
+			owner = typing;
+		} else if (control != null) {
+			text = ((net.shadowmage.ancientwarfare.core.gui.kit.StripSource) control).stripText(mouseX, mouseY);
+		} else if (hoveredSlot != null) {
+			text = slotStrip(hoveredSlot);
+			owner = hoveredSlot;
+		} else {
+			text = elementStrip(mouseX, mouseY);
+		}
+		statusStrip.render(graphics, leftPos, topPos, text, owner);
+		stripTooltip = control == null && hoveredSlot == null && statusStrip.isOver(mouseX, mouseY, leftPos, topPos) ? statusStrip.tooltipLines() : null;
+	}
+
+	/* the strip text of a plain area of the screen under the mouse (a row, a line of text), relaid screens */
+	@javax.annotation.Nullable
+	protected net.shadowmage.ancientwarfare.core.gui.kit.StripText elementStrip(int mouseX, int mouseY) {
+		return null;
+	}
+
+	/* the server refused what the control under the mouse asked for: the strip says why for 3 s */
+	public void flashRefusal(net.minecraft.network.chat.Component reason) {
+		if (statusStrip != null) {
+			net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+			double mx = mc.mouseHandler.xpos() * width / mc.getWindow().getScreenWidth();
+			double my = mc.mouseHandler.ypos() * height / mc.getWindow().getScreenHeight();
+			Object owner = stripControl((int) mx, (int) my);
+			statusStrip.flash(reason, owner != null ? owner : hoveredSlot);
+		}
+	}
+
+	/* checks (showcase GUI pass): the status strip, read only */
+	@javax.annotation.Nullable
+	public net.shadowmage.ancientwarfare.core.gui.kit.StatusStrip getStatusStripForChecks() {
+		return statusStrip;
+	}
+
 	protected Player player;
 
 	protected GuiContainerBase(ContainerBase container, int xSize, int ySize) {
@@ -69,6 +158,76 @@ public abstract class GuiContainerBase<T extends ContainerBase> extends Abstract
 
 	public GuiContainerBase(ContainerBase container) {
 		this(container, 256, 240);
+	}
+
+	/*
+	 * The sprite set this screen draws with (core/gui/theme/Theme). Screens move to the dark set once their layout has
+	 * been redone for it.
+	 */
+	protected Theme.Set themeSet() {
+		return Theme.Set.LIGHT;
+	}
+
+	/* true for a screen that draws no panel: its labels stay white, over the world */
+	protected boolean labelsOverWorld() {
+		return false;
+	}
+
+	/*
+	 * The screen's title, for the narrator (it is not drawn). The lang key is gui.ancientwarfare.title.<name>, where
+	 * <name> is the class name without "Gui" in lower case with underscores (GuiNpcInventory: npc_inventory).
+	 */
+	@Override
+	public Component getTitle() {
+		return Component.translatable("gui.ancientwarfare.title." + titleName(getClass()));
+	}
+
+	public static String titleName(Class<?> type) {
+		while (type.isAnonymousClass() && type.getSuperclass() != null) {
+			type = type.getSuperclass();
+		}
+		String name = type.getSimpleName();
+		if (name.startsWith("Gui")) {
+			name = name.substring(3);
+		}
+		return name.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT);
+	}
+
+	/*
+	 * Puts a vanilla widget (AbstractWidget) on this screen at x, y relative to the screen's top left. It is drawn,
+	 * clicked, focused, typed into and narrated by vanilla's screen code, and follows the screen when it moves.
+	 */
+	protected <W extends AbstractWidget> W addVanillaWidget(W widget, int x, int y) {
+		hostedWidgets.add(new HostedWidget(widget, x, y));
+		widget.setPosition(leftPos + x, topPos + y);
+		addRenderableWidget(widget);
+		return widget;
+	}
+
+	/* takes a widget put on with addVanillaWidget off the screen again */
+	protected void removeVanillaWidget(AbstractWidget widget) {
+		hostedWidgets.removeIf(hosted -> hosted.widget() == widget);
+		removeWidget(widget);
+	}
+
+	/* checks (showcase GUI pass): the vanilla widgets of this screen, read only */
+	/* checks (GUI pass): strip texts the screen shows over parts the parked cursor never hovers (list rows), by name */
+	public java.util.Map<String, net.shadowmage.ancientwarfare.core.gui.kit.StripText> extraStripsForChecks() {
+		return java.util.Map.of();
+	}
+
+	public List<AbstractWidget> getVanillaWidgetsForChecks() {
+		List<AbstractWidget> list = new ArrayList<>();
+		for (HostedWidget hosted : hostedWidgets) {
+			list.add(hosted.widget());
+		}
+		return list;
+	}
+
+	private void placeVanillaWidgets() {
+		for (HostedWidget hosted : hostedWidgets) {
+			hosted.widget().setPosition(leftPos + hosted.x(), topPos + hosted.y());
+		}
 	}
 
 	public final void setTexture(String name) {
@@ -92,6 +251,11 @@ public abstract class GuiContainerBase<T extends ContainerBase> extends Abstract
 		this.elementTooltip = tooltip;
 		elementTooltipX = mouseX;
 		elementTooltipY = mouseY;
+	}
+
+	/* checks (showcase GUI pass): the screen's elements, read only */
+	public List<GuiElement> getElementsForChecks() {
+		return new ArrayList<>(elements);
 	}
 
 	protected void clearElements() {
@@ -162,14 +326,48 @@ public abstract class GuiContainerBase<T extends ContainerBase> extends Abstract
 	 */
 	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		//a focused vanilla widget gets the key first; while text is typed into one, the inventory key does not close.
+		//Not while an old text field is selected: its keys are its own (a "-" typed there must not step a stepper)
+		//Tab leaves a text field and Esc leaves it without closing the screen (a second Esc closes), for the old Text
+		//element and a vanilla EditBox alike: otherwise the inventory key typed into the field it seemed to have left
+		if (keyCode == GLFW.GLFW_KEY_TAB && selectedWidget != null) {
+			onWidgetDeselected(selectedWidget);
+		}
+		GuiEventListener focused = selectedWidget == null ? getFocused() : null;
+		if (focused instanceof EditBox box && !(box instanceof net.shadowmage.ancientwarfare.core.gui.kit.ValueField) && box.canConsumeInput()
+				&& (keyCode == GLFW.GLFW_KEY_TAB || keyCode == GLFW.GLFW_KEY_ESCAPE)) {
+			if (keyCode == GLFW.GLFW_KEY_TAB) {
+				super.keyPressed(keyCode, scanCode, modifiers); //the screen's own Tab order moves the focus on
+			}
+			if (getFocused() == box) {
+				setFocused(null);
+			}
+			box.setFocused(false);
+			return true;
+		}
+		if (focused != null && keyCode != GLFW.GLFW_KEY_ESCAPE) {
+			if (focused.keyPressed(keyCode, scanCode, modifiers) || (focused instanceof EditBox box && box.canConsumeInput())) {
+				return true;
+			}
+		}
+		GuiElement field = selectedWidget;
 		dispatchKeyEvent(Listener.KEY_DOWN, keyCode, (char) 0, true);
+		if (field != null && keyCode == GLFW.GLFW_KEY_ESCAPE) {
+			//the old field lets go of the keyboard (also one that is disabled, hidden or inside a composite, which
+			//never sees the key); the next Esc closes
+			if (selectedWidget != null) {
+				onWidgetDeselected(selectedWidget);
+			}
+			return true;
+		}
 
 		if (selectedWidget == null) {
 			boolean isExitCommand = keyCode == GLFW.GLFW_KEY_ESCAPE || this.minecraft.options.keyInventory.isActiveAndMatches(InputConstants.getKey(keyCode, scanCode));
+			//every Ancient Warfare screen: the inventory key (the binding, not the letter) closes it exactly like Escape,
+			//as vanilla container screens do; no screen opts out. A screen that is a dialog of another
+			//goes back to it in onGuiCloseRequested. While an old text field is selected (selectedWidget) the key types.
 			if (isExitCommand) {
-				if (shouldCloseOnVanillaKeys) {
-					closeGui();
-				}
+				closeGui();
 			} else {
 				super.keyPressed(keyCode, scanCode, modifiers);
 			}
@@ -179,6 +377,9 @@ public abstract class GuiContainerBase<T extends ContainerBase> extends Abstract
 
 	@Override
 	public boolean charTyped(char codePoint, int modifiers) {
+		if (selectedWidget == null && getFocused() != null && super.charTyped(codePoint, modifiers)) {
+			return true;
+		}
 		dispatchKeyEvent(Listener.KEY_DOWN, GLFW.GLFW_KEY_UNKNOWN, codePoint, true);
 		return true;
 	}
@@ -209,9 +410,53 @@ public abstract class GuiContainerBase<T extends ContainerBase> extends Abstract
 		return true;
 	}
 
+	/*
+	 * A tab that opens its screen through the server (the worksite tabs): the server closes the old menu first, so the
+	 * game grabs the mouse and puts the cursor in the window's middle before the new screen opens.
+	 * keepCursorForNextScreen() before the switch; the next screen's init puts the cursor back where it was.
+	 */
+	private static double keptCursorX;
+	private static double keptCursorY;
+	private static long keptCursorAt;
+
+	public static void keepCursorForNextScreen() {
+		Minecraft mc = Minecraft.getInstance();
+		keptCursorX = mc.mouseHandler.xpos();
+		keptCursorY = mc.mouseHandler.ypos();
+		keptCursorAt = net.minecraft.Util.getMillis();
+	}
+
+	/*
+	 * Done on the new screen's first frame, not in init: Minecraft.setScreen releases the grabbed mouse (to the window's
+	 * middle) around init, which undid a restore made there. The game's own idea of the cursor
+	 * (MouseHandler.xpos / ypos, what hover uses) is set too: moving the system cursor alone sends no move event, so the
+	 * screen went on hovering the middle until the mouse moved.
+	 */
+	private boolean restoreCursorOnFirstFrame;
+
+	private static void restoreKeptCursor() {
+		if (keptCursorAt != 0 && net.minecraft.Util.getMillis() - keptCursorAt < 3000) {
+			Minecraft mc = Minecraft.getInstance();
+			org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), keptCursorX, keptCursorY);
+			try {
+				java.lang.reflect.Field x = net.minecraft.client.MouseHandler.class.getDeclaredField("xpos");
+				java.lang.reflect.Field y = net.minecraft.client.MouseHandler.class.getDeclaredField("ypos");
+				x.setAccessible(true);
+				y.setAccessible(true);
+				x.setDouble(mc.mouseHandler, keptCursorX);
+				y.setDouble(mc.mouseHandler, keptCursorY);
+			}
+			catch (ReflectiveOperationException | RuntimeException e) {
+				//the system cursor is back; the game catches up on the next mouse move
+			}
+		}
+		keptCursorAt = 0;
+	}
+
 	@Override
 	protected void init() {
 		super.init();
+		restoreCursorOnFirstFrame = keptCursorAt != 0;
 		if (!initDone) {
 			initElements();
 			initDone = true;
@@ -220,6 +465,11 @@ public abstract class GuiContainerBase<T extends ContainerBase> extends Abstract
 		for (GuiElement element : this.elements) {
 			element.updateGuiPosition(leftPos, topPos);
 		}
+		for (HostedWidget hosted : hostedWidgets) {
+			removeWidget(hosted.widget());
+			addRenderableWidget(hosted.widget());
+		}
+		placeVanillaWidgets();
 	}
 
 	@Override
@@ -235,12 +485,16 @@ public abstract class GuiContainerBase<T extends ContainerBase> extends Abstract
 	@Override
 	protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
 		graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-		if (backgroundTexture != null) {
-			RenderTools.renderQuarteredTexture(graphics, backgroundTexture, 256, 256, 0, 0, 256, 240, width / 2 - imageWidth / 2, (height / 2) - (imageHeight / 2), imageWidth, imageHeight);
+		int panelX = width / 2 - imageWidth / 2;
+		int panelY = (height / 2) - (imageHeight / 2);
+		if (backgroundTexture == GuiElement.backgroundTextureLocation) {
+			Theme.blit(graphics, Theme.Sprite.PANEL, panelX, panelY, imageWidth, imageHeight);
+		} else if (backgroundTexture != null) {
+			RenderTools.renderQuarteredTexture(graphics, backgroundTexture, 256, 256, 0, 0, 256, 240, panelX, panelY, imageWidth, imageHeight);
 		}
 		if (!menu.areSlotsHidden()) {
 			for (Slot slot : this.menu.slots) {
-				graphics.blit(GuiElement.widgetTexture1, slot.x - 1 + leftPos, slot.y - 1 + topPos, 152, 120, 18, 18);
+				Theme.blit(graphics, Theme.Sprite.SLOT, slot.x - 1 + leftPos, slot.y - 1 + topPos, 18, 18);
 			}
 		}
 	}
@@ -263,15 +517,36 @@ public abstract class GuiContainerBase<T extends ContainerBase> extends Abstract
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
 		partialRenderTick = partialTicks;
-		super.render(graphics, mouseX, mouseY, partialTicks);
-		renderTooltip(graphics, mouseX, mouseY);
-		if (!tooltipStack.isEmpty()) {
-			graphics.renderTooltip(font, tooltipStack, tooltipX, tooltipY);
-			tooltipStack = ItemStack.EMPTY;
+		if (restoreCursorOnFirstFrame) {
+			restoreCursorOnFirstFrame = false;
+			restoreKeptCursor();
 		}
-		if (elementTooltip != null) {
-			elementTooltip.renderTooltip(graphics, elementTooltipX, elementTooltipY, partialRenderTick);
-			elementTooltip = null;
+		Theme.Set before = Theme.begin(themeSet(), labelsOverWorld());
+		try {
+			placeVanillaWidgets();
+			super.render(graphics, mouseX, mouseY, partialTicks);
+			renderTooltip(graphics, mouseX, mouseY);
+			if (!tooltipStack.isEmpty()) {
+				graphics.renderTooltip(font, tooltipStack, tooltipX, tooltipY);
+				tooltipStack = ItemStack.EMPTY;
+			}
+			if (elementTooltip != null) {
+				elementTooltip.renderTooltip(graphics, elementTooltipX, elementTooltipY, partialRenderTick);
+				elementTooltip = null;
+			}
+			//the item tooltip of a kit widget that shows items (GhostSlot, ItemGrid)
+			for (HostedWidget hosted : hostedWidgets) {
+				if (hosted.widget().visible && hosted.widget() instanceof net.shadowmage.ancientwarfare.core.gui.kit.ItemHover hover && !hover.hoveredItem().isEmpty()) {
+					graphics.renderTooltip(font, hover.hoveredItem(), mouseX, mouseY);
+				}
+			}
+			if (stripTooltip != null && !stripTooltip.isEmpty()) {
+				graphics.renderComponentTooltip(font, stripTooltip, mouseX, mouseY);
+				stripTooltip = null;
+			}
+		}
+		finally {
+			Theme.end(before);
 		}
 	}
 
@@ -287,8 +562,12 @@ public abstract class GuiContainerBase<T extends ContainerBase> extends Abstract
 		graphics.setColor(1.f, 1.f, 1.f, 1.f);
 		for (GuiElement element : elements) {
 			element.render(graphics, mouseX, mouseY, partialRenderTick);
-			element.postRender(mouseX, mouseY, partialRenderTick, time, this);
+			if (statusStrip == null || keepElementTooltips) {
+				//relaid screens have no element tooltips: the strip says it
+				element.postRender(mouseX, mouseY, partialRenderTick, time, this);
+			}
 		}
+		renderStrip(graphics, mouseX, mouseY);
 		graphics.pose().popPose();
 	}
 
@@ -297,6 +576,14 @@ public abstract class GuiContainerBase<T extends ContainerBase> extends Abstract
 	 * setupElements() will then be called<br>
 	 * and all elements will have their position updated
 	 */
+	/*
+	 * checks (showcase GUI pass): a screen with client-side tabs visits each tab, as a player's clicks would after the
+	 * screen opened, and gives the screen rectangle (x, y, w, h) of every text field it shows there; then goes back
+	 */
+	public java.util.List<int[]> textFieldsOnEveryTabForChecks() {
+		return java.util.List.of();
+	}
+
 	@Override
 	public void refreshGui() {
 		this.shouldUpdate = true;
@@ -329,6 +616,8 @@ public abstract class GuiContainerBase<T extends ContainerBase> extends Abstract
 	public void onWidgetSelected(GuiElement element) {
 		this.selectedWidget = element;
 		element.setSelected(true);
+		//an old field takes the keyboard: no vanilla widget keeps the focus (and its keys) behind it
+		setFocused(null);
 	}
 
 	@Override

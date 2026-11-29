@@ -14,6 +14,12 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class GuiSelectFromList<T> extends GuiContainerBase {
+
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
 	private final GuiContainerBase parent;
 	private T entry;
 	private final Function<T, String> getDisplayName;
@@ -67,7 +73,7 @@ public class GuiSelectFromList<T> extends GuiContainerBase {
 			};
 			addGuiElement(selectionLabel);
 		}
-		area = new CompositeScrolled(this, 0, 40, 350, 200);
+		area = new CompositeScrolled(this, 0, 44, 350, 196); //under the filter field (30 to 42), not 2 px over it
 		addGuiElement(area);
 	}
 

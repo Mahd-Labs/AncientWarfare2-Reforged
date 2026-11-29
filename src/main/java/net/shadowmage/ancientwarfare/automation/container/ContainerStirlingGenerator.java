@@ -20,13 +20,14 @@ public class ContainerStirlingGenerator extends ContainerTileBase<TileStirlingGe
 
 	public ContainerStirlingGenerator(Player player, int x, int y, int z) {
 		super(player, x, y, z);
-		addSlotToContainer(new SlotItemHandler(tileEntity.getItemHandler(null), 0, 8 + 4 * 18, 8 + 12) {
+		addSlotToContainer(new SlotItemHandler(tileEntity.getItemHandler(null), 0, 16, 38) {
 			@Override
 			public boolean mayPlace(ItemStack par1ItemStack) {
 				return par1ItemStack.getBurnTime(null) > 0;
 			}
 		});
-		guiHeight = addPlayerSlots(8 + 18 + 8 + 12 + 12) + 8;
+		addPlayerSlots(16, 92, 4); //the dark set: 192 x 196, hotbar at 150, strip at 172
+		guiHeight = 196;
 	}
 
 	/*

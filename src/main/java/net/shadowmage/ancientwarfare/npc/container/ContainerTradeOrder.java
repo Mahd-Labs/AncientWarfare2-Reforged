@@ -18,7 +18,7 @@ public class ContainerTradeOrder extends ContainerBase {
 		this.hand = EntityTools.getHandHoldingItem(player, AWNPCItems.TRADE_ORDER.get());
 		orders = TradeOrder.getTradeOrder(player.getItemInHand(hand));
 
-		addPlayerSlots((256 - (9 * 18)) / 2, 240 - 4 - 8 - 4 * 18, 4);
+		addPlayerSlots(48, 164, 0); //relaid screen: under the strip, no gap before the hotbar
 	}
 
 	@Override

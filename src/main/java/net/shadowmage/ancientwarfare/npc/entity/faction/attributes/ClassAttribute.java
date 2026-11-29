@@ -31,7 +31,7 @@ public class ClassAttribute extends BaseAttribute<EntityType> {
 	@Override
 	public Optional<EntityType> parseValue(String value) {
 		ResourceLocation id = ResourceLocation.tryParse(value);
-		if (id == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
+		if (id == null || BuiltInRegistries.ENTITY_TYPE.getOptional(id).isEmpty()) { //getOptional follows aliases
 			AncientWarfareNPC.LOG.error("Horse entity class was not found for: " + value);
 			return Optional.empty();
 		}

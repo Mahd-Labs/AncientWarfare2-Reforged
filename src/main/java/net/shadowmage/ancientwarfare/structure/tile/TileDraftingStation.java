@@ -81,6 +81,7 @@ public class TileDraftingStation extends TileUpdatable implements ITickableTile,
 				if (inventoryStack.isEmpty()) {
 					inputSlots.setStackInSlot(slot, ItemStack.EMPTY);
 				}
+				markDirty(); //the eaten item and the progress are saved together
 				break;
 			}
 		}

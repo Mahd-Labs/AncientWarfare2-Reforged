@@ -14,6 +14,11 @@ import java.util.List;
 
 public class ContainerNpcFactionTradeSetup extends ContainerNpcBase<NpcFactionTrader> {
 
+	private static final String TEMPLATE_TAG = "applyTemplate";
+	private static final String REFUSED_TAG = "templateRefused";
+	/* client: the last template the server refused (it has no usable trade here) and when */
+	public String refusedTemplate = "";
+	public long refusedAt;
 	public FactionTradeList tradeList;
 	public boolean tradesChanged = false;
 
@@ -38,10 +43,53 @@ public class ContainerNpcFactionTradeSetup extends ContainerNpcBase<NpcFactionTr
 		if (!player.level().isClientSide && !player.isCreative()) {
 			return; //trade setup is a creative screen
 		}
+		if (tag.contains(REFUSED_TAG)) {
+			if (player.level().isClientSide) {
+				refusedTemplate = tag.getString(REFUSED_TAG);
+				refusedAt = System.currentTimeMillis();
+			}
+			return;
+		}
+		if (tag.contains(TEMPLATE_TAG)) {
+			if (!player.level().isClientSide) {
+				applyTemplateOnServer(tag.getString(TEMPLATE_TAG));
+			}
+			return;
+		}
 		if (tag.contains("tradeData")) {
 			tradeList.deserializeNBT(tag.getCompound("tradeData"));
+			if (!player.level().isClientSide) {
+				//the creative player saved this list: the trader stays also when it is empty
+				entity.keepWithoutTrades();
+			}
 		}
 		refreshGui();
+	}
+
+	/*
+	 * A trade template is applied by the server from its own template registry, and the result is sent back. The client's
+	 * copy of the registry is read at start-up, without the registries a server provides, and could build an empty trade
+	 * list: a trader whose list became empty that way left the world on its next tick. A template that is unknown changes
+	 * nothing; one with no trade the trader could keep (all name items that are not installed) is refused, and the
+	 * screen says so.
+	 */
+	private void applyTemplateOnServer(String templateName) {
+		FactionTradeListTemplate template = FactionTradeListRegistry.getDefaults().getOrDefault(templateName,
+				FactionTradeListRegistry.getFactionDefaults(entity.getFaction()).get(templateName));
+		if (template == null) {
+			return;
+		}
+		//the trades as the trader would keep them (a trade naming an item that is not installed has an empty side and is dropped)
+		FactionTradeList usable = new FactionTradeList();
+		usable.deserializeNBT(template.toTradeList().serializeNBT());
+		if (usable.isEmpty()) {
+			CompoundTag refused = new CompoundTag();
+			refused.putString(REFUSED_TAG, templateName);
+			sendDataToClient(refused);
+			return;
+		}
+		tradeList.deserializeNBT(usable.serializeNBT());
+		sendInitData();
 	}
 
 	@Override
@@ -63,9 +111,11 @@ public class ContainerNpcFactionTradeSetup extends ContainerNpcBase<NpcFactionTr
 		sendDataToServer(packetTag);
 	}
 
-	public void setTradeList(FactionTradeList tradeList) {
-		this.tradeList = tradeList;
-		sendTradeListToServer();
+	/* client: asks the server to replace this trader's trades with the named template's */
+	public void applyTemplate(String templateName) {
+		CompoundTag tag = new CompoundTag();
+		tag.putString(TEMPLATE_TAG, templateName);
+		sendDataToServer(tag);
 	}
 
 	public void saveTradeTemplate(String templateName, boolean factionSpecific) {

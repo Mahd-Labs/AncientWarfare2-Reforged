@@ -27,10 +27,22 @@ public class NpcSkinSettings {
 	private static final String NPC_TYPE_NAME_TAG = "npcTypeName";
 	private static final String NPC_TYPE_SKIN_TAG = "npcTypeSkin";
 	private static final String IS_ALEX_MODEL_TAG = "isAlexModel";
+	/*
+	 * The longest texts the spawn data readers take (deserializeFromBuffer): a longer one made every client that loaded
+	 * the NPC fail to read it. Texts are cut to these when read from a save or a client and when written.
+	 */
+	private static final int MAX_PLAYER_NAME = 40;
+	private static final int MAX_TYPE_NAME = 30;
+	private static final int MAX_SKIN = 100;
+
+	private static String cap(String text, int max) {
+		return text.length() <= max ? text : text.substring(0, max);
+	}
 
 	private SkinType skinTypeSelected = SkinType.DEFAULT;
 	private boolean playerSkinLoaded = false;
 	private ResourceLocation playerSkin = null;
+	private boolean playerSkinIsSlim = false;
 	private String playerName = "";
 	private boolean random = true;
 	private String npcTypeName = "custom";
@@ -44,11 +56,24 @@ public class NpcSkinSettings {
 		isAlexModel = alexModel;
 	}
 
+	/*
+	 * Slim arms (seen with Epic Fight): 30 of the 3606 pack skins
+	 * are slim-arm (Alex) skins, and they were drawn on the wide-arm model by our renderer and by Epic Fight's alike,
+	 * because the model followed only isFemale() / the alex flag. The client installs a check that looks at the texture
+	 * itself once (arm pixels of a slim skin are transparent) and caches the answer per texture.
+	 */
+	public static java.util.function.Predicate<ResourceLocation> slimSkinCheck = texture -> false;
+
 	public boolean renderFemaleModel(NpcBase npc) {
 		if (skinTypeSelected == SkinType.DEFAULT) {
-			return npc.isFemale();
+			return npc.isFemale() || slimSkinCheck.test(getTexture(npc));
 		}
-		return isAlexModel;
+		if (skinTypeSelected == SkinType.NPC_TYPE) {
+			return isAlexModel || slimSkinCheck.test(getTexture(npc));
+		}
+		//a player's own skin brings its arm shape (slim or wide) along
+		//(read from the loaded skin: once it is found nothing is asked of the cache any more)
+		return isAlexModel || skinTypeSelected == SkinType.PLAYER && playerSkinSlim();
 	}
 
 	private boolean isAlexModel = false;
@@ -92,10 +117,10 @@ public class NpcSkinSettings {
 	public void serializeToBuffer(RegistryFriendlyByteBuf buffer) {
 		FriendlyByteBuf packetBuffer = new FriendlyByteBuf(buffer);
 		packetBuffer.writeUtf(skinTypeSelected.getName());
-		packetBuffer.writeUtf(playerName);
+		packetBuffer.writeUtf(cap(playerName, MAX_PLAYER_NAME), MAX_PLAYER_NAME);
 		packetBuffer.writeBoolean(random);
-		packetBuffer.writeUtf(npcTypeName);
-		packetBuffer.writeUtf(npcTypeSkin == null ? "" : npcTypeSkin.toString().substring(0, Math.min(npcTypeSkin.toString().length(), 100)));
+		packetBuffer.writeUtf(cap(npcTypeName, MAX_TYPE_NAME), MAX_TYPE_NAME);
+		packetBuffer.writeUtf(npcTypeSkin == null ? "" : cap(npcTypeSkin.toString(), MAX_SKIN), MAX_SKIN);
 		packetBuffer.writeBoolean(isAlexModel);
 	}
 
@@ -104,21 +129,21 @@ public class NpcSkinSettings {
 		FriendlyByteBuf packetBuffer = new FriendlyByteBuf(buffer);
 		skinSettings.skinTypeSelected = SkinType.byName(packetBuffer.readUtf(20));
 		if (skinSettings.skinTypeSelected == SkinType.PLAYER) {
-			skinSettings.playerName = packetBuffer.readUtf(40);
+			skinSettings.playerName = packetBuffer.readUtf(MAX_PLAYER_NAME);
 		} else {
-			packetBuffer.readUtf(40);
+			packetBuffer.readUtf(MAX_PLAYER_NAME);
 		}
 		if (skinSettings.skinTypeSelected == SkinType.NPC_TYPE) {
 			skinSettings.random = packetBuffer.readBoolean();
-			skinSettings.npcTypeName = packetBuffer.readUtf(30);
-			String skin = packetBuffer.readUtf(100);
+			skinSettings.npcTypeName = packetBuffer.readUtf(MAX_TYPE_NAME);
+			String skin = packetBuffer.readUtf(MAX_SKIN);
 			if (!skinSettings.random) {
 				skinSettings.npcTypeSkin = skin.isEmpty() ? null : net.shadowmage.ancientwarfare.core.util.RegistryTools.parseOrNull(skin);
 			}
 		} else {
 			packetBuffer.readBoolean();
-			packetBuffer.readUtf(30);
-			packetBuffer.readUtf(60);
+			packetBuffer.readUtf(MAX_TYPE_NAME);
+			packetBuffer.readUtf(MAX_SKIN); //was 60, where the writer may write up to 100
 		}
 		skinSettings.isAlexModel = packetBuffer.readBoolean();
 		return skinSettings;
@@ -145,13 +170,13 @@ public class NpcSkinSettings {
 		skinSettings.skinTypeSelected = SkinType.byName(tag.getString("skinTypeSelected"));
 
 		if (tag.contains(PLAYER_NAME_TAG)) {
-			skinSettings.playerName = tag.getString(PLAYER_NAME_TAG);
+			skinSettings.playerName = cap(tag.getString(PLAYER_NAME_TAG), MAX_PLAYER_NAME);
 		}
 		if (tag.contains(RANDOM_TAG)) {
 			skinSettings.random = tag.getBoolean(RANDOM_TAG);
 		}
 		if (tag.contains(NPC_TYPE_NAME_TAG)) {
-			skinSettings.npcTypeName = tag.getString(NPC_TYPE_NAME_TAG);
+			skinSettings.npcTypeName = cap(tag.getString(NPC_TYPE_NAME_TAG), MAX_TYPE_NAME);
 		}
 		if (tag.contains(NPC_TYPE_SKIN_TAG)) {
 			skinSettings.npcTypeSkin = net.shadowmage.ancientwarfare.core.util.RegistryTools.parseOrNull(upgradeLegacySkinName(tag.getString(NPC_TYPE_SKIN_TAG)));
@@ -184,9 +209,16 @@ public class NpcSkinSettings {
 			Optional<ResourceLocation> plSkin = NpcSkinManager.getPlayerSkin(playerName);
 			if (plSkin.isPresent()) {
 				playerSkin = plSkin.get();
+				playerSkinIsSlim = PlayerSkinCache.slim(playerName);
 				playerSkinLoaded = true;
 			}
 		}
+	}
+
+	/* the loaded player skin's arms; false until it is loaded */
+	private boolean playerSkinSlim() {
+		loadPlayerSkin();
+		return playerSkinLoaded && playerSkinIsSlim;
 	}
 
 	private void loadPlayerProfile(NpcBase npc) {
@@ -202,12 +234,6 @@ public class NpcSkinSettings {
 		setData.accept(data);
 		pkt.packetData.put(PACKET_TAG_NAME, data);
 		NetworkHandler.sendToAllTracking(npc, pkt);
-	}
-
-	public void handlePacketData(CompoundTag tag) {
-		if (skinTypeSelected == SkinType.PLAYER) {
-			//Port notes: player profile caching (Mojang lookup) is not ported, see NpcSkinManager
-		}
 	}
 
 		public String getDescription() {
@@ -238,6 +264,7 @@ public class NpcSkinSettings {
 		this.playerName = playerName;
 		playerSkinLoaded = false;
 		playerSkin = null;
+		playerSkinIsSlim = false;
 	}
 
 	public String getNpcTypeName() {

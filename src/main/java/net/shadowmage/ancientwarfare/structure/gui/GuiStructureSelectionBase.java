@@ -17,6 +17,12 @@ import java.util.stream.Collectors;
 
 public class GuiStructureSelectionBase extends GuiContainerBase<ContainerStructureSelectionBase> implements StructureTemplateManager.ITemplateObserver {
 
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
+
 	private Text filterInput;
 	private StructureTemplate currentSelection;
 	private CompositeScrolled selectionArea;
@@ -54,13 +60,15 @@ public class GuiStructureSelectionBase extends GuiContainerBase<ContainerStructu
 		addGuiElement(selection);
 
 		filterInput = new Text(8, 18 + 12, 240 - 16, "", this) {
-			//kind of dirty...should possibly implement a real onCharEntered callback for when input actually changes
+			//every change of the text, typed or emptied by a right click, refilters the list
 			@Override
-			protected void handleKeyInput(int keyCode, char ch) {
-				super.handleKeyInput(keyCode, ch);
-				refreshGui();
+			public void onTextUpdated(String oldText, String newText) {
+				super.onTextUpdated(oldText, newText);
+				if (!newText.equals(oldText)) {
+					refreshGui();
+				}
 			}
-		};
+		}.markSearch();
 		addGuiElement(filterInput);
 
 		selectionArea = new CompositeScrolled(this, 0, 50, 256, 240 - 50);

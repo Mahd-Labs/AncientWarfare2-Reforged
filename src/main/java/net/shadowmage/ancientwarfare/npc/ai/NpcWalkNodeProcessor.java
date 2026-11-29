@@ -22,6 +22,7 @@ public class NpcWalkNodeProcessor extends WalkNodeEvaluator {
 
 	@Override
 	public PathType getPathType(PathfindingContext context, int x, int y, int z) {
+		net.shadowmage.ancientwarfare.core.util.CostCounters.pathNode(mob); //cost GameTests only
 		BlockState iblockstate = context.getBlockState(new BlockPos(x, y, z));
 
 		if (iblockstate.getBlock() instanceof FenceGateBlock) {

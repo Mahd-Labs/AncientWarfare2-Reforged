@@ -70,6 +70,17 @@ public final class AncientWarfareNPCClient {
 			"lumberjack", "medic", "miner", "priest", "researcher", "trader", "soldier", "civilian_female", "civilian_male", "spellcaster");
 
 	public static void init(IEventBus modBus, ModContainer container) {
+		net.shadowmage.ancientwarfare.npc.glance.GlanceClient.init(modBus); //UI prototype (ui-explore)
+		net.shadowmage.ancientwarfare.npc.gui.GuiBatonCommands.init(modBus); //UI prototype (ui-explore): hold X with the baton
+		//slim (Alex) pack skins get the slim-arm model, in our renderer and in Epic Fight's
+		net.shadowmage.ancientwarfare.npc.skin.NpcSkinSettings.slimSkinCheck = AncientWarfareNPCClient::isSlimSkin;
+		//"A player" skins: the name's profile and skin, fetched as player heads fetch theirs
+		net.shadowmage.ancientwarfare.npc.skin.PlayerSkinCache.fetcher = AncientWarfareNPCClient::fetchPlayerSkin;
+		//a resource pack may swap skins; read them again after a reload
+		modBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) -> event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> SLIM_SKINS.clear()));
+		if (net.neoforged.fml.ModList.get().isLoaded("epicfight")) {
+			net.shadowmage.ancientwarfare.npc.compat.epicfight.EpicFightCompatClient.init();
+		}
 		//1.12 NpcClientProxy.registerGui calls (the Electroblob wizardry spellcaster gui is dropped with that integration)
 		NetworkHandlerClient.registerGui(NetworkHandler.GUI_NPC_INVENTORY, GuiNpcInventory::new);
 		NetworkHandlerClient.registerGui(NetworkHandler.GUI_NPC_FACTION_TRADE_SETUP, GuiNpcFactionTradeSetup::new);
@@ -178,5 +189,54 @@ public final class AncientWarfareNPCClient {
 			nbt.put("HandItems", hands);
 			net.shadowmage.ancientwarfare.core.util.ShowcaseHooks.registerEntityVariant(typeId, subType, nbt);
 		});
+	}
+
+	/*
+	 * Vanilla's player-head lookup (name -> profile, cached by vanilla for 10 minutes, off the render thread), then the
+	 * skin manager's download. A profile without skin data (an offline-mode name that no account has, or no network) is
+	 * no answer: the NPC keeps its fallback skin instead of a vanilla default one.
+	 */
+	private static java.util.concurrent.CompletableFuture<java.util.Optional<net.shadowmage.ancientwarfare.npc.skin.PlayerSkinCache.Skin>> fetchPlayerSkin(String name) {
+		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+		return net.minecraft.world.level.block.entity.SkullBlockEntity.fetchGameProfile(name).thenComposeAsync(profile -> {
+			if (profile.isEmpty() || !profile.get().getProperties().containsKey("textures")) {
+				return java.util.concurrent.CompletableFuture.completedFuture(java.util.Optional.<net.shadowmage.ancientwarfare.npc.skin.PlayerSkinCache.Skin>empty());
+			}
+			return mc.getSkinManager().getOrLoad(profile.get()).thenApply(skin -> java.util.Optional.of(
+					new net.shadowmage.ancientwarfare.npc.skin.PlayerSkinCache.Skin(skin.texture(), skin.model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM)));
+		}, mc);
+	}
+
+	/* a 64x64 skin whose arm columns 54-55 (rows 20-31) are fully transparent is a slim-arm skin; read once */
+	private static final java.util.Map<net.minecraft.resources.ResourceLocation, Boolean> SLIM_SKINS = new java.util.concurrent.ConcurrentHashMap<>();
+
+	public static boolean isSlimSkin(net.minecraft.resources.ResourceLocation texture) {
+		if (texture == null) {
+			return false;
+		}
+		return SLIM_SKINS.computeIfAbsent(texture, AncientWarfareNPCClient::readSlim);
+	}
+
+	private static boolean readSlim(net.minecraft.resources.ResourceLocation texture) {
+		java.util.Optional<net.minecraft.server.packs.resources.Resource> resource = net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(texture);
+		if (resource.isEmpty()) {
+			return false;
+		}
+		try (java.io.InputStream in = resource.get().open(); com.mojang.blaze3d.platform.NativeImage image = com.mojang.blaze3d.platform.NativeImage.read(in)) {
+			if (image.getWidth() != 64 || image.getHeight() != 64) {
+				return false;
+			}
+			for (int x = 54; x <= 55; x++) {
+				for (int y = 20; y <= 31; y++) {
+					if (((image.getPixelRGBA(x, y) >>> 24) & 0xFF) != 0) {
+						return false;
+					}
+				}
+			}
+			return true;
+		}
+		catch (Exception e) {
+			return false;
+		}
 	}
 }

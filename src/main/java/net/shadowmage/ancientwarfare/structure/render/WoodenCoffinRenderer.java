@@ -66,7 +66,9 @@ public class WoodenCoffinRenderer extends RenderLootInfo<TileWoodenCoffin> {
 		}
 		pose.mulPose(Axis.XP.rotationDegrees(upright ? 265 : 180));
 		pose.scale(0.09f, 0.09f, 0.09f);
-		VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURES.get(te.getVariant())));
+		//back faces culled, as 1.12 drew this renderer: the lid is a box 0 high, so its top and its underside lie at one
+		//depth, and without culling the two fought (stripes of the dark inside across the lid)
+		VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutout(TEXTURES.get(te.getVariant())));
 		float lidAngle = te.getPrevLidAngle() + (te.getLidAngle() - te.getPrevLidAngle()) * partialTicks;
 		coffinModel.renderAll(pose, buffer, packedLight, packedOverlay, -1, (float) (-lidAngle / 180F * Math.PI));
 		pose.popPose();

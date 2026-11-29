@@ -127,6 +127,12 @@ public class MailboxData extends AWSavedData {
 		return privateMailboxes.get(owner);
 	}
 
+	/* the name is in the list (public, or the owner's): a deleted target name is not, and its sender holds its items */
+	public boolean hasMailbox(@Nullable String owner, String name) {
+		MailboxSet set = owner == null ? publicMailboxes : privateMailboxes.get(owner);
+		return set != null && set.mailboxes.containsKey(name);
+	}
+
 	public List<String> getPublicBoxNames() {
 		ArrayList<String> names = new ArrayList<>();
 		MailboxSet set = publicMailboxes;

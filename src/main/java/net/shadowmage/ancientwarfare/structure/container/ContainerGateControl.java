@@ -24,7 +24,9 @@ public class ContainerGateControl extends ContainerEntityBase<EntityGate> {
 	public void handlePacketData(CompoundTag tag) {
 		if (tag.contains("repack")) {
 			entity.repackEntity();
-		} else if (tag.contains(OWNER_TAG)) {
+		} else if (tag.contains(OWNER_TAG) && (player.level().isClientSide || player.getAbilities().instabuild)) {
+			//on the server only from a creative player: the only screen that offers it is the creative one, and the survival
+			//screen also opens for the owner's team and friends (a forged message made a friend the owner)
 			String owner = tag.getString(OWNER_TAG);
 			entity.setOwner(owner.isEmpty() ? Owner.EMPTY : new Owner(entity.level(), tag.getString(OWNER_TAG)));
 			refreshGui();

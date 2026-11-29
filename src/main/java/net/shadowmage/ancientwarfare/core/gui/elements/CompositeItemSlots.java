@@ -1,5 +1,6 @@
 package net.shadowmage.ancientwarfare.core.gui.elements;
 
+import net.shadowmage.ancientwarfare.core.gui.theme.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -28,7 +29,7 @@ public class CompositeItemSlots extends CompositeScrolled {
 			mouseY = Integer.MIN_VALUE;
 		}
 		//render background before setting viewport so that it is not cropped
-		RenderTools.renderQuarteredTexture(graphics, backgroundTextureLocation, 256, 256, 0, 0, 256, 240, renderX, renderY, width, height);
+		Theme.blit(graphics, Theme.Sprite.PANEL, renderX, renderY, width, height);
 		setViewport(graphics);
 		for (GuiElement element : this.elements) {
 			if (element.renderY > renderY + height || element.renderY + element.height < renderY
@@ -69,7 +70,7 @@ public class CompositeItemSlots extends CompositeScrolled {
 
 	private void renderSlotBackground(GuiGraphics graphics, ItemSlot slot) {
 		if (slot.visible && slot.renderSlotBackground) {
-			RenderTools.renderQuarteredTexture(graphics, widgetTexture1, 256, 256, 152, 120, 18, 18, slot.renderX, slot.renderY, slot.width, slot.height);
+			Theme.blit(graphics, Theme.Sprite.SLOT, slot.renderX, slot.renderY, slot.width, slot.height);
 		}
 	}
 

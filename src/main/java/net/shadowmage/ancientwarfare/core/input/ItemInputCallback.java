@@ -22,6 +22,10 @@ class ItemInputCallback implements IInputCallback {
 		if (minecraft.screen != null) {
 			return;
 		}
+		ItemStack main = minecraft.player.getMainHandItem();
+		if (main.getItem() instanceof IItemKeyInterface item && item.claimsKeyClient(minecraft.player, main, altFunction)) {
+			return;
+		}
 		if (!runAction(minecraft, InteractionHand.MAIN_HAND)) {
 			runAction(minecraft, InteractionHand.OFF_HAND);
 		}

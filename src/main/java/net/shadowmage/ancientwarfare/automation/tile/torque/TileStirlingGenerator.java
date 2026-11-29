@@ -26,8 +26,14 @@ public class TileStirlingGenerator extends TileTorqueSingleCell implements IBloc
 
 	private final ItemStackHandler fuelHandler = new ItemStackHandler(1) {
 		@Override
-		public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-			return stack.getBurnTime(null) > 0 ? super.insertItem(slot, stack, simulate) : stack;
+		public boolean isItemValid(int slot, ItemStack stack) {
+			//the filter for every way in: slot clicks and drags (Slot.mayPlace), shift-click, hoppers and pipes
+			return stack.getBurnTime(null) > 0;
+		}
+
+		@Override
+		protected void onContentsChanged(int slot) {
+			markDirty(); //fuel from a hopper or pipe, and the generator's own burn
 		}
 	};
 

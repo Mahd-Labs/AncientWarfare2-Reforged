@@ -4,7 +4,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.shadowmage.ancientwarfare.npc.config.AWNPCStatics;
 import net.shadowmage.ancientwarfare.npc.entity.faction.NpcFaction;
 import net.shadowmage.ancientwarfare.npc.registry.NpcDefaultsRegistry;
 
@@ -15,6 +14,12 @@ public class NpcLevelingStats {
 	private final HashMap<String, ExperienceEntry> experienceMap = new HashMap<>();
 	private int xp;//'generic' xp, always incremented for all xp-types
 	private int level;
+	/*
+	 * Progression redesign, "keep what you earned": levels banked at each promotion. Per job like the levels
+	 * themselves (key: the npc full type), and the general level that health follows. Absent in 1.0 saves: 0.
+	 */
+	private final HashMap<String, Integer> bankedLevels = new HashMap<>();
+	private int bankedBaseLevel;
 	private final NpcBase npc;
 
 	public NpcLevelingStats(NpcBase npc) {
@@ -37,6 +42,25 @@ public class NpcLevelingStats {
 		return 0;
 	}
 
+	/* levels banked by promotions for the current job */
+	public int getBankedLevel() {
+		return bankedLevels.getOrDefault(npc.getNpcFullType(), 0);
+	}
+
+	/* banked + current level of the current job; damage and work follow this */
+	public int getEffectiveLevel() {
+		return getBankedLevel() + getLevel();
+	}
+
+	public int getBankedBaseLevel() {
+		return bankedBaseLevel;
+	}
+
+	/* banked + current general level; max health follows this */
+	public int getEffectiveBaseLevel() {
+		return bankedBaseLevel + level;
+	}
+
 	public int getBaseExperience() {
 		return xp;
 	}
@@ -55,21 +79,43 @@ public class NpcLevelingStats {
 		}
 		ExperienceEntry entry = experienceMap.get(type);
 		entry.xp += xpGained;
-		while (entry.level < (npc instanceof NpcCombat ? AWNPCStatics.maxNpcCombatLevel : AWNPCStatics.maxNpcWorkerLevel) && entry.xp >= getXPToLevel(entry.level + 1)) {
+		while (entry.level < getMaxLevel() && entry.xp >= getXPToLevel(entry.level + 1)) {
 			entry.xp -= getXPToLevel(entry.level + 1);
 			entry.level++;
 			onSubLevelGained(entry.level);
 		}
 		this.xp += xpGained;
-		while (level < (npc instanceof NpcCombat ? AWNPCStatics.maxNpcCombatLevel : AWNPCStatics.maxNpcWorkerLevel) && this.xp >= getXPToLevel(level)) {
+		while (level < getMaxLevel() && this.xp >= getXPToLevel(level)) {
 			this.xp -= getXPToLevel(level);
 			onBaseLevelGained(level + 1);
 		}
 	}
 
-	/* the highest level this npc can reach (config: combat or worker maximum) */
+	/* the highest level this npc can reach (config: combat or worker maximum; per tier since the tier groundwork) */
 	public int getMaxLevel() {
-		return npc instanceof NpcCombat ? AWNPCStatics.maxNpcCombatLevel : AWNPCStatics.maxNpcWorkerLevel;
+		return NpcTiers.getLevelCap(npc instanceof NpcCombat, npc.getTier());
+	}
+
+	/*
+	 * Promotion: every job's level is added to that job's banked levels and the general level to the banked
+	 * general level; then levels and experience start again at 0. Effective levels do not change, so health, damage and
+	 * work are the same before the new tier's step is applied.
+	 */
+	void bankAndResetLevels() {
+		for (java.util.Map.Entry<String, ExperienceEntry> e : experienceMap.entrySet()) {
+			if (e.getValue().level > 0) {
+				bankedLevels.merge(e.getKey(), e.getValue().level, Integer::sum);
+			}
+		}
+		bankedBaseLevel += level;
+		experienceMap.clear();
+		xp = 0;
+		onBaseLevelGained(0);
+	}
+
+	/* tier groundwork: health and attack damage again for the current level, after the tier changed */
+	void refreshTierStats() {
+		onBaseLevelGained(level);
 	}
 
 	/* experience needed for the next level of the current type, -1 at the highest level */
@@ -98,7 +144,7 @@ public class NpcLevelingStats {
 
 	private void onBaseLevelGained(int newLevel) {
 		level = newLevel;
-		if (newLevel <= (npc instanceof NpcCombat ? AWNPCStatics.maxNpcCombatLevel : AWNPCStatics.maxNpcWorkerLevel)) {
+		if (newLevel <= getMaxLevel()) {
 			if (npc.getMaxHealthOverride() <= 0) {
 				//TODO get rid of instanceof check once player owned attributes are migrated to similar structure to faction npcs
 				double health;
@@ -107,7 +153,8 @@ public class NpcLevelingStats {
 				} else {
 					health = NpcDefaultsRegistry.getOwnedNpcDefault((NpcPlayerOwned) npc).getBaseHealth() + newLevel;
 				}
-				npc.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
+				health += bankedBaseLevel; //base + effective general level
+				npc.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health * NpcTiers.getStepMultiplier(npc.getTier()));
 			}
 			npc.updateDamageFromLevel();
 		}
@@ -134,11 +181,34 @@ public class NpcLevelingStats {
 			entryList.add(xpTag);
 		}
 		tag.put("entryList", entryList);
+		//written only when something is banked, so an NPC that was never promoted saves as in 1.0
+		if (bankedBaseLevel > 0) {
+			tag.putInt("bankedLevel", bankedBaseLevel);
+		}
+		if (!bankedLevels.isEmpty()) {
+			ListTag bankedList = new ListTag();
+			for (java.util.Map.Entry<String, Integer> e : bankedLevels.entrySet()) {
+				CompoundTag bankedTag = new CompoundTag();
+				bankedTag.putString("type", e.getKey());
+				bankedTag.putInt("level", e.getValue());
+				bankedList.add(bankedTag);
+			}
+			tag.put("bankedList", bankedList);
+		}
 		return tag;
 	}
 
 	public void readFromNBT(CompoundTag tag) {
 		experienceMap.clear();
+		bankedLevels.clear();
+		bankedBaseLevel = Math.max(0, tag.getInt("bankedLevel"));
+		ListTag bankedList = tag.getList("bankedList", Tag.TAG_COMPOUND);
+		for (int i = 0; i < bankedList.size(); i++) {
+			CompoundTag bankedTag = bankedList.getCompound(i);
+			if (bankedTag.getInt("level") > 0) {
+				bankedLevels.put(bankedTag.getString("type"), bankedTag.getInt("level"));
+			}
+		}
 		xp = tag.getInt("xp");
 		level = tag.getInt("level");
 		ListTag entryList = tag.getList("entryList", Tag.TAG_COMPOUND);

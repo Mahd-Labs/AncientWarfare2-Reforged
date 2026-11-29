@@ -6,6 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.shadowmage.ancientwarfare.npc.entity.NpcBase;
+import net.shadowmage.ancientwarfare.npc.entity.NpcClasses;
 import net.shadowmage.ancientwarfare.npc.item.ItemUpkeepOrder;
 
 public class NpcEquipmentHandler implements IItemHandlerModifiable {
@@ -39,6 +40,10 @@ public class NpcEquipmentHandler implements IItemHandlerModifiable {
 		}
 
 		validateSlotIndex(slot);
+		//the same rule as a click on the slot (SlotItemHandler.mayPlace asks isItemValid)
+		if (!isItemValid(slot, stack)) {
+			return stack;
+		}
 
 		ItemStack existing = npc.getItemBySlot(slot);
 
@@ -118,8 +123,16 @@ public class NpcEquipmentHandler implements IItemHandlerModifiable {
 			return npc.isValidOrdersStack(stack);
 		} else if (slot > 1 && slot < NpcBase.ORDER_SLOT) {
 			return npc.getEquipmentSlotForItem(stack) == EquipmentSlot.values()[slot];
+		} else if (slot == 0) {
+			return mainHandTakes(npc, stack);
 		}
 		return true;
+	}
+
+	/* a classed NPC's main hand takes only its class's gear; a legacy NPC's takes anything (its hand decides its class) */
+	public static boolean mainHandTakes(NpcBase npc, ItemStack stack) {
+		String npcClass = npc.getNpcClass();
+		return npcClass.isEmpty() || NpcClasses.classOf(stack, npc.getNpcType()).equals(npcClass);
 	}
 
 	@Override

@@ -52,6 +52,12 @@ public class NpcCourier extends NpcPlayerOwned {
 		this.goalSelector.addGoal(103, new LookAtPlayerGoal(this, Mob.class, 8.0F));
 	}
 
+	/* couriers ignore rain and thunder and keep their routes; night is unchanged */
+	@Override
+	public boolean worksInRain() {
+		return true;
+	}
+
 	@Override
 	public boolean isValidOrdersStack(ItemStack stack) {
 		return !stack.isEmpty() && stack.getItem() instanceof ItemRoutingOrder;

@@ -31,8 +31,8 @@ public class PacketStructureRequest extends PacketBase {
 
 	@Override
 	protected void execute(Player player) {
-		if (!player.level().isClientSide) {
-			StructureTemplateManager.onTemplateRequest(name);
+		if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+			StructureTemplateManager.onTemplateRequest(serverPlayer, name);
 		}
 	}
 }

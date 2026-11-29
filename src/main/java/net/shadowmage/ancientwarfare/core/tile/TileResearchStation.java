@@ -56,8 +56,9 @@ public class TileResearchStation extends TileOwned implements IWorkSite, ITorque
 		}
 
 		@Override
-		public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-			return ItemResearchBook.getResearcherName(stack) != null ? super.insertItem(slot, stack, simulate) : stack;
+		public boolean isItemValid(int slot, ItemStack stack) {
+			//the filter for every way in: slot clicks and drags (Slot.mayPlace), shift-click, hoppers and pipes
+			return ItemResearchBook.getResearcherName(stack) != null;
 		}
 	};
 	public final ItemStackHandler resourceInventory = new ItemStackHandler(9) {
@@ -315,5 +316,18 @@ public class TileResearchStation extends TileOwned implements IWorkSite, ITorque
 	@Override
 	public double drainTorque(Direction from, double energy) {
 		return 0;
+	}
+
+	/* the workers' automatic search finds work sites through WorksiteIndex */
+	@Override
+	public void onLoad() {
+		super.onLoad();
+		net.shadowmage.ancientwarfare.core.util.WorksiteIndex.add(this);
+	}
+
+	@Override
+	public void setRemoved() {
+		super.setRemoved();
+		net.shadowmage.ancientwarfare.core.util.WorksiteIndex.remove(this);
 	}
 }

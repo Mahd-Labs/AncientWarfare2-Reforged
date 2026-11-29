@@ -12,6 +12,7 @@ import net.shadowmage.ancientwarfare.npc.entity.NpcBase;
 import net.shadowmage.ancientwarfare.npc.orders.WorkOrder;
 import net.shadowmage.ancientwarfare.npc.orders.WorkOrder.WorkEntry;
 
+import javax.annotation.Nullable;
 import java.util.Optional;
 
 public class NpcAIPlayerOwnedWork extends NpcAI<NpcBase> {
@@ -19,6 +20,8 @@ public class NpcAIPlayerOwnedWork extends NpcAI<NpcBase> {
 	private int workIndex;
 	private WorkOrder order;
 	private boolean init = false;
+	/* the covered spot by the site in rain (shared with NpcAIPlayerOwnedWorkRandom) */
+	private final WorkShelter shelter = new WorkShelter();
 
 	public NpcAIPlayerOwnedWork(NpcBase npc) {
 		super(npc);
@@ -48,6 +51,10 @@ public class NpcAIPlayerOwnedWork extends NpcAI<NpcBase> {
 	public void updateTask() {
 		WorkEntry entry = order.get(workIndex);
 		BlockPos pos = entry.blockPosition();
+		if (shelter.step(npc, pos, (spot, d) -> moveToPosition(spot, d))) {
+			ticksAtSite = 0;
+			return;
+		}
 		double dist = npc.distanceToSqr(pos);
 		if (dist > ((IWorker) npc).getWorkRangeSq()) {
 			npc.addAITask(TASK_MOVE);
@@ -65,6 +72,12 @@ public class NpcAIPlayerOwnedWork extends NpcAI<NpcBase> {
 	@Override
 	public void start() {
 		npc.addAITask(TASK_WORK);
+	}
+
+	/* the covered spot this worker uses in rain, null when none (GameTests) */
+	@Nullable
+	public BlockPos getShelterSpot() {
+		return shelter.getSpot();
 	}
 
 	private void workAtSite(WorkEntry entry) {
@@ -126,6 +139,7 @@ public class NpcAIPlayerOwnedWork extends NpcAI<NpcBase> {
 	}
 
 	public void onOrdersChanged() {
+		shelter.clear();
 		order = WorkOrder.getWorkOrder(npc.ordersStack);
 		workIndex = 0;
 		ticksAtSite = 0;

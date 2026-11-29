@@ -1,6 +1,5 @@
 package net.shadowmage.ancientwarfare.core.gui.elements;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.ArrayList;
@@ -23,19 +22,32 @@ public class Tooltip {
 		this.height = height;
 	}
 
-	public void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		//1.12 compared against the display size in real pixels (not gui units); kept
-		int screenWidth = Minecraft.getInstance().getWindow().getWidth();
-		int screenHeight = Minecraft.getInstance().getWindow().getHeight();
-		if (mouseX + this.width > screenWidth) {
-			mouseX -= 28 + this.width;
+	/* checks (showcase GUI pass): the text of the tooltip's label lines */
+	public List<String> getTextLinesForChecks() {
+		List<String> lines = new ArrayList<>();
+		for (GuiElement child : children) {
+			if (child instanceof Label label) {
+				lines.add(label.getText());
+			}
 		}
+		return lines;
+	}
+
+	public void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		//kept inside the screen, in gui units (1.12 compared against the window size in real pixels, so above gui scale 1
+		//a tooltip near the right edge ran off the screen): right of the cursor, else left of it, else at the left edge
+		int screenWidth = graphics.guiWidth();
+		int screenHeight = graphics.guiHeight();
+		if (mouseX + 12 + this.width + 4 > screenWidth) {
+			mouseX = mouseX - 16 - this.width;
+		} else {
+			mouseX += 12;
+		}
+		mouseX = Math.max(4, mouseX);
 		if (mouseY + this.height + 6 > screenHeight) {
 			mouseY = screenHeight - this.height - 6;
 		}
-
-		// tooltip needs a right-offset from cursor
-		mouseX += 12;
+		mouseY = Math.max(4, mouseY);
 
 		graphics.enableScissor(mouseX - 4, mouseY - 4, mouseX - 4 + this.width + 8, mouseY - 4 + this.height + 8);
 
@@ -47,9 +59,12 @@ public class Tooltip {
 		graphics.pose().translate(0, 0, 400);
 		drawBackground(graphics, mouseX, mouseY);
 
+		//the tooltip is dark in both sprite sets: its lines are light, not the panel's label colour
+		boolean labelsBefore = net.shadowmage.ancientwarfare.core.gui.theme.Theme.setLabelsOverDark(true);
 		for (GuiElement element : this.children) {
 			element.render(graphics, -1000, -1000, partialTick);
 		}
+		net.shadowmage.ancientwarfare.core.gui.theme.Theme.setLabelsOverDark(labelsBefore);
 		graphics.pose().popPose();
 		graphics.disableScissor();
 	}

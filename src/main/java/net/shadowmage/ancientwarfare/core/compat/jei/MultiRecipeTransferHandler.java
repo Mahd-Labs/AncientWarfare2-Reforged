@@ -19,7 +19,6 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
-import net.shadowmage.ancientwarfare.core.config.AWCoreStatics;
 import net.shadowmage.ancientwarfare.core.container.ICraftingContainer;
 import net.shadowmage.ancientwarfare.core.crafting.AWCraftingManager;
 import net.shadowmage.ancientwarfare.core.crafting.ICraftingRecipe;
@@ -83,16 +82,6 @@ public class MultiRecipeTransferHandler<C extends AbstractContainerMenu & ICraft
 		ICraftingRecipe recipe = AWCraftingManager.findMatchingRecipe(level, inputs, result);
 		if (!recipe.isValid()) {
 			return handlerHelper.createInternalError();
-		}
-
-		if (AWCoreStatics.useResearchSystem && recipe.getNeededResearch().isPresent()) {
-			if (container.getCraftingMemoryContainer().getCrafterName() == null) {
-				return handlerHelper.createUserErrorWithTooltip(Component.translatable("jei.tooltip.error.recipe.transfer.no.research_book"));
-			}
-
-			if (!AWCraftingManager.canPlayerCraft(level, container.getCraftingMemoryContainer().getCrafterName(), recipe.getNeededResearch().get())) {
-				return handlerHelper.createUserErrorWithTooltip(Component.translatable("jei.tooltip.error.recipe.transfer.missing.research"));
-			}
 		}
 
 		List<Slot> craftingSlots = container.getCraftingMemoryContainer().getCraftingMatrixSlots();

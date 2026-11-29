@@ -66,7 +66,9 @@ public class CropBreakOnly implements ICrop {
 
 	@Override
 	public boolean matches(ItemStack stack) {
-		return stackMatcher.test(stack);
+		//the built-in gourd entry has no item matcher: it matches no item (it used to throw here, so a lookup that met it
+		//before any default entry, which depends on the registry files' order, failed)
+		return stackMatcher != null && stackMatcher.test(stack);
 	}
 
 	@Override

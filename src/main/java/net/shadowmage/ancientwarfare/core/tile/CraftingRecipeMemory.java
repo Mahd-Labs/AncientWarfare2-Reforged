@@ -27,8 +27,9 @@ public class CraftingRecipeMemory {
 
 	public ItemStackHandler bookSlot = new ItemStackHandler(1) {
 		@Override
-		public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-			return ItemResearchBook.getResearcherName(stack) != null ? super.insertItem(slot, stack, simulate) : stack;
+		public boolean isItemValid(int slot, ItemStack stack) {
+			//the filter for every way in: slot clicks and drags (Slot.mayPlace), shift-click, hoppers and pipes
+			return ItemResearchBook.getResearcherName(stack) != null;
 		}
 
 		@Override

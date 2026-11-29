@@ -710,5 +710,13 @@
  "tile.warehouse_storage.2.name": "Большой склад",
  "tile.waterwheel_generator.0.name": "Генератор водяного колеса",
  "tile.windmill_blade.name": "Лопасть ветряной мельницы",
- "tile.windmill_generator.0.name": "Регулятор ветряной мельницы"
+ "tile.windmill_generator.0.name": "Регулятор ветряной мельницы",
+ "guistrings.npc.creative_screen": "Админ интерфейс...",
+ "guistrings.npc.work_length_min": "Рабочее время (min)",
+ "guistrings.npc.upkeep_time_min": "Время ( интервал ) содержания (min)",
+ "guistrings.npc.bard_length_seconds": "Длительность (s)",
+ "guistrings.npc.follow_toggle": "Переключить следование",
+ "guistrings.npc.bard_min_delay": "Мин. задержка",
+ "guistrings.npc.bard_max_delay": "Макс. задержка",
+ "guistrings.npc.bard_volume_percent": "Громкость (%%)"
 }

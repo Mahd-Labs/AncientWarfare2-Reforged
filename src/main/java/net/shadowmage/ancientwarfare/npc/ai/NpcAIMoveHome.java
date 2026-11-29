@@ -14,6 +14,9 @@ public class NpcAIMoveHome extends NpcAI<NpcBase> {
 
 	private int ticker = 0;
 	private boolean goneHome = false;
+	/* ticks spent walking to tonight's town hall bed; given up after TOWN_HALL_BED_WALK_TICKS */
+	static final int TOWN_HALL_BED_WALK_TICKS = 1200;
+	private int bedWalkTicks = 0;
 
 	public NpcAIMoveHome(NpcBase npc, float dayRange, float nightRange, float dayLeash, float nightLeash) {
 		super(npc);
@@ -65,6 +68,13 @@ public class NpcAIMoveHome extends NpcAI<NpcBase> {
 			}
 			return;
 		}
+		if (!npc.isSleeping() && npc.shouldSleep() && npc.getOwner() != null && !npc.getOwner().getName().isEmpty() && moveToTownHallBed()) {
+			if (ticker >= TICKER_MAX) {
+				updateTasks();
+				ticker = 0;
+			}
+			return;
+		}
 		BlockPos cc = npc.getRestrictCenter();
 		double dist = npc.distanceToSqr(cc.getX() + 0.5d, cc.getY(), cc.getZ() + 0.5d);
 		double leash = getLeashRange() * getLeashRange();
@@ -107,6 +117,38 @@ public class NpcAIMoveHome extends NpcAI<NpcBase> {
 		}
 	}
 
+	/*
+	 * A default-home NPC with a town hall goes to the free bed nearest the town hall instead of its home.
+	 * Returns false (the 1.0 way: home, then a bed near it) when there is no such bed or it was not reached in time.
+	 */
+	private boolean moveToTownHallBed() {
+		BlockPos bed = npc.getTownHallBedForTonight();
+		if (bed == null) {
+			return false;
+		}
+		double dist = npc.getDistanceSq(bed);
+		double range = AWNPCStatics.npcActionRange;
+		if (dist > range * range) {
+			if (++bedWalkTicks > TOWN_HALL_BED_WALK_TICKS) {
+				npc.giveUpTownHallBed();
+				bedWalkTicks = 0;
+				return false;
+			}
+			npc.addAITask(TASK_MOVE);
+			moveToPosition(bed, dist);
+			return true;
+		}
+		npc.removeAITask(TASK_MOVE);
+		goneHome = true;
+		if (ticker >= TICKER_MAX) {
+			if (npc.lieDownInTownHallBed(bed)) {
+				stopMovement();
+				bedWalkTicks = 0;
+			}
+		}
+		return true;
+	}
+
 	private void updateTasks() {
 		if (npc.shouldSleep()) {
 			npc.addAITask(TASK_SLEEP);
@@ -129,6 +171,7 @@ public class NpcAIMoveHome extends NpcAI<NpcBase> {
 	public void stop() {
 		stopMovement();
 		npc.removeAITask(TASK_GO_HOME + TASK_RAIN + TASK_SLEEP);
+		bedWalkTicks = 0;
 		if (npc.isSleeping()) {
 			npc.wakeUp();
 		}

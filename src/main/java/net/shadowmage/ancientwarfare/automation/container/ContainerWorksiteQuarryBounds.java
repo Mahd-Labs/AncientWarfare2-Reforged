@@ -26,6 +26,17 @@ public class ContainerWorksiteQuarryBounds extends ContainerTileBase<WorkSiteQua
 
 	@Override
 	public void handlePacketData(CompoundTag tag) {
+		//only a message that carries the height sets it: the close message without an edit has none (it read as 0, so
+		//closing the old Height screen without a change set the quarry's depth to 0)
+		if (!tag.contains("height")) {
+			if (tag.contains("guiClosed")) {
+				getWorksite().onBoundsAdjusted();
+				getWorksite().onPostBoundsAdjusted();
+				BlockTools.notifyBlockUpdate(player.level(), getBlockPos());
+			}
+			refreshGui();
+			return;
+		}
 		maxHeight = tag.getInt("height");
 		if (tag.contains("guiClosed")) {
 			getWorksite().onBoundsAdjusted();
@@ -33,6 +44,8 @@ public class ContainerWorksiteQuarryBounds extends ContainerTileBase<WorkSiteQua
 			BlockTools.notifyBlockUpdate(player.level(), getBlockPos());
 		}
 		if (!player.level().isClientSide) {
+			//the server's own limits (the Depth stepper's): at least 1, at most down to the world bottom
+			maxHeight = Math.max(1, Math.min(tileEntity.getBlockPos().getY() - 1 - player.level().getMinBuildHeight(), maxHeight));
 			tileEntity.height = maxHeight;
 			tileEntity.markDirty();//mark dirty so it get saved to nbt
 		}

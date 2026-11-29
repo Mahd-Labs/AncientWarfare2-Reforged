@@ -59,14 +59,27 @@ public class AWNPCStatics extends ModConfiguration {
 	public static boolean improvedPathReuse = true;
 	public static boolean improvedSkipUnreachableWorksites = true;
 	public static boolean improvedMedicTriage = true;
+	public static boolean improvedMedicHealScales = true;
+	public static boolean improvedMedicStaysNear = true;
 	public static boolean improvedUpkeepCounting = true;
 	public static boolean improvedNpcLevelEditor = true;
+	/* ticks between an owned archer's shots when it has no real arrow (quiver and off hand empty); 35 = the original rate */
+	public static int npcUnsuppliedArcherDelay = 50;
 	public static int townMaxRange = 100;
 	public static int townUpdateFreq = 100; //5 second broadcast frequency
 	public static boolean npcAIDebugMode = false;
 	public static double archerRange = 60.0;
 	public static boolean vanillaEquipmentDropRate = true;
 	public static double npcLevelDamageMultiplier = 0.05;//damage bonus per npc level.  @ level 10 they do 2x the damage as at lvl 0
+
+	/*
+	 * Progression redesign, tiers (see NpcTiers). The cap factor list holds tiers 2, 3 and 4; tier 1 uses the 1.0 keys
+	 * and multiplier 1. Level caps x 2, 3, 4; "keep what you earned": one
+	 * step multiplier per tier (1.25, compounding) and banked levels. Promotion offered from level 10.
+	 */
+	public static int promotionOfferLevel = 10;
+	public static List<Integer> tierLevelCapFactors = List.of(2, 3, 4);
+	public static double tierStepMultiplier = 1.25D;
 
 	/* ********************************************CLIENT SETTINGS************************************************ */
 	public static boolean loadDefaultSkinPack = true;
@@ -83,6 +96,27 @@ public class AWNPCStatics extends ModConfiguration {
 	public static final String RENDER_AI = "render_npc_ai";
 	public static final String RENDER_WORK_POINTS = "render_work_points";
 	public static final String RENDER_FRIENDLY_NAMES = "render_friendly_nameplates";
+	public static final String GLANCE_OVERLAY = "glance_overlay";
+	public static boolean glanceOverlay = true;
+
+	/* the command wheel's "On pick" switch: true = a pick runs at once and becomes the mode; false = it only sets the mode */
+	/* the relaid screens in the light, vanilla-like look (core/gui/theme/Theme.classicScreens) */
+	public static final String CLASSIC_SCREENS = "classic_screens";
+	public static final String BATON_PICK_RUNS = "baton_pick_runs";
+	public static boolean batonPickRuns = true;
+
+	public static void setBatonPickRuns(boolean runs) {
+		batonPickRuns = runs;
+		CLIENT_VALUES.get(BATON_PICK_RUNS).set(runs);
+		CLIENT_VALUES.get(BATON_PICK_RUNS).save(); //set() alone does not write the toml file
+	}
+
+	/* UI prototype: the toggle key writes the client config */
+	public static void setGlanceOverlay(boolean on) {
+		glanceOverlay = on;
+		CLIENT_VALUES.get(GLANCE_OVERLAY).set(on);
+		CLIENT_VALUES.get(GLANCE_OVERLAY).save(); //set() alone does not write the toml file
+	}
 	public static final String RENDER_HOSTILE_NAMES = "render_hostile_nameplates";
 	public static final String RENDER_FRIENDLY_HEALTH = "render_friendly_health";
 	public static final String RENDER_HOSTILE_HEALTH = "render_hostile_health";
@@ -124,8 +158,14 @@ public class AWNPCStatics extends ModConfiguration {
 	private ModConfigSpec.BooleanValue improvedPathReuseValue;
 	private ModConfigSpec.BooleanValue improvedSkipUnreachableWorksitesValue;
 	private ModConfigSpec.BooleanValue improvedMedicTriageValue;
+	private ModConfigSpec.BooleanValue improvedMedicHealScalesValue;
+	private ModConfigSpec.BooleanValue improvedMedicStaysNearValue;
 	private ModConfigSpec.BooleanValue improvedUpkeepCountingValue;
 	private ModConfigSpec.BooleanValue improvedNpcLevelEditorValue;
+	private ModConfigSpec.IntValue npcUnsuppliedArcherDelayValue;
+	private ModConfigSpec.IntValue promotionOfferLevelValue;
+	private ModConfigSpec.ConfigValue<List<? extends Integer>> tierLevelCapFactorsValue;
+	private ModConfigSpec.DoubleValue tierStepMultiplierValue;
 	private ModConfigSpec.IntValue townMaxRangeValue;
 	private ModConfigSpec.IntValue townUpdateFreqValue;
 	private ModConfigSpec.DoubleValue archerRangeValue;
@@ -155,6 +195,9 @@ public class AWNPCStatics extends ModConfiguration {
 		CLIENT_VALUES.put(RENDER_FRIENDLY_HEALTH, client.define(RENDER_FRIENDLY_HEALTH, true));
 		CLIENT_VALUES.put(RENDER_HOSTILE_HEALTH, client.define(RENDER_HOSTILE_HEALTH, true));
 		CLIENT_VALUES.put(RENDER_TEAM_COLORS, client.define(RENDER_TEAM_COLORS, true));
+		CLIENT_VALUES.put(GLANCE_OVERLAY, client.comment("The look-at panel: look at your NPC or worksite to see what it is doing; sneak for more").define(GLANCE_OVERLAY, true));
+		CLIENT_VALUES.put(CLASSIC_SCREENS, client.comment("Screens with the new layout (NPC inventory, work order, crop farm) in the light, vanilla-like look instead of the dark one").define(CLASSIC_SCREENS, false));
+		CLIENT_VALUES.put(BATON_PICK_RUNS, client.comment("Command wheel: true = a pick runs at once and becomes the baton's mode; false = a pick only sets the mode, and the run key runs it.").define(BATON_PICK_RUNS, true));
 		client.pop();
 		CLIENT_SPEC = client.build();
 	}
@@ -186,6 +229,9 @@ public class AWNPCStatics extends ModConfiguration {
 		renderFriendlyHealth = CLIENT_VALUES.get(RENDER_FRIENDLY_HEALTH).get();
 		renderHostileHealth = CLIENT_VALUES.get(RENDER_HOSTILE_HEALTH).get();
 		renderTeamColors = CLIENT_VALUES.get(RENDER_TEAM_COLORS).get();
+		glanceOverlay = CLIENT_VALUES.get(GLANCE_OVERLAY).get();
+		batonPickRuns = CLIENT_VALUES.get(BATON_PICK_RUNS).get();
+		net.shadowmage.ancientwarfare.core.gui.theme.Theme.classicScreens = CLIENT_VALUES.get(CLASSIC_SCREENS).get();
 	}
 
 	public static ModConfigSpec getClientConfig() {
@@ -267,11 +313,20 @@ public class AWNPCStatics extends ModConfiguration {
 		config.pop();
 
 		config.push("improvements");
-		improvedPathReuseValue = config.comment("Reuse paths\nDefault=true\n" + "The original mod calculates a new path on almost every tick while an NPC walks somewhere.\n" + "With this on, an NPC keeps its path while it still leads to the same place (and is at most 2 seconds old, and the NPC is not stuck).\n" + "Set to false for the original behaviour.").define("reuse_paths", improvedPathReuse);
+		improvedPathReuseValue = config.comment("Reuse paths\nDefault=true\n" + "The original mod calculates a new path on almost every tick while an NPC walks somewhere.\n" + "With this on, an NPC keeps its path while it still leads to the same place (and is at most 2 seconds old, and the NPC is not stuck).\n" + "After a search that could not reach the place, it searches for that place again only after 1, then 2, then 4 seconds,\n" + "and goes on along the part of the way it found meanwhile.\n" + "Set to false for the original behaviour.").define("reuse_paths", improvedPathReuse);
 		improvedSkipUnreachableWorksitesValue = config.comment("Skip unreachable worksites\nDefault=true\n" + "The original mod lets a worker without a work order walk towards the closest worksite forever, even if it cannot get there.\n" + "With this on, a worker that has not come closer for 10 seconds gives that worksite up for a minute and looks for another one.\n" + "Set to false for the original behaviour.").define("skip_unreachable_worksites", improvedSkipUnreachableWorksites);
 		improvedMedicTriageValue = config.comment("Medics heal the worst wounded first\nDefault=true\n" + "The original mod makes medics and priests heal the nearest injured NPC or player, however light the wound.\n" + "With this on, they pick the one with the least health left (relative to its maximum) among those in range.\n" + "Set to false for the original behaviour.").define("medic_heals_worst_first", improvedMedicTriage);
+		improvedMedicHealScalesValue = config.comment("Medics heal more with level and tier\nDefault=true\n" + "The original mod makes a medic heal 0.5 health every second, whatever its level.\n" + "With this on, a medic's healing grows with its level and tier exactly as a soldier's damage does:\n" + "0.5 x (1 + level x npc_level_damage_multiplier) x tier_step_multiplier ^ (tier - 1), the level counting the levels it kept from\n" + "earlier tiers. Faction priests are not changed.\n" + "Set to false for the original behaviour.").define("medic_heal_scales", improvedMedicHealScales);
+		improvedMedicStaysNearValue = config.comment("Medics heal first and stay near\nDefault=true\n" + "The original mod lets a medic chase any enemy up to 35 blocks away, leaving the wounded behind.\n" + "With this on, a medic with a hurt ally in range heals before it chases enemies, but fights back when attacked, obeys\n" + "attack orders, and still follows you, answers the alarm and eats first; following you, it heals only those near you.\n" + "It picks enemies by itself only within 6 blocks and does not follow one more than 8 blocks from where it stood, then\n" + "goes back there. Needs a restart (the medic's goals are set when it is created).\n" + "Set to false for the original behaviour.").define("medic_stays_near", improvedMedicStaysNear);
 		improvedUpkeepCountingValue = config.comment("Upkeep counts only food that was really taken\nDefault=true\n" + "The original mod has a counting error: when an NPC takes its upkeep from a town hall or another mod inventory,\n" + "one single food item fills its whole food bar, because it keeps counting after the slot is empty.\n" + "(Vanilla chests were counted correctly.) With this on, an NPC only gets the food value of the items it removes.\n" + "Set to false for the original behaviour.").define("upkeep_counts_only_taken_food", improvedUpkeepCounting);
-		improvedNpcLevelEditorValue = config.comment("NPC level in the screens\nDefault=true\n" + "The original mod shows the level of an NPC nowhere and has no way to change it.\n" + "With this on, the NPC inventory screen shows the level, and the creative controls screen shows level and experience\n" + "and has a field to set the level (creative mode only, 0 to the maximum level of the NPC).\n" + "Set to false for the original screens; the server then ignores a level sent by a client.").define("npc_level_editor", improvedNpcLevelEditor);
+		improvedNpcLevelEditorValue = config.comment("NPC level in the screens\nDefault=true\n" + "The original mod shows the level of an NPC nowhere and has no way to change it.\n" + "With this on, the NPC inventory screen shows the level, and the creative controls screen shows level and experience\n" + "and has steppers for level and tier, applied per click (creative mode only; level 0 to the cap, tier 1 to 4).\n" + "Set to false for the original screens; the server then ignores a level sent by a client.").define("npc_level_editor", improvedNpcLevelEditor);
+		npcUnsuppliedArcherDelayValue = config.comment("Ticks between free arrows\nDefault=50\n" + "An owned archer with a real arrow (in its quiver, filled at an armoury, or in its off hand) shoots every 35 ticks and\n" + "uses the arrow up. With none it shoots a free plain arrow every this many ticks, and its bow does not wear.\n" + "Set to 35 for the original rate.").defineInRange("npc_unsupplied_archer_delay", npcUnsuppliedArcherDelay, 1, 200);
+		config.pop();
+
+		config.push("tiers");
+		promotionOfferLevelValue = config.comment("Promotion offer level\nDefault=" + promotionOfferLevel + "\n" + "Level at which a player's NPC is offered promotion to the next tier (the + button on its screen).\n" + "Separate from the level caps, so a world can keep tier 1 NPCs with very high caps.").defineInRange("promotion_offer_level", promotionOfferLevel, 0, Integer.MAX_VALUE);
+		tierLevelCapFactorsValue = config.comment("Level cap of tiers 2, 3, 4 as a multiple of the tier 1 cap (npc_worker_max_level / npc_combat_max_level).\nDefault: 2, 3, 4 (caps 20, 30, 40 with a tier 1 cap of 10). The cap limits the current level, not the banked levels.").defineListAllowEmpty("tier_level_cap_factors", tierLevelCapFactors, () -> 1, o -> o instanceof Integer i && i >= 1);
+		tierStepMultiplierValue = config.comment("Tier step\nDefault=" + tierStepMultiplier + "\n" + "Each tier above 1 multiplies max health, attack damage and work effectiveness by this value, compounding\n" + "(1.25: tier 2 x1.25, tier 3 x1.5625, tier 4 x1.953). Levels earned before a promotion are kept (banked) and count\n" + "on top of the current level.").defineInRange("tier_step_multiplier", tierStepMultiplier, 1D, 100D);
 		config.pop();
 
 		config.push(generalOptions);
@@ -337,8 +392,14 @@ public class AWNPCStatics extends ModConfiguration {
 		improvedPathReuse = improvedPathReuseValue.get();
 		improvedSkipUnreachableWorksites = improvedSkipUnreachableWorksitesValue.get();
 		improvedMedicTriage = improvedMedicTriageValue.get();
+		improvedMedicHealScales = improvedMedicHealScalesValue.get();
+		improvedMedicStaysNear = improvedMedicStaysNearValue.get();
 		improvedUpkeepCounting = improvedUpkeepCountingValue.get();
 		improvedNpcLevelEditor = improvedNpcLevelEditorValue.get();
+		npcUnsuppliedArcherDelay = npcUnsuppliedArcherDelayValue.get();
+		promotionOfferLevel = promotionOfferLevelValue.get();
+		tierLevelCapFactors = List.copyOf(tierLevelCapFactorsValue.get());
+		tierStepMultiplier = tierStepMultiplierValue.get();
 		townMaxRange = townMaxRangeValue.get();
 		townUpdateFreq = townUpdateFreqValue.get();
 		archerRange = archerRangeValue.get();

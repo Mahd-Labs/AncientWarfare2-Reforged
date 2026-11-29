@@ -6,6 +6,12 @@ import net.shadowmage.ancientwarfare.structure.container.ContainerSpawnerAdvance
 
 public class GuiSpawnerAdvancedInventory extends GuiContainerBase {
 
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
+
 	public GuiSpawnerAdvancedInventory(ContainerBase par1Container) {
 		super(par1Container);
 	}

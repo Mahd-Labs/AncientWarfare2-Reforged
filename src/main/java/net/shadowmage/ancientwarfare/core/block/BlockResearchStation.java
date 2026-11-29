@@ -25,6 +25,15 @@ import net.shadowmage.ancientwarfare.core.tile.TileResearchStation;
 import net.shadowmage.ancientwarfare.core.util.WorldTools;
 
 public class BlockResearchStation extends BlockBaseCore implements EntityBlock {
+
+	/* research has no use in the beta; the station's item says so */
+	@Override
+	public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+		super.appendHoverText(stack, context, tooltip, flag);
+		tooltip.add(net.minecraft.network.chat.Component.translatable("guistrings.research.beta_no_use").withStyle(net.minecraft.ChatFormatting.GOLD));
+		tooltip.add(net.minecraft.network.chat.Component.translatable("guistrings.research.beta_undecided").withStyle(net.minecraft.ChatFormatting.GRAY));
+	}
+
 	/* the property 1.12 took from CoreProperties.FACING (BlockHorizontal.FACING) */
 	public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 	public static final String HAS_BOOK_TAG = "has_book";

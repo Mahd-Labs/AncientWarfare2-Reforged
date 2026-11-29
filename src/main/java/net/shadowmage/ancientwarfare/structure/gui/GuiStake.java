@@ -16,6 +16,12 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class GuiStake extends GuiContainerBase<ContainerStake> {
+
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
 	private static final int SUBCONTROLS_INDENT = 24;
 
 	private Checkbox showEntity;

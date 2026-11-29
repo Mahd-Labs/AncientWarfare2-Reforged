@@ -18,7 +18,10 @@ import java.util.stream.Collectors;
  */
 public final class ItemHashEntry {
 	private final CompoundTag itemTag;
+	/* the tag's hash, once: the entry is immutable and the hash is asked at every map operation */
+	private final int hash;
 
+	/* the stack as given (count 1), kept: reading it back from the tag cost a decode per kind at the first walk */
 	private ItemStack cacheStack = ItemStack.EMPTY;
 	private String cachedNameAndTooltip = "";
 
@@ -29,11 +32,13 @@ public final class ItemHashEntry {
 		ItemStack copy = item.copy();
 		copy.setCount(1);
 		itemTag = NBTHelper.writeItemStack(copy);
+		hash = itemTag.hashCode();
+		cacheStack = copy;
 	}
 
 	@Override
 	public int hashCode() {
-		return itemTag.hashCode();
+		return hash;
 	}
 
 	@Override
@@ -44,7 +49,8 @@ public final class ItemHashEntry {
 		if (!(obj instanceof ItemHashEntry)) {
 			return false;
 		}
-		return itemTag.equals(((ItemHashEntry) obj).itemTag);
+		ItemHashEntry other = (ItemHashEntry) obj;
+		return hash == other.hash && itemTag.equals(other.itemTag);
 	}
 
 	public ItemStack getItemStack() {
@@ -59,6 +65,7 @@ public final class ItemHashEntry {
 	 */
 	public String getNameAndTooltip() {
 		if (cachedNameAndTooltip.isEmpty()) {
+			ItemStack cacheStack = getItemStack();
 			String stackText = cacheStack.getHoverName().getString().toLowerCase() + " ";
 			stackText += cacheStack.getTooltipLines(Item.TooltipContext.EMPTY, null, TooltipFlag.NORMAL).stream().map(Component::getString).collect(Collectors.joining(" ")).toLowerCase();
 			cachedNameAndTooltip = stackText;

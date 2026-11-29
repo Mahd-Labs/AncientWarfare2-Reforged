@@ -21,6 +21,11 @@ public class TeamViewerRegistry {
 		teamViewers.add(teamViewer);
 	}
 
+	/* for tests that register a stub viewer for a while */
+	public static void unregisterTeamViewer(ITeamViewer teamViewer) {
+		teamViewers.remove(teamViewer);
+	}
+
 	public static boolean areTeamMates(Level world, UUID player1, UUID player2, String playerName1, String playerName2) {
 		for (ITeamViewer teamViewer : teamViewers) {
 			if (teamViewer.areTeamMates(world, player1, player2, playerName1, playerName2)) {

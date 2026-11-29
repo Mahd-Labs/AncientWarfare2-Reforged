@@ -34,4 +34,9 @@ public interface IBoundedSite {
 	 * to reseat any chunkloading or re-init any scan stuff
 	 */
 	void onPostBoundsAdjusted();
+
+	/* the work area's outline is drawn in the world (each block has its own switch, on the Bounds tab) */
+	default boolean showArea() {
+		return true;
+	}
 }

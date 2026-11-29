@@ -34,7 +34,7 @@ public class ContainerWarehouseStorage extends ContainerTileBase<TileWarehouseSt
 		tileEntity.addViewer(this);
 
 		filters.addAll(tileEntity.getFilters());
-		addPlayerSlots(148 + 8);
+		addPlayerSlots(16, 138, 4); //relaid screen: the crop farm frame
 	}
 
 	@Override

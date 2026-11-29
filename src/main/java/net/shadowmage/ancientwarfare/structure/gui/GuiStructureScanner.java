@@ -22,6 +22,12 @@ import java.io.File;
 
 public class GuiStructureScanner extends GuiContainerBase<ContainerStructureScanner> implements ContainerListener {
 
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
+
 	private Text nameInput;
 	private Label validationTypeLabel;
 	private Button exportButton;

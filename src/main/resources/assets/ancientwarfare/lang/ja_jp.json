@@ -1125,5 +1125,13 @@
  "tile.windmill_blade.name": "風車の羽",
  "tile.windmill_generator.0.name": "風車の軸",
  "white": "白",
- "yellow": "黄色"
+ "yellow": "黄色",
+ "guistrings.npc.creative_screen": "クリエイティブ用GUI...",
+ "guistrings.npc.work_length_min": "作業時間 (min)",
+ "guistrings.npc.upkeep_time_min": "待機時間 (min)",
+ "guistrings.npc.bard_length_seconds": "長さ (s)",
+ "guistrings.npc.follow_toggle": "自分に追尾化",
+ "guistrings.npc.bard_min_delay": "最小ディレイ",
+ "guistrings.npc.bard_max_delay": "最大ディレイ",
+ "guistrings.npc.bard_volume_percent": "容積 (%%)"
 }

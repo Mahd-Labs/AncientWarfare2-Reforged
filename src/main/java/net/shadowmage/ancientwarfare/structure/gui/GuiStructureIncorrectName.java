@@ -9,12 +9,17 @@ import net.shadowmage.ancientwarfare.core.gui.elements.Label;
 
 public class GuiStructureIncorrectName extends GuiContainerBase {
 
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
+
 	private final GuiStructureScanner parent;
 
 	public GuiStructureIncorrectName(GuiStructureScanner parent) {
 		super(parent.getContainer(), 256, 60);
 		this.parent = parent;
-		this.shouldCloseOnVanillaKeys = false;
 	}
 
 	@Override
@@ -40,4 +45,11 @@ public class GuiStructureIncorrectName extends GuiContainerBase {
 
 	}
 
+
+	/* a dialog of the scanner: Escape and the inventory key go back to it, as Done does */
+	@Override
+	protected boolean onGuiCloseRequested() {
+		Minecraft.getInstance().setScreen(parent);
+		return false;
+	}
 }

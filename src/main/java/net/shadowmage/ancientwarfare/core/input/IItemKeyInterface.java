@@ -30,6 +30,15 @@ public interface IItemKeyInterface {
 	boolean onKeyActionClient(Player player, ItemStack stack, ItemAltFunction altFunction);
 
 	/*
+	 * called client side before onKeyActionClient, for the main-hand item only: true means the key press belongs to
+	 * something else of this item (for example its own key binding on the same key), so neither this item's alt
+	 * function nor the off-hand item's runs
+	 */
+	default boolean claimsKeyClient(Player player, ItemStack stack, ItemAltFunction altFunction) {
+		return false;
+	}
+
+	/*
 	 * called server-side when a client presses the key that is bound to alternate item-use function
 	 *
 	 * @param player the player using the item

@@ -651,8 +651,8 @@ public class SpawnerSettings {
 		}
 
 		public final void setEntityToSpawn(ResourceLocation entityId) {
-			this.entityId = net.shadowmage.ancientwarfare.structure.util.EntityHelper.upgradeId(entityId); //port: 1.12 ids of original templates
-			if (!BuiltInRegistries.ENTITY_TYPE.containsKey(this.entityId)) {
+			this.entityId = net.shadowmage.ancientwarfare.structure.util.EntityHelper.upgradeId(entityId); //port: 1.12 ids of original templates; aliases resolved
+			if (!net.shadowmage.ancientwarfare.structure.util.EntityHelper.exists(this.entityId)) {
 				if (hostile) {
 					AncientWarfareStructure.LOG.debug("{} is not a valid entityId.  Spawner default to Zombie.", entityId);
 					this.entityId = ResourceLocation.parse("zombie");
@@ -660,7 +660,7 @@ public class SpawnerSettings {
 					remainingSpawnCount = 0;
 				}
 			}
-			if (AWStructureStatics.excludedSpawnerEntities.contains(this.entityId.toString())) {
+			if (net.shadowmage.ancientwarfare.core.entity.AWEntityRegistry.idListContains(AWStructureStatics.excludedSpawnerEntities, this.entityId)) {
 				if (hostile) {
 					AncientWarfareStructure.LOG.warn("{} has been set as an invalid entity for spawners!  Spawner default to Zombie.", entityId);
 					this.entityId = ResourceLocation.parse("zombie");
@@ -697,7 +697,10 @@ public class SpawnerSettings {
 		public final String getEntityName() {
 			if (customTag != null && customTag.contains(FACTION_NAME_TAG)) {
 				//the names of faction NPCs per faction are the 1.12 lang keys (entity.ancientwarfarenpc.<faction>.<type>.name)
-				return EntityTools.getUnlocName(entityId).replace("entity.ancientwarfare.", "entity.ancientwarfarenpc.").replace("faction", getCustomTag().getString(FACTION_NAME_TAG)) + ".name";
+				//the key is built from the 1.0 dotted id (entity.ancientwarfare.faction.soldier), the type's
+				//description id has underscores since the rename
+				net.minecraft.resources.ResourceLocation legacy = net.shadowmage.ancientwarfare.core.entity.AWEntityRegistry.LEGACY_ENTITY_IDS.getOrDefault(entityId, entityId);
+				return ("entity.ancientwarfarenpc." + legacy.getPath()).replace("faction", getCustomTag().getString(FACTION_NAME_TAG)) + ".name";
 			}
 			return EntityTools.getUnlocName(entityId);
 		}

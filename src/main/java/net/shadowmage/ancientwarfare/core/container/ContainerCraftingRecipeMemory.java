@@ -35,6 +35,23 @@ public class ContainerCraftingRecipeMemory {
 	private CraftingRecipeMemory craftingRecipeMemory;
 	private boolean updatePending = false;
 	private int selectedRecipeIndex = -1;
+
+	/*
+	 * Where the crafting block's slots are on its screens (the engineering station, auto crafting, the warehouse crafting
+	 * station): the 1.0 block moved by (+8, +22) under a header, the result in a
+	 * 22 x 22 well at (150, 48). Slot positions only: the order (result, book, grid) and the logic are unchanged.
+	 */
+	public static final int BOOK_X = 16;
+	public static final int BOOK_Y = 48;
+	public static final int GRID_X = 70;
+	public static final int GRID_Y = 30;
+	public static final int RESULT_X = 153;
+	public static final int RESULT_Y = 51;
+
+	/* which of the fitting recipes is shown, -1 for none */
+	public int getSelectedRecipeIndex() {
+		return selectedRecipeIndex;
+	}
 	private boolean recipeUpdateCooldown = false;
 	private long cooldownTime = 0;
 	private boolean isOpening = false;
@@ -66,7 +83,7 @@ public class ContainerCraftingRecipeMemory {
 		this.world = player.level();
 		CraftingContainer inventory = craftingRecipeMemory.craftMatrix;
 
-		craftingSlot = new SlotResearchCrafting(player, craftingRecipeMemory, inventory, craftingRecipeMemory.outputSlot, 0, 3 * 18 + 3 * 18 + 8 + 18, 18 + 8) {
+		craftingSlot = new SlotResearchCrafting(player, craftingRecipeMemory, inventory, craftingRecipeMemory.outputSlot, 0, RESULT_X, RESULT_Y) {
 			@Override
 			public boolean mayPickup(Player player) {
 				return canTakeStackFromOutput(player);
@@ -84,7 +101,7 @@ public class ContainerCraftingRecipeMemory {
 		};
 		slots.add(craftingSlot);
 
-		Slot slot = new SlotItemHandler(craftingRecipeMemory.bookSlot, 0, 8, 18 + 8) {
+		Slot slot = new SlotItemHandler(craftingRecipeMemory.bookSlot, 0, BOOK_X, BOOK_Y) {
 			@Override
 			public boolean mayPlace(ItemStack par1ItemStack) {
 				return ItemResearchBook.getResearcherName(par1ItemStack) != null;
@@ -100,9 +117,9 @@ public class ContainerCraftingRecipeMemory {
 		slots.add(slot);
 
 		for (int y1 = 0; y1 < 3; y1++) {
-			int y2 = y1 * 18 + 8;
+			int y2 = y1 * 18 + GRID_Y;
 			for (int x1 = 0; x1 < 3; x1++) {
-				int x2 = x1 * 18 + 8 + 3 * 18;
+				int x2 = x1 * 18 + GRID_X;
 				int slotNum = y1 * 3 + x1;
 				slot = new Slot(inventory, slotNum, x2, y2) {
 					@Override

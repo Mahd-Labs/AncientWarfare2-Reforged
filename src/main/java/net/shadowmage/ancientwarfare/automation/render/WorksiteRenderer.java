@@ -26,7 +26,7 @@ public class WorksiteRenderer<T extends BlockEntity> implements BlockEntityRende
 	public void render(T worksite, float partialTicks, PoseStack poseStack, MultiBufferSource buffers, int packedLight, int packedOverlay) {
 		if (worksite instanceof IBoundedSite) {
 			IBoundedSite boundedSite = (IBoundedSite) worksite;
-			if (AWAutomationStatics.renderWorkBounds) {
+			if (AWAutomationStatics.renderWorkBounds && boundedSite.showArea()) { //F8 hides all for this player; the block's switch for everyone
 				BlockPos min = boundedSite.getWorkBoundsMin();
 				BlockPos max = boundedSite.getWorkBoundsMax();
 				if (max == null) {

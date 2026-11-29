@@ -801,5 +801,10 @@
  "tile.warehouse_storage.2.name": "Stockage d'entrepôt lourd",
  "tile.waterwheel_generator.0.name": "Générateur hydraulique",
  "tile.windmill_blade.name": "Pale d'éolienne",
- "tile.windmill_generator.0.name": "Contrôleur d'éolienne"
+ "tile.windmill_generator.0.name": "Contrôleur d'éolienne",
+ "guistrings.npc.work_length_min": "Temps de travail (min)",
+ "guistrings.npc.upkeep_time_min": "Temps d'entretien (min)",
+ "guistrings.npc.bard_length_seconds": "Longueur (s)",
+ "guistrings.npc.bard_min_delay": "Délai mini",
+ "guistrings.npc.bard_max_delay": "Délai maxi"
 }

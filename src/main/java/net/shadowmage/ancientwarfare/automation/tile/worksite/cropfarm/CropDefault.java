@@ -54,11 +54,13 @@ public class CropDefault implements ICrop {
 
 		ItemStack plantable = InventoryTools.removeItem(stacks, TileWorksiteFarm::isPlantableItem, 1);
 
-		if (!plantable.isEmpty()) {
-			BlockTools.placeItemBlock(plantable, level, pos, Direction.UP);
-		}
-
+		//the drops go in before the replant (another mod's placement code) runs, so a replant that
+		//throws loses at most the one seed, never the harvest
 		InventoryTools.insertOrDropItems(inventory, stacks, level, pos);
+
+		if (!plantable.isEmpty() && !BlockTools.placeItemBlock(plantable.copy(), level, pos, Direction.UP)) {
+			InventoryTools.insertOrDropItem(inventory, plantable, level, pos); //not planted: the seed is kept
+		}
 		return true;
 	}
 

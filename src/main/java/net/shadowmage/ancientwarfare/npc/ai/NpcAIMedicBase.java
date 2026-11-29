@@ -43,6 +43,18 @@ public class NpcAIMedicBase<T extends NpcBase> extends NpcAI<T> {
 			return false;
 		}
 
+		if (yieldsToOtherWork()) {
+			return false;
+		}
+
+		LivingEntity leader = npc.getFollowingEntity();
+		if (staysNear() && leader != null && targetToHeal != null
+				&& targetToHeal.distanceToSqr(leader) > LEAVE_PATIENT * LEAVE_PATIENT) {
+			//the leader moved on: a patient chosen near it is left behind with it (follow me comes before healing)
+			targetToHeal = null;
+			return false;
+		}
+
 		if (validateTarget()) {
 			return true;
 		}
@@ -54,8 +66,16 @@ public class NpcAIMedicBase<T extends NpcBase> extends NpcAI<T> {
 		double dist = npc.getAttribute(Attributes.FOLLOW_RANGE).getValue();
 		AABB bb = npc.getBoundingBox().inflate(dist, dist / 2, dist);
 		List<LivingEntity> potentialTargets = npc.level().getEntitiesOfClass(LivingEntity.class, bb, selector);
+		net.shadowmage.ancientwarfare.core.util.CostCounters.entityScan(npc, potentialTargets.size());
 		if (potentialTargets.isEmpty()) {
 			return false;
+		}
+		if (staysNear() && leader != null) {
+			//following a player: only the wounded near that player (follow me comes before healing)
+			potentialTargets.removeIf(e -> e.distanceToSqr(leader) > NEAR_LEADER * NEAR_LEADER);
+			if (potentialTargets.isEmpty()) {
+				return false;
+			}
 		}
 		potentialTargets.sort(sorter);
 		List<LivingEntity> sub = potentialTargets.stream().filter(input -> input instanceof NpcBase || input instanceof Player).collect(Collectors.toList());
@@ -76,6 +96,43 @@ public class NpcAIMedicBase<T extends NpcBase> extends NpcAI<T> {
 			return false;
 		}
 		return true;
+	}
+
+	private static final double NEAR_LEADER = 6;
+	/** A patient this much farther than NEAR_LEADER from the leader is dropped, so a step aside does not end a heal. */
+	private static final double LEAVE_PATIENT = NEAR_LEADER + 2;
+	private static final double NEXT_TO = 2;
+	private static final int HURT_RECENT_TICKS = 100;
+
+	private boolean staysNear() {
+		return net.shadowmage.ancientwarfare.npc.config.AWNPCStatics.improvedMedicStaysNear && "medic".equals(npc.getNpcSubType());
+	}
+
+	/*
+	 * Improvement (config improvements.medic_stays_near; the heal goal then runs before the combat task):
+	 * healing comes after fighting back, an attack order, the alarm and hunger. So the medic
+	 * leaves its patient while its target hit it lately, stands next to it or is after an NPC next to it, while its
+	 * target is one the player ordered it to attack, while the alarm is on, and while it is hungry.
+	 */
+	private boolean yieldsToOtherWork() {
+		if (!staysNear()) {
+			return false;
+		}
+		LivingEntity target = npc.getTarget();
+		if (target != null && target.isAlive()) {
+			boolean hitMe = npc.getLastHurtByMob() == target && npc.tickCount - npc.getLastHurtByMobTimestamp() < HURT_RECENT_TICKS;
+			boolean close = npc.distanceToSqr(target) <= NEXT_TO * NEXT_TO;
+			LivingEntity victim = target instanceof net.minecraft.world.entity.Mob mob ? mob.getTarget() : null;
+			boolean afterNeighbour = victim instanceof NpcBase && victim != npc && victim.distanceToSqr(npc) <= NEXT_TO * NEXT_TO;
+			boolean ordered = npc instanceof net.shadowmage.ancientwarfare.npc.entity.NpcPlayerOwned owned && owned.isOrderedTarget(target);
+			if (hitMe || close || afterNeighbour || ordered) {
+				return true;
+			}
+		}
+		if (npc instanceof net.shadowmage.ancientwarfare.npc.entity.NpcPlayerOwned owned && owned.isAlarmed) {
+			return true;
+		}
+		return npc.requiresUpkeep() && npc.getFoodRemaining() == 0;
 	}
 
 	private boolean validateTarget() {
@@ -111,7 +168,27 @@ public class NpcAIMedicBase<T extends NpcBase> extends NpcAI<T> {
 	}
 
 	protected float getAmountToHealEachTry() {
-		return AMOUNT_TO_HEAL_EACH_TRY;
+		return healPerTry(npc);
+	}
+
+	/*
+	 * Health per heal (one every HEAL_DELAY_MAX ticks). Improvement over 1.12 (config improvements.medic_heal_scales):
+	 * the 1.12 constant grows with level and tier the way a soldier's damage does
+	 * (NpcBase.getLeveledAttack): banked + current level, tier step.
+	 */
+	public static float healPerTry(NpcBase npc) {
+		if (!net.shadowmage.ancientwarfare.npc.config.AWNPCStatics.improvedMedicHealScales) {
+			return AMOUNT_TO_HEAL_EACH_TRY;
+		}
+		int level = npc.getLevelingStats().getEffectiveLevel();
+		double scale = (1 + level * net.shadowmage.ancientwarfare.npc.config.AWNPCStatics.npcLevelDamageMultiplier)
+				* net.shadowmage.ancientwarfare.npc.entity.NpcTiers.getStepMultiplier(npc.getTier());
+		return (float) Math.max(0, AMOUNT_TO_HEAL_EACH_TRY * scale);
+	}
+
+	/* the medic is healing someone now (its leash leaves it alone then) */
+	public boolean isHealing() {
+		return targetToHeal != null;
 	}
 
 	@Override

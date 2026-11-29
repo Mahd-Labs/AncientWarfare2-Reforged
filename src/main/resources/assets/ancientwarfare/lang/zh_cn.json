@@ -1116,5 +1116,13 @@
  "tile.warehouse_storage.2.name": "大型储物仓",
  "tile.waterwheel_generator.0.name": "水车发动机",
  "tile.windmill_blade.name": "风车叶片",
- "tile.windmill_generator.0.name": "风力发动机"
+ "tile.windmill_generator.0.name": "风力发动机",
+ "guistrings.npc.creative_screen": "设置 GUI...",
+ "guistrings.npc.work_length_min": "工作时间 (min)",
+ "guistrings.npc.upkeep_time_min": "食物供给 (min)",
+ "guistrings.npc.bard_length_seconds": "长度 (s)",
+ "guistrings.npc.follow_toggle": "切换跟随玩家",
+ "guistrings.npc.bard_min_delay": "最小延迟",
+ "guistrings.npc.bard_max_delay": "最大延迟",
+ "guistrings.npc.bard_volume_percent": "音量大小 (%%)"
 }

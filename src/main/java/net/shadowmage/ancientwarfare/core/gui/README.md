@@ -89,8 +89,9 @@ receive one `ActivationEvent` per input event through their `Listener`s (`Listen
 - A screen that overrode `keyTyped(char, int)` overrides `keyPressed(int keyCode, int scanCode, int modifiers)` /
   `charTyped(char, int)` and calls `super`; `mouseClicked(int, int, int)` becomes
   `mouseClicked(double mouseX, double mouseY, int button)` returning boolean.
-- Escape / the inventory key call `closeGui()` when `shouldCloseOnVanillaKeys` is true and no text widget is
-  selected (1.12 behaviour, including that Escape in a selected text field deselects it and closes the screen).
+- Escape and the inventory key (the binding) call `closeGui()` on every screen when no text widget is selected;
+  there is no opt-out. A screen that is a dialog of another goes back to it in `onGuiCloseRequested()` (the structure
+  scanner's dialogs). Escape in a selected text field deselects it and closes the screen (1.12 behaviour).
 
 ## Not verifiable on the build VM
 

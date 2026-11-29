@@ -656,5 +656,7 @@
  "tile.warehouse_storage.0.name": "小儲存倉庫",
  "tile.warehouse_storage.1.name": "中儲存倉庫",
  "tile.warehouse_storage.2.name": "大儲存倉庫",
- "tile.waterwheel_generator.0.name": "水車發電機"
+ "tile.waterwheel_generator.0.name": "水車發電機",
+ "guistrings.npc.creative_screen": "創造Gui...",
+ "guistrings.npc.upkeep_time_min": "食物供給 (min)"
 }

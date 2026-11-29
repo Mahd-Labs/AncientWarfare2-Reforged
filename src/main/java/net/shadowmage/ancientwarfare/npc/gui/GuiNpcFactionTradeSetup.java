@@ -13,7 +13,6 @@ import net.shadowmage.ancientwarfare.core.gui.elements.Line;
 import net.shadowmage.ancientwarfare.core.gui.elements.NumberInput;
 import net.shadowmage.ancientwarfare.npc.container.ContainerNpcFactionTradeSetup;
 import net.shadowmage.ancientwarfare.npc.registry.FactionTradeListRegistry;
-import net.shadowmage.ancientwarfare.npc.registry.FactionTradeListTemplate;
 import net.shadowmage.ancientwarfare.npc.trade.FactionTrade;
 import net.shadowmage.ancientwarfare.npc.trade.FactionTradeList;
 import net.shadowmage.ancientwarfare.npc.trade.Trade;
@@ -25,6 +24,12 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class GuiNpcFactionTradeSetup extends GuiContainerBase<ContainerNpcFactionTradeSetup> {
+
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
 
 	private CompositeScrolled area;
 	private FactionTradeList tradeList;
@@ -41,25 +46,7 @@ public class GuiNpcFactionTradeSetup extends GuiContainerBase<ContainerNpcFactio
 		Button templateButton = new Button(170, imageHeight - 85, imageWidth - 174, 12, "guistrings.select_trade_template") {
 			@Override
 			protected void onPressed() {
-				Minecraft.getInstance().setScreen(new GuiSelectFromList<>(GuiNpcFactionTradeSetup.this, "",
-						s -> s, () -> getTemplateList(getContainer().getEntity().getFaction()), s -> {
-					setTradeListFromTemplate(s, getContainer().getEntity().getFaction());
-					refreshGui();
-				}, true, new ContainerBase(player)));
-			}
-
-			private void setTradeListFromTemplate(String templateName, String factionName) {
-				GuiNpcFactionTradeSetup.this.getContainer().setTradeList(
-						FactionTradeListRegistry.getDefaults().getOrDefault(templateName,
-								FactionTradeListRegistry.getFactionDefaults(factionName).getOrDefault(templateName, FactionTradeListTemplate.EMPTY))
-								.toTradeList()
-				);
-			}
-
-			private List<String> getTemplateList(String factionName) {
-				HashSet<String> templates = new HashSet<>(FactionTradeListRegistry.getDefaults().keySet());
-				templates.addAll(FactionTradeListRegistry.getFactionDefaults(factionName).keySet());
-				return templates.stream().sorted(Comparator.naturalOrder()).collect(Collectors.toList());
+				Minecraft.getInstance().setScreen(templateSelectScreen());
 			}
 		};
 
@@ -73,6 +60,38 @@ public class GuiNpcFactionTradeSetup extends GuiContainerBase<ContainerNpcFactio
 			}
 		};
 		addGuiElement(templateSaveButton);
+	}
+
+	/* right of the player inventory, under the template buttons: why the last template pick was refused, for 5 s */
+	@Override
+	protected void renderLabels(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY) {
+		super.renderLabels(graphics, mouseX, mouseY);
+		ContainerNpcFactionTradeSetup c = getContainer();
+		if (!c.refusedTemplate.isEmpty() && System.currentTimeMillis() - c.refusedAt < 5000) {
+			int y = imageHeight - 53;
+			for (net.minecraft.util.FormattedCharSequence line : font.split(net.minecraft.network.chat.Component.translatable("guistrings.trader.setup.s.no_trades"), imageWidth - 174)) {
+				graphics.drawString(font, line, 172, y, net.shadowmage.ancientwarfare.core.gui.theme.Theme.Colour.KIT_REFUSE.get(), false);
+				y += 10;
+			}
+		}
+	}
+
+	/*
+	 * the "Select Trade Template" list (also opened by the GUI pass). It holds a detached container: an AW container
+	 * built on the client outside openGui has no menu type or window id and throws, which crashed the client on the
+	 * click. The list only reads the registry and hands the choice back to this screen's own container.
+	 */
+	public GuiSelectFromList<String> templateSelectScreen() {
+		return new GuiSelectFromList<>(this, "", s -> s, () -> getTemplateList(getContainer().getEntity().getFaction()), s -> {
+			getContainer().applyTemplate(s);
+			refreshGui();
+		}, true, ContainerBase.createDetached(player));
+	}
+
+	private static List<String> getTemplateList(String factionName) {
+		HashSet<String> templates = new HashSet<>(FactionTradeListRegistry.getDefaults().keySet());
+		templates.addAll(FactionTradeListRegistry.getFactionDefaults(factionName).keySet());
+		return templates.stream().sorted(Comparator.naturalOrder()).collect(Collectors.toList());
 	}
 
 	@Override
@@ -179,16 +198,25 @@ public class GuiNpcFactionTradeSetup extends GuiContainerBase<ContainerNpcFactio
 		tradeInput.setIntegerValue();
 		area.addGuiElement(tradeInput);
 
+		//the stored value is in game ticks; the line below names the unit and shows the same time as m:ss
+		net.shadowmage.ancientwarfare.core.gui.elements.Label refillUnit = net.shadowmage.ancientwarfare.core.gui.elements.Label.literal(infoX + 55 + 4, startHeight + 36 + 1, refillUnitText(trade.getRefillFrequency()));
+		refillUnit.addTooltip("guistrings.refill_frequency.tooltip");
+		area.addGuiElement(refillUnit);
 		NumberInput refillInput = new NumberInput(infoX + 55 + 4 + 60, startHeight + 18, 40, trade.getRefillFrequency(), this) {
 			@Override
 			public void onValueUpdated(float value) {
 				trade.setRefillFrequency((int) value);
+				refillUnit.setText(refillUnitText((int) value));
 				getContainer().tradesChanged = true;
 			}
 		};
 		refillInput.setIntegerValue();
 		refillInput.setAllowNegative();
 		area.addGuiElement(refillInput);
+	}
+
+	private static String refillUnitText(int ticks) {
+		return net.minecraft.client.resources.language.I18n.get("guistrings.refill_frequency_unit", GuiWorkOrder.minutesSeconds(ticks));
 	}
 
 	private void addTradeInputSlot(final Trade trade, int x, int y, final int slotNum) {

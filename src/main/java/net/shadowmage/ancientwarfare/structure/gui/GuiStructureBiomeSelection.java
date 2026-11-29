@@ -22,6 +22,12 @@ import java.util.stream.Collectors;
 
 public class GuiStructureBiomeSelection extends GuiContainerBase {
 
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
+
 	private final GuiStructureScanner parent;
 
 	private Checkbox whiteList;
@@ -34,7 +40,6 @@ public class GuiStructureBiomeSelection extends GuiContainerBase {
 	public GuiStructureBiomeSelection(GuiStructureScanner parent) {
 		super(ContainerBase.createDetached(parent.getContainer().player));
 		this.parent = parent;
-		this.shouldCloseOnVanillaKeys = false;
 	}
 
 	@Override
@@ -50,7 +55,7 @@ public class GuiStructureBiomeSelection extends GuiContainerBase {
 					refreshGui();
 				}
 			}
-		};
+		}.markSearch();
 		addGuiElement(biomeGroupSearchBox);
 
 		biomeGroupArea = new CompositeScrolled(this, 0, 36, 256, 80);
@@ -76,7 +81,7 @@ public class GuiStructureBiomeSelection extends GuiContainerBase {
 					refreshGui();
 				}
 			}
-		};
+		}.markSearch();
 		addGuiElement(biomeSearchBox);
 
 		biomeArea = new CompositeScrolled(this, 0, 152, 256, 100);
@@ -188,5 +193,12 @@ public class GuiStructureBiomeSelection extends GuiContainerBase {
 			//noinspection ConstantConditions
 			this.name = biome.toString();
 		}
+	}
+
+	/* a dialog of the scanner: Escape and the inventory key go back to it, as Done does */
+	@Override
+	protected boolean onGuiCloseRequested() {
+		Minecraft.getInstance().setScreen(parent);
+		return false;
 	}
 }

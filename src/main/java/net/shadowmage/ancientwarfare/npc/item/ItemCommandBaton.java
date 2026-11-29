@@ -64,13 +64,19 @@ public class ItemCommandBaton extends ItemBaseNPC implements IItemKeyInterface, 
 	@Override
 		public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
 
-		tooltip.add(Component.literal("RMB = ").append(Component.translatable("guistrings.npc.baton.add_remove")));
-
+		tooltip.add(Component.translatable("guistrings.npc.baton.tt.select"));
 		Component keyText = net.shadowmage.ancientwarfare.core.item.ItemHammer.altItemUse1KeyName.get();
-		tooltip.add(Component.empty().append(keyText).append(" = Execute Command: ").append(Component.translatable(getMode(stack).getTranslationKey())));
-
-		tooltip.add(Component.literal("Use scroll wheel to change mode when sneaking"));
+		tooltip.add(Component.translatable("guistrings.npc.baton.tt.run", keyText, Component.translatable("guistrings.npc.baton.screen." + getMode(stack).name().toLowerCase(java.util.Locale.ROOT))));
+		tooltip.add(Component.translatable("guistrings.npc.baton.tt.scroll"));
+		//the command wheel's own key, as bound in Controls (client hook; empty on a server)
+		Component wheelKey = wheelKeyName.get();
+		if (wheelKey != null) {
+			tooltip.add(Component.translatable(net.shadowmage.ancientwarfare.npc.config.AWNPCStatics.batonPickRuns ? "guistrings.npc.baton.tt.wheel_run" : "guistrings.npc.baton.tt.wheel_apply", wheelKey));
+		}
 	}
+
+	/* client hook: the key bound to the command wheel, for the tooltip */
+	public static java.util.function.Supplier<Component> wheelKeyName = () -> null;
 
 	/*
 	 * Return the enchantability factor of the item.
@@ -110,6 +116,11 @@ public class ItemCommandBaton extends ItemBaseNPC implements IItemKeyInterface, 
 		return attackDamage;
 	}
 
+	/* how far the baton aims (the Z key, the command wheel and the line under the crosshair) */
+	public int getRange() {
+		return range;
+	}
+
 	@Override
 	public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
@@ -138,60 +149,79 @@ public class ItemCommandBaton extends ItemBaseNPC implements IItemKeyInterface, 
 	@Override
 	public boolean onKeyActionClient(Player player, ItemStack stack, ItemAltFunction altFunction) {
 		if (altFunction == ItemAltFunction.ALT_FUNCTION_1) {
-			switch (getMode(stack)) {
-				case CLEAR_COMMAND: {
-					HitResult hit = new EntityHitResult(player);
-					CommandType c = CommandType.CLEAR_COMMAND;
-					NpcCommand.handleCommandClient(c, hit);
-				}
-				break;
-				case ATTACK: {
-					HitResult hit = RayTraceUtils.getPlayerTarget(player, range, 0);
-					if (hit != null) {
-						CommandType c = hit.getType() == HitResult.Type.ENTITY ? CommandType.ATTACK : CommandType.ATTACK_AREA;
-						NpcCommand.handleCommandClient(c, hit);
-					}
-				}
-				break;
-				case MOVE: {
-					HitResult hit = RayTraceUtils.getPlayerTarget(player, range, 0);
-					if (hit != null) {
-						CommandType c = hit.getType() == HitResult.Type.ENTITY ? CommandType.GUARD : CommandType.MOVE;
-						NpcCommand.handleCommandClient(c, hit);
-					}
-				}
-				break;
-				case SET_HOME: {
-					HitResult hit = RayTraceUtils.getPlayerTarget(player, range, 0);
-					if (hit != null && hit.getType() == HitResult.Type.BLOCK) {
-						CommandType c = CommandType.SET_HOME;
-						NpcCommand.handleCommandClient(c, hit);
-					}
-				}
-				break;
-				case CLEAR_HOME: {
-					HitResult hit = RayTraceUtils.getPlayerTarget(player, range, 0);
-					CommandType c = CommandType.CLEAR_HOME;
-					NpcCommand.handleCommandClient(c, hit);
-				}
-				break;
-				case SET_UPKEEP: {
-					HitResult hit = RayTraceUtils.getPlayerTarget(player, range, 0);
-					if (hit != null && hit.getType() == HitResult.Type.BLOCK) {
-						CommandType c = CommandType.SET_UPKEEP;
-						NpcCommand.handleCommandClient(c, hit);
-					}
-				}
-				break;
-				case CLEAR_UPKEEP: {
-					HitResult hit = RayTraceUtils.getPlayerTarget(player, range, 0);
-					CommandType c = CommandType.CLEAR_UPKEEP;
-					NpcCommand.handleCommandClient(c, hit);
-				}
-				break;
+			//the same rules the X command screen uses (BatonCommands), so the two cannot drift apart
+			BatonMode mode = getMode(stack);
+			HitResult hit = RayTraceUtils.getPlayerTarget(player, range, 0);
+			BatonCommands.TargetKind kind = BatonCommands.kindOf(hit);
+			String reason = BatonCommands.greyReason(mode, kind, BatonCommands.isWorksite(player.level(), hit), selectedCount(stack));
+			CommandType c = BatonCommands.commandFor(mode, kind);
+			if (reason != null || c == null) {
+				//Z says why it does nothing (it used to stay silent)
+				player.displayClientMessage(Component.translatable(reason != null ? reason : "guistrings.npc.baton.screen.grey.aim_any").withStyle(net.minecraft.ChatFormatting.GOLD), true);
+			} else {
+				NpcCommand.handleCommandClient(c, BatonCommands.hitFor(mode, hit, player));
 			}
 		}
+		//the command wheel has its own key (CommandWheelKey, "Command wheel" in Controls); the baton no longer
+		//reacts to alt item function 2, so one press of X never does two things
 		return false;
+	}
+
+	/* a wheel key bound to the same key as an alt item function takes that key over while the baton is in the
+	 * main hand: the baton's own action for it and an off-hand item's action are skipped (one press, one thing) */
+	@Override
+	public boolean claimsKeyClient(Player player, ItemStack stack, ItemAltFunction altFunction) {
+		return player.getMainHandItem() == stack && wheelKeyIs.test(altFunction);
+	}
+
+	/* client hook (installed by the client setup): true when the command wheel key is the key of that alt function */
+	public static java.util.function.Predicate<ItemAltFunction> wheelKeyIs = f -> false;
+
+	/* opens the command wheel on the client with the target captured at key down (CommandWheelKey calls this) */
+	public void openCommandScreenClient(Player player, ItemStack stack, boolean alreadyReleased) {
+		openCommandScreen.accept(stack, RayTraceUtils.getPlayerTarget(player, range, 0), alreadyReleased);
+	}
+
+	/* client hook (installed by the client setup): opens the command screen; the flag says the key was already let go */
+	public static TriConsumer<ItemStack, HitResult, Boolean> openCommandScreen = (stack, hit, released) -> {};
+
+	@FunctionalInterface
+	public interface TriConsumer<A, B, C> {
+		void accept(A a, B b, C c);
+	}
+
+	/* how many NPCs the baton has selected, loaded or not (the command screen's greying uses it) */
+	public static int selectedCount(ItemStack stack) {
+		return stack.isEmpty() || !(stack.getItem() instanceof ItemCommandBaton) ? 0 : CommandSet.loadFromStack(stack).ids.size();
+	}
+
+	/* UI prototype pictures (ui-explore /awglance batondemo): select these NPCs on the stack */
+	public static void selectForDemo(ItemStack stack, List<? extends Entity> npcs) {
+		CommandSet set = CommandSet.loadFromStack(stack);
+		npcs.forEach(e -> set.ids.add(e.getUUID()));
+		set.writeToStack(stack);
+	}
+
+	/*
+	 * UI prototype (ui-explore): a newly crafted baton starts in Move, a harmless mode, instead of Clear Command. The mode
+	 * is written into the new stack; a saved baton without a stored mode still reads as Clear Command, as before.
+	 */
+	public static final BatonMode NEW_BATON_MODE = BatonMode.MOVE;
+
+	@Override
+	public void onCraftedBy(ItemStack stack, Level level, Player player) {
+		super.onCraftedBy(stack, level, player);
+		setNewBatonMode(stack);
+	}
+
+	public static void setNewBatonMode(ItemStack stack) {
+		if (!ItemTools.hasTag(stack) || !ItemTools.getTag(stack).contains("mode")) {
+			ItemTools.setTagInfo(stack, "mode", StringTag.valueOf(NEW_BATON_MODE.getName()));
+		}
+	}
+
+	public static BatonMode getModeOf(ItemStack stack) {
+		return ((ItemCommandBaton) stack.getItem()).getMode(stack);
 	}
 
 	private void onNpcClicked(NpcBase npc, ItemStack stack) {
@@ -327,9 +357,13 @@ public class ItemCommandBaton extends ItemBaseNPC implements IItemKeyInterface, 
 		}
 	}
 
+	/* no chat line: the line under the crosshair shows the mode, and flashes when it changes */
 	private void changeMode(BatonMode mode, Player player, ItemStack stack) {
-		player.sendSystemMessage(Component.translatable(mode.getTranslationKey()));
-		ItemTools.setTagInfo(stack,"mode", StringTag.valueOf(mode.getName()));
+		setMode(stack, mode);
+	}
+
+	public static void setMode(ItemStack stack, BatonMode mode) {
+		ItemTools.setTagInfo(stack, "mode", StringTag.valueOf(mode.getName()));
 	}
 
 	private BatonMode getMode(ItemStack stack) {
@@ -338,13 +372,21 @@ public class ItemCommandBaton extends ItemBaseNPC implements IItemKeyInterface, 
 	}
 
 	public enum BatonMode {
-		CLEAR_COMMAND("clear", "guistrings.npc.baton.clear"),
+		/*
+		 * one list in one order, for sneak + scroll and the command wheel's layout: the modes that act on what you aim at,
+		 * then those that act anywhere, Clear command last. Batons store the mode by name, so the order is free to change.
+		 */
 		ATTACK("attack", "guistrings.npc.baton.attack"),
 		MOVE("move", "guistrings.npc.baton.move"),
 		SET_HOME("setHome", "guistrings.npc.baton.set_home"),
-		CLEAR_HOME("clearHome", "guistrings.npc.baton.clear_home"),
 		SET_UPKEEP("setUpkeep", "guistrings.npc.baton.set_upkeep"),
-		CLEAR_UPKEEP("clearUpkeep", "guistrings.npc.baton.clear_upkeep");
+		ASSIGN_WORKSITE("assignWorksite", "guistrings.npc.baton.assign_worksite"),
+		FOLLOW_ME("followMe", "guistrings.npc.baton.follow_me"),
+		STOP_FOLLOWING("stopFollowing", "guistrings.npc.baton.stop_following"),
+		CLEAR_HOME("clearHome", "guistrings.npc.baton.clear_home"),
+		CLEAR_UPKEEP("clearUpkeep", "guistrings.npc.baton.clear_upkeep"),
+		CLEAR_WORKSITE("clearWorksite", "guistrings.npc.baton.clear_worksite"),
+		CLEAR_COMMAND("clear", "guistrings.npc.baton.clear");
 
 		private String name;
 		final String key;
@@ -390,6 +432,11 @@ public class ItemCommandBaton extends ItemBaseNPC implements IItemKeyInterface, 
 
 		public static BatonMode fromName(String name) {
 			return NAME_TO_MODE.getOrDefault(name, CLEAR_COMMAND);
+		}
+
+		@Nullable
+		public static BatonMode byName(String name) {
+			return NAME_TO_MODE.get(name);
 		}
 
 		public String getName() {

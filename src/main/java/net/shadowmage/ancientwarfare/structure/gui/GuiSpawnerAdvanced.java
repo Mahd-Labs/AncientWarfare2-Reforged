@@ -17,6 +17,12 @@ import java.util.List;
 
 public class GuiSpawnerAdvanced extends GuiContainerBase<ContainerSpawnerAdvancedBase> {
 
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
+
 	private CompositeScrolled area;
 
 	private HashMap<NumberInput, EntitySpawnGroup> groupMapByInput = new HashMap<>();

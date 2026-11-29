@@ -38,7 +38,8 @@ public class ContainerResearchStation extends ContainerTileBase<TileResearchStat
 			}
 		}
 
-		Slot slot = new SlotItemHandler(tileEntity.bookInventory, 0, 8, 18 + 4) {
+		//relaid screen: the book at the right of the researcher line
+		Slot slot = new SlotItemHandler(tileEntity.bookInventory, 0, 234, 26) {
 			@Override
 			public boolean mayPlace(ItemStack par1ItemStack) {
 				return ItemResearchBook.getResearcherName(par1ItemStack) != null;
@@ -46,19 +47,19 @@ public class ContainerResearchStation extends ContainerTileBase<TileResearchStat
 		};
 		addSlotToContainer(slot);
 
-		int yBase = 8 + 3 * 18 + 10 + 12 + 4 + 10;
+		int yBase = 82;
 		int slotNum = 0;
 		for (int y1 = 0; y1 < 3; y1++) {
 			int y2 = y1 * 18 + yBase;
 			for (int x1 = 0; x1 < 3; x1++) {
-				int x2 = x1 * 18 + 8 + 18;
+				int x2 = x1 * 18 + 16;
 				slot = new SlotItemHandler(tileEntity.resourceInventory, slotNum, x2, y2);
 				addSlotToContainer(slot);
 				slotNum++;
 			}
 		}
 
-		this.addPlayerSlots();
+		this.addPlayerSlots(48, 144, 4);
 	}
 
 	@Override

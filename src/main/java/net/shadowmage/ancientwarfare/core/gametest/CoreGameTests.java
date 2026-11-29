@@ -24,7 +24,6 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.shadowmage.ancientwarfare.AncientWarfare;
 import net.shadowmage.ancientwarfare.core.block.BlockResearchStation;
-import net.shadowmage.ancientwarfare.core.config.AWCoreStatics;
 import net.shadowmage.ancientwarfare.core.crafting.AWCraftingManager;
 import net.shadowmage.ancientwarfare.core.crafting.ICraftingRecipe;
 import net.shadowmage.ancientwarfare.core.init.AWCoreBlocks;
@@ -201,6 +200,12 @@ public class CoreGameTests {
 		});
 	}
 
+	/*
+	 * Progression redesign, (every item craftable from the start): a crafter with no research and no
+	 * research book gets the iron hammer (research "engineering" in 1.0) at the engineering station, as a regular
+	 * recipe, and in a normal crafting grid; a recipe with counted ingredients (treated wood) is a station recipe that
+	 * needs no research either. Before the change the first checks failed ("no recipe without a research book").
+	 */
 	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE)
 	public static void engineeringStationResearchRecipe(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
@@ -209,25 +214,25 @@ public class CoreGameTests {
 		helper.setBlock(pos, AWCoreBlocks.ENGINEERING_STATION.get());
 		TileEngineeringStation tile = helper.getBlockEntity(pos);
 		CraftingContainer matrix = tile.craftingRecipeMemory.craftMatrix;
-		//iron hammer: MSM / _S_ / _S_ , needs the research "engineering"
+		//iron hammer: MSM / _S_ / _S_ , needed the research "engineering" in 1.0
 		matrix.setItem(0, new ItemStack(Items.IRON_INGOT));
 		matrix.setItem(1, new ItemStack(Items.STICK));
 		matrix.setItem(2, new ItemStack(Items.IRON_INGOT));
 		matrix.setItem(4, new ItemStack(Items.STICK));
 		matrix.setItem(7, new ItemStack(Items.STICK));
 
-		check(helper, AWCraftingManager.getRecipes(level).size() >= 15, "the 15 core research recipes are loaded, got " + AWCraftingManager.getRecipes(level).size());
-		check(helper, AWCraftingManager.findMatchingRecipes(matrix, level, null).isEmpty(), "no recipe without a research book");
+		check(helper, AWCraftingManager.getRecipes(level).size() + AWCraftingManager.getRegularRecipes(level).size() >= 200, "the research-type recipes are loaded, got " + (AWCraftingManager.getRecipes(level).size() + AWCraftingManager.getRegularRecipes(level).size()));
+		check(helper, !ResearchTracker.INSTANCE.hasPlayerCompleted(level, crafter, "engineering"), "the crafter has no research");
+		List<ICraftingRecipe> recipes = AWCraftingManager.findMatchingRecipes(matrix, level, null);
+		check(helper, recipes.size() == 1, "one recipe without a research book, got " + recipes.size());
+		ICraftingRecipe recipe = recipes.get(0);
+		check(helper, recipe.getRegistryName().toString().equals("regular|ancientwarfare:core/iron_hammer"), "recipe id is " + recipe.getRegistryName());
+		check(helper, recipe.getNeededResearch().isEmpty(), "the recipe needs no research");
+		//a bound book of a player without research changes nothing (the book slot stays and still accepts the book)
 		tile.craftingRecipeMemory.bookSlot.setStackInSlot(0, boundBook(crafter));
 		check(helper, crafter.equals(ItemResearchBook.getResearcherName(tile.craftingRecipeMemory.bookSlot.getStackInSlot(0))), "book is bound");
-		check(helper, AWCraftingManager.findMatchingRecipes(matrix, level, tile.craftingRecipeMemory.getCrafterName()).isEmpty(), "no recipe without the research");
-
-		ResearchTracker.INSTANCE.addResearch(level, crafter, "engineering");
-		List<ICraftingRecipe> recipes = AWCraftingManager.findMatchingRecipes(matrix, level, tile.craftingRecipeMemory.getCrafterName());
-		check(helper, recipes.size() == 1, "one recipe with the research, got " + recipes.size());
-		ICraftingRecipe recipe = recipes.get(0);
-		check(helper, recipe.getRegistryName().toString().equals("research|ancientwarfare:core/iron_hammer"), "recipe id is " + recipe.getRegistryName());
-		check(helper, recipe.getNeededResearch().equals(Optional.of("engineering")), "the recipe needs engineering");
+		recipes = AWCraftingManager.findMatchingRecipes(matrix, level, tile.craftingRecipeMemory.getCrafterName());
+		check(helper, recipes.size() == 1 && recipes.get(0).getRegistryName().equals(recipe.getRegistryName()), "same recipe with a book of a player without research");
 		tile.craftingRecipeMemory.setRecipe(recipe);
 		check(helper, tile.craftingRecipeMemory.outputSlot.getItem(0).is(AWCoreItems.IRON_HAMMER.get()), "the output slot shows the iron hammer");
 
@@ -236,6 +241,11 @@ public class CoreGameTests {
 		tile.craftingRecipeMemory.setRecipe(AWCraftingManager.getRecipe(level, net.shadowmage.ancientwarfare.core.crafting.RecipeResourceLocation.NO_RECIPE_REGISTRY_NAME));
 		tile.loadWithComponents(saved, level.registryAccess());
 		check(helper, tile.craftingRecipeMemory.getRecipe().getRegistryName().equals(recipe.getRegistryName()), "the selected recipe is restored from nbt");
+		//a station saved by 1.0.0 with the research recipe selected ("research|<id>") keeps it selected after loading
+		saved.putString("recipe", "research|ancientwarfare:core/iron_hammer");
+		tile.craftingRecipeMemory.setRecipe(AWCraftingManager.getRecipe(level, net.shadowmage.ancientwarfare.core.crafting.RecipeResourceLocation.NO_RECIPE_REGISTRY_NAME));
+		tile.loadWithComponents(saved, level.registryAccess());
+		check(helper, tile.craftingRecipeMemory.getRecipe().isValid() && tile.craftingRecipeMemory.getRecipe().getRegistryName().equals(recipe.getRegistryName()), "a 1.0 \"research|\" recipe name loads as the regular recipe, got " + tile.craftingRecipeMemory.getRecipe().getRegistryName());
 
 		//ingredients are found in the storage slots (what the station uses to refill the matrix)
 		tile.extraSlots.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 2));
@@ -246,22 +256,82 @@ public class CoreGameTests {
 		match = AWCraftingManager.getRecipeInventoryMatch(recipe, tile.extraSlots);
 		check(helper, match.stream().filter(s -> !s.isEmpty()).count() == 5, "all 5 ingredients are matched from the storage slots");
 
-		//a research recipe is no normal crafting recipe ...
+		//the former research recipe works in a normal crafting grid
 		CraftingInput input = matrix.asCraftInput();
 		Optional<RecipeHolder<CraftingRecipe>> vanilla = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level);
-		check(helper, vanilla.isEmpty(), "the research recipe is not craftable in a normal crafting grid");
-		//... unless the research system is switched off in the config
-		boolean useResearchSystem = AWCoreStatics.useResearchSystem;
-		AWCoreStatics.useResearchSystem = false;
-		try {
-			vanilla = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level);
-			check(helper, vanilla.isPresent() && vanilla.get().value().assemble(input, level.registryAccess()).is(AWCoreItems.IRON_HAMMER.get()), "without research system the recipe works in a normal crafting grid");
-			recipes = AWCraftingManager.findMatchingRecipes(matrix, level, null);
-			check(helper, recipes.size() == 1 && recipes.get(0).getRegistryName().toString().equals("regular|ancientwarfare:core/iron_hammer"), "without research system the station lists it as a regular recipe");
+		check(helper, vanilla.isPresent() && vanilla.get().value().assemble(input, level.registryAccess()).is(AWCoreItems.IRON_HAMMER.get()), "the iron hammer is craftable in a normal crafting grid");
+
+		//treated wood (2 leather, 1 iron ingot, 5 planks; counted ingredients): a station recipe, no research, no book
+		for (int i = 0; i < 9; i++) {
+			matrix.setItem(i, ItemStack.EMPTY);
 		}
-		finally {
-			AWCoreStatics.useResearchSystem = useResearchSystem;
+		matrix.setItem(0, new ItemStack(Items.LEATHER, 2));
+		matrix.setItem(1, new ItemStack(Items.IRON_INGOT));
+		matrix.setItem(2, new ItemStack(Items.OAK_PLANKS, 5));
+		recipes = AWCraftingManager.findMatchingRecipes(matrix, level, null);
+		check(helper, recipes.size() == 1 && recipes.get(0).getRegistryName().toString().equals("research|ancientwarfare:vehicle/misc/treated_wood"), "treated wood is a station recipe without research, got " + recipes.stream().map(r -> r.getRegistryName().toString()).toList());
+		check(helper, level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, matrix.asCraftInput(), level).isEmpty(), "counted ingredients stay out of the normal crafting grid");
+		helper.succeed();
+	}
+
+	/*
+	 * Progression redesign: every recipe of the research recipe types is craftable by a player without
+	 * research. Recipes without counted ingredients must give their own result in a normal crafting grid (filled with
+	 * the first matching stack of each ingredient); recipes with counted ingredients must be found by the station
+	 * lookup with no crafter. Fails on 1.0 (all research-gated recipes are station recipes that need research).
+	 */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 200)
+	public static void everyRecipeCraftableWithoutResearch(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		int total = level.getRecipeManager().getAllRecipesFor(AWCraftingManager.RESEARCH_RECIPE_TYPE.get()).size();
+		java.util.Collection<net.shadowmage.ancientwarfare.core.crafting.ResearchRecipeBase> regular = AWCraftingManager.getRegularRecipes(level);
+		java.util.Collection<net.shadowmage.ancientwarfare.core.crafting.ResearchRecipeBase> station = AWCraftingManager.getRecipes(level);
+		check(helper, total >= 200 && regular.size() + station.size() == total, "every research-type recipe is regular or station: " + regular.size() + " + " + station.size() + " of " + total);
+		List<String> failures = new java.util.ArrayList<>();
+		for (net.shadowmage.ancientwarfare.core.crafting.ResearchRecipeBase recipe : regular) {
+			int width = 3;
+			int height = 3;
+			if (recipe instanceof net.shadowmage.ancientwarfare.core.crafting.ShapedResearchRecipe shaped) {
+				width = shaped.getRecipeWidth();
+				height = shaped.getRecipeHeight();
+			}
+			List<ItemStack> grid = new java.util.ArrayList<>();
+			for (int i = 0; i < width * height; i++) {
+				grid.add(ItemStack.EMPTY);
+			}
+			NonNullList<net.minecraft.world.item.crafting.Ingredient> ingredients = recipe.getIngredients();
+			for (int i = 0; i < ingredients.size() && i < grid.size(); i++) {
+				ItemStack[] items = ingredients.get(i).getItems();
+				if (!ingredients.get(i).isEmpty() && items.length > 0) {
+					grid.set(i, items[0].copy());
+				}
+			}
+			CraftingInput input = CraftingInput.of(width, height, grid);
+			Optional<RecipeHolder<CraftingRecipe>> found = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level);
+			ItemStack result = found.map(h -> h.value().assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY);
+			if (!ItemStack.isSameItemSameComponents(result, recipe.getRecipeOutput()) || result.getCount() != recipe.getRecipeOutput().getCount()) {
+				failures.add(recipe.getRegistryName() + " -> " + (result.isEmpty() ? "nothing" : result.getCount() + " " + result.getItem() + " via " + found.get().id()));
+			}
 		}
+		for (net.shadowmage.ancientwarfare.core.crafting.ResearchRecipeBase recipe : station) {
+			NonNullList<ItemStack> stacks = NonNullList.withSize(9, ItemStack.EMPTY);
+			int width = recipe instanceof net.shadowmage.ancientwarfare.core.crafting.ShapedResearchRecipe shaped ? shaped.getRecipeWidth() : 3;
+			NonNullList<net.minecraft.world.item.crafting.Ingredient> ingredients = recipe.getIngredients();
+			for (int i = 0; i < ingredients.size(); i++) {
+				ItemStack[] items = ingredients.get(i).getItems();
+				if (!ingredients.get(i).isEmpty() && items.length > 0) {
+					ItemStack stack = items[0].copy();
+					stack.setCount(net.shadowmage.ancientwarfare.core.crafting.IngredientCount.getCount(ingredients.get(i)));
+					stacks.set((i / width) * 3 + i % width, stack);
+				}
+			}
+			CraftingContainer matrix = AWCraftingManager.fillCraftingMatrixFromInventory(stacks);
+			List<ICraftingRecipe> recipes = AWCraftingManager.findMatchingRecipes(matrix, level, null);
+			if (recipes.stream().noneMatch(r -> r.getRegistryName().toString().equals("research|" + recipe.getRegistryName()))) {
+				failures.add(recipe.getRegistryName() + " (station) -> " + recipes.stream().map(r -> r.getRegistryName().toString()).toList());
+			}
+		}
+		check(helper, failures.isEmpty(), failures.size() + " recipes not craftable without research: " + String.join("; ", failures.subList(0, Math.min(8, failures.size()))));
 		helper.succeed();
 	}
 

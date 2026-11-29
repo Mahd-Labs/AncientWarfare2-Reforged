@@ -88,6 +88,14 @@ public final class AncientWarfareCore {
 
 		NeoForge.EVENT_BUS.register(ResearchTracker.INSTANCE);
 		NeoForge.EVENT_BUS.addListener(ItemManual::handlePlayerFirstAWCraft);
+		//the server decides; its rules go to each player at login
+		NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent evt) -> {
+			if (evt.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+				net.shadowmage.ancientwarfare.core.network.NetworkHandler.sendToPlayer(player, net.shadowmage.ancientwarfare.core.network.PacketServerRules.fromServerConfig());
+			}
+		});
+		//notices when land protection cancels a block our fake player places (runs last, sees the result)
+		NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true, net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent.class, net.shadowmage.ancientwarfare.core.util.BlockTools::onEntityPlace);
 		NeoForge.EVENT_BUS.addListener(AncientWarfareCore::registerCommands);
 		//stacks in the json registries may carry 1.12 enchantment NBT, which needs the datapack registries of a server
 		NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent evt) -> RegistryLoader.reload("faction_trade_lists"));
@@ -126,6 +134,7 @@ public final class AncientWarfareCore {
 		evt.enqueueWork(() -> {
 			AWCoreItems.load();
 			RegistryLoader.load();
+			CompatLoader.registerCompat(new net.shadowmage.ancientwarfare.core.compat.ftbteams.FtbTeamsCompat());
 			CompatLoader.init();
 			AWCoreLoot.init();
 		});

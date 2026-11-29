@@ -5,19 +5,13 @@ import net.shadowmage.ancientwarfare.automation.tile.worksite.cropfarm.WorkSiteC
 
 public class ContainerWorksiteCropFarm extends ContainerWorksiteBase<WorkSiteCropFarm> {
 
+	/* the relaid crop farm: output, seeds and bone meal, the player's inventory, 192 x 240 */
 	public ContainerWorksiteCropFarm(Player player, int x, int y, int z) {
-		super(player, x, y, z);
-		int layerY = 78;
-
-		frontLabel = layerY;
-		layerY += LABEL_GAP;
-		layerY = addSlots(tileEntity.plantableInventory, 8, layerY) + 4;
-		bottomLabel = layerY;
-		layerY += LABEL_GAP;
-		layerY = addSlots(tileEntity.miscInventory, 8, layerY) + 4;
-		playerLabel = layerY;
-		layerY += LABEL_GAP;
-		guiHeight = addPlayerSlots(layerY) + 8;
+		super(player, x, y, z, 16, 42);
+		addSlots(tileEntity.plantableInventory, 16, 112);
+		addSlots(tileEntity.miscInventory, 108, 112);
+		addPlayerSlots(16, 138, 4);
+		guiHeight = 240;
 	}
 
 }

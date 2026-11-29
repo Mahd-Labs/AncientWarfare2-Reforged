@@ -1,38 +1,12 @@
 {
-  "type": "ancientwarfare:research_shaped",
-  "research": "leadership",
-  "pattern": [
-    "AP",
-    "BF",
-    "WC"
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {"type": "neoforge:difference", "base": {"tag": "c:foods"}, "subtracted": {"tag": "ancientwarfare:food_bundle_excluded"}},
+    {"type": "neoforge:difference", "base": {"tag": "c:foods"}, "subtracted": {"tag": "ancientwarfare:food_bundle_excluded"}},
+    {"type": "neoforge:difference", "base": {"tag": "c:foods"}, "subtracted": {"tag": "ancientwarfare:food_bundle_excluded"}},
+    {"type": "neoforge:difference", "base": {"tag": "c:foods"}, "subtracted": {"tag": "ancientwarfare:food_bundle_excluded"}}
   ],
-  "key": {
-    "P": {
-      "item": "minecraft:cooked_porkchop"
-    },
-    "A": {
-      "item": "minecraft:apple"
-    },
-    "B": {
-      "item": "minecraft:bread"
-    },
-    "C": {
-      "item": "minecraft:cooked_chicken"
-    },
-    "F": {
-      "item": "minecraft:cooked_beef"
-    },
-    "W": {
-      "type": "neoforge:components",
-      "items": "minecraft:potion",
-      "components": {
-        "minecraft:potion_contents": {
-          "potion": "minecraft:water"
-        }
-      },
-      "strict": false
-    }
-  },
   "result": {
     "id": "ancientwarfare:food_bundle",
     "count": 1

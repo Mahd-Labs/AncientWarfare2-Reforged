@@ -24,6 +24,12 @@ public class NpcFactionTrader extends NpcFaction {
 	private FactionTradeList tradeList = new FactionTradeList();
 	private Player trader;
 	private boolean noTradesDespawn = false;
+	/*
+	 * set once a creative player saved this trader's trades in the setup screen: it stays when its list is empty. Without
+	 * it, a trader loaded with an empty list leaves the world (as in 1.12: stray traders whose trades did not load).
+	 */
+	private boolean keepWithoutTrades = false;
+	private static final String KEEP_WITHOUT_TRADES_TAG = "awKeepWithoutTrades";
 
 	@SuppressWarnings("unused")
 	public NpcFactionTrader(EntityType<? extends NpcFactionTrader> type, Level world) {
@@ -51,6 +57,12 @@ public class NpcFactionTrader extends NpcFaction {
 
 	public FactionTradeList getTradeList() {
 		return tradeList;
+	}
+
+	/* the setup screen saved this trader's trades: an empty list no longer removes it, also after a reload */
+	public void keepWithoutTrades() {
+		keepWithoutTrades = true;
+		noTradesDespawn = false;
 	}
 
 	public void startTrade(Player player) {
@@ -105,12 +117,16 @@ public class NpcFactionTrader extends NpcFaction {
 		super.readAdditionalSaveData(tag);
 		tradeList.deserializeNBT(tag.getCompound("tradeList"));
 		//the showcase harness creates variants through an NBT load (port-only flag); keep those on stage
-		noTradesDespawn = !tag.getBoolean(APPLY_DEFAULTS_TAG);
+		keepWithoutTrades = tag.getBoolean(KEEP_WITHOUT_TRADES_TAG);
+		noTradesDespawn = !tag.getBoolean(APPLY_DEFAULTS_TAG) && !keepWithoutTrades;
 	}
 
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
 		tag.put("tradeList", tradeList.serializeNBT());
+		if (keepWithoutTrades) {
+			tag.putBoolean(KEEP_WITHOUT_TRADES_TAG, true);
+		}
 	}
 }

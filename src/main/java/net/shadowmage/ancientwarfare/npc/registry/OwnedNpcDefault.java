@@ -24,7 +24,7 @@ public class OwnedNpcDefault extends NpcDefault {
 
 	public boolean isTarget(Entity entity) {
 		//noinspection ConstantConditions
-		return targetList.contains(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
+		return net.shadowmage.ancientwarfare.core.entity.AWEntityRegistry.idListContains(targetList, BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())); //old ids too
 	}
 
 	@Override

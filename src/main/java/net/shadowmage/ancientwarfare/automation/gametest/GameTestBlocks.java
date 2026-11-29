@@ -28,6 +28,7 @@ import java.util.List;
  */
 public final class GameTestBlocks {
 	private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(AncientWarfare.MOD_ID);
+	private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(AncientWarfare.MOD_ID);
 
 	/* throws from performBonemeal and from getDrops, as a broken block of another mod would */
 	public static final DeferredBlock<Block> THROWING_CROP = BLOCKS.register("gametest_throwing_crop", () -> new ThrowingCrop(BlockBehaviour.Properties.ofFullCopy(Blocks.WHEAT)));
@@ -39,10 +40,64 @@ public final class GameTestBlocks {
 	/* a stone-like block whose drops throw, for the quarry */
 	public static final DeferredBlock<Block> THROWING_BLOCK = BLOCKS.register("gametest_throwing_block", () -> new ThrowingBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)));
 
+	/* a bed of another mod built on BedBlock without FACING (BedBlock's constructor needs PART and OCCUPIED) */
+	public static final DeferredBlock<Block> ODD_BED = BLOCKS.register("gametest_odd_bed", () -> new OddBed(BlockBehaviour.Properties.ofFullCopy(Blocks.RED_BED)));
+
+	/* a food item of another mod whose food properties throw for the documented null entity */
+	public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> THROWING_FOOD = ITEMS.register("gametest_throwing_food",
+			() -> new ThrowingFood(new net.minecraft.world.item.Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(4).saturationModifier(0.5F).build())));
+
 	private GameTestBlocks() {}
 
 	public static void register(IEventBus modBus) {
 		BLOCKS.register(modBus);
+		ITEMS.register(modBus);
+	}
+
+	private static class OddBed extends net.minecraft.world.level.block.BedBlock {
+		OddBed(Properties properties) {
+			super(net.minecraft.world.item.DyeColor.RED, properties);
+		}
+
+		@Override
+		protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+			builder.add(PART, OCCUPIED); //no FACING
+		}
+
+		@Override
+		public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+			return null;
+		}
+
+		@Override
+		public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
+			return defaultBlockState();
+		}
+
+		/* BedBlock's own shape and neighbour code read FACING; the stand-in answers them itself */
+		@Override
+		protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
+			return net.minecraft.world.phys.shapes.Shapes.block();
+		}
+
+		@Override
+		protected BlockState updateShape(BlockState state, net.minecraft.core.Direction facing, BlockState facingState, net.minecraft.world.level.LevelAccessor level, BlockPos currentPos, BlockPos facingPos) {
+			return state;
+		}
+	}
+
+	private static class ThrowingFood extends net.minecraft.world.item.Item {
+		ThrowingFood(Properties properties) {
+			super(properties);
+		}
+
+		@Override
+		public net.minecraft.world.food.FoodProperties getFoodProperties(ItemStack stack, @javax.annotation.Nullable net.minecraft.world.entity.LivingEntity entity) {
+			if (entity == null) {
+				throw new NullPointerException("GameTest: a food of another mod that needs an entity");
+			}
+			return super.getFoodProperties(stack, entity);
+		}
 	}
 
 	private static class ThrowingCrop extends CropBlock {

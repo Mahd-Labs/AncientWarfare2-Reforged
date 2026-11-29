@@ -143,11 +143,16 @@ public class AWCraftingManager {
 	}
 
 	/*
-	 * the 1.12 addRecipe conditions under which a recipe was put into the research recipe registry
+	 * the 1.12 addRecipe conditions under which a recipe was put into the research recipe registry.
+	 * Progression redesign (every item craftable from the start): research never gates a recipe, so this
+	 * is the 1.12 "research system off" case: only recipes with counted ingredients (which a normal crafting grid
+	 * cannot express) stay station recipes (engineering station, auto crafting, warehouse crafting station); all
+	 * others are plain crafting recipes through ResearchFallbackRecipe. The "research" field of a recipe is kept and
+	 * still loaded, but no longer checked.
 	 */
 	static boolean isResearchRecipe(ResearchRecipeBase recipe) {
 		Item item = recipe.getRecipeOutput().getItem();
-		return AWCoreStatics.isItemCraftable(item) && ((AWCoreStatics.isItemResearcheable(item) && AWCoreStatics.useResearchSystem) || hasCountIngredient(recipe));
+		return AWCoreStatics.isItemCraftable(item) && hasCountIngredient(recipe);
 	}
 
 	/*
@@ -170,17 +175,12 @@ public class AWCraftingManager {
 		return null;
 	}
 
-	private static List<ICraftingRecipe> findMatchingResearchRecipes(CraftingContainer inventory, Level world, String playerName) {
-		return findMatchingResearchRecipes(inventory, world, playerName, true);
-	}
-
-	private static List<ICraftingRecipe> findMatchingResearchRecipes(CraftingContainer inventory,
-			@Nullable Level world, String playerName, boolean checkPlayerResearch) {
+	private static List<ICraftingRecipe> findMatchingResearchRecipes(CraftingContainer inventory, @Nullable Level world) {
 		List<ICraftingRecipe> ret = new ArrayList<>();
 		if (world == null)
 			return ret;
 		for (ResearchRecipeBase recipe : getAllResearchRecipes(getRecipeManager(world))) {
-			if (isResearchRecipe(recipe) && recipe.matches(inventory, world) && (!checkPlayerResearch || canPlayerCraft(recipe, world, playerName))) {
+			if (isResearchRecipe(recipe) && recipe.matches(inventory, world)) {
 				ret.add(new ResearchCraftingWrapper(recipe));
 			}
 		}
@@ -207,23 +207,23 @@ public class AWCraftingManager {
 	}
 
 	private static List<ICraftingRecipe> findMatchingRecipesNoResearchCheck(CraftingContainer inventory, Level world) {
-		List<ICraftingRecipe> recipes = findMatchingResearchRecipes(inventory, world, "", false);
+		List<ICraftingRecipe> recipes = findMatchingResearchRecipes(inventory, world);
 		recipes.addAll(findMatchingRegularRecipes(inventory, world));
 		return recipes;
 	}
 
-	public static List<ICraftingRecipe> findMatchingRecipes(CraftingContainer inventory, Level world, String playerName) {
-		List<ICraftingRecipe> recipes = findMatchingResearchRecipes(inventory, world, playerName);
+	/*
+	 * playerName (the crafter bound to the station's research book, may be null) is kept for the callers; since the
+	 * progression redesign it no longer changes the result.
+	 */
+	public static List<ICraftingRecipe> findMatchingRecipes(CraftingContainer inventory, Level world, @Nullable String playerName) {
+		List<ICraftingRecipe> recipes = findMatchingResearchRecipes(inventory, world);
 		recipes.addAll(findMatchingRegularRecipes(inventory, world));
 		return recipes;
 	}
 
 	public static boolean canPlayerCraft(Level world, String playerName, String research) {
 		return ResearchTracker.INSTANCE.hasPlayerCompleted(world, playerName, research);
-	}
-
-	private static boolean canPlayerCraft(ResearchRecipeBase recipe, Level world, String playerName) {
-		return !AWCoreStatics.useResearchSystem || canPlayerCraft(world, playerName, recipe.getNeededResearch());
 	}
 
 	private static boolean hasCountIngredient(ResearchRecipeBase recipe) {
@@ -273,6 +273,11 @@ public class AWCraftingManager {
 					ResearchRecipeBase resRecipe = (ResearchRecipeBase) holder.get().value();
 					resRecipe.setRegistryName(holder.get().id());
 					return new ResearchCraftingWrapper(resRecipe);
+				}
+				//progression redesign: a station in a 1.0 world saved "research|<id>" for a recipe that is a regular one
+				//now (it needed research then, needs none now); keep it selected instead of dropping it
+				if (holder.isPresent() && holder.get().value() instanceof ResearchRecipeBase resRecipe && isRegularRecipe(resRecipe)) {
+					return new RegularCraftingWrapper((RecipeHolder<? extends Recipe<CraftingInput>>) holder.get());
 				}
 				return NoRecipeWrapper.INSTANCE;
 			default:

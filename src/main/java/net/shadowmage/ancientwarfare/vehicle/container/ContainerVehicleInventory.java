@@ -14,36 +14,18 @@ import net.shadowmage.ancientwarfare.vehicle.item.ItemAmmo;
  * Slot positions of the ammo and player slots are the 1.12 ones.
  */
 public class ContainerVehicleInventory extends ContainerVehicle {
-	public int storageY;
-	public int extrasY;
-	public int playerY;
-
+	/*
+	 * The relaid screen: the player's inventory at (16, 138) as on the crop farm frame, the
+	 * six ammo slots in one row at (16 + 18k, 42). Slot order is unchanged: 36 player slots, then the ammo slots.
+	 */
 	public ContainerVehicleInventory(Player openingPlayer, int entityId, int dummy1, int dummy2) {
 		super(openingPlayer, entityId, dummy1, dummy2);
-		int y;
-		int x;
-		int slotNum;
-		int xPos;
-		int yPos;
-
-		storageY = 4 + 10 + 20;
-		extrasY = storageY;
-		playerY = extrasY + 4 + 10 + 2 * 18;
-
-		this.addPlayerSlots(8, playerY, 4);
+		this.addPlayerSlots(16, 138, 4);
 		if (vehicle == null) {
 			return;
 		}
-
-		for (y = 0; y < 2; y++) {
-			for (x = 0; x < 3; x++) {
-				slotNum = y * 3 + x;
-				if (slotNum < vehicle.inventory.ammoInventory.getSlots()) {
-					xPos = 8 + x * 18;
-					yPos = y * 18 + extrasY;
-					this.addSlotToContainer(new SlotItemHandler(vehicle.inventory.ammoInventory, slotNum, xPos, yPos));
-				}
-			}
+		for (int slotNum = 0; slotNum < Math.min(6, vehicle.inventory.ammoInventory.getSlots()); slotNum++) {
+			this.addSlotToContainer(new SlotItemHandler(vehicle.inventory.ammoInventory, slotNum, 16 + slotNum * 18, 42));
 		}
 	}
 

@@ -31,7 +31,7 @@ public class ContainerWarehouseControl extends ContainerTileBase<TileWarehouse> 
 
 	public ContainerWarehouseControl(Player player, int x, int y, int z) {
 		super(player, x, y, z);
-		addPlayerSlots(142);
+		addPlayerSlots(16, 138, 4); //relaid screen: the crop farm frame
 		tileEntity.addViewer(this);
 	}
 

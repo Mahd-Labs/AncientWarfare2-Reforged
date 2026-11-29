@@ -196,9 +196,64 @@ public class TileWarehouseInterface extends TileControlled implements ISidedItem
 		}
 	}
 
+	/*
+	 * What pipes and hoppers see: the 9 slots, but once the warehouse has a port that takes items in (In or In and out)
+	 * a stack not on this interface's list is refused (the port is the way in for other items). Without such a port it
+	 * is the old behaviour: anything goes in. Taking out is unchanged.
+	 */
+	private final IItemHandler strictHandler = new IItemHandler() {
+		@Override
+		public int getSlots() {
+			return inventory.getSlots();
+		}
+
+		@Override
+		public ItemStack getStackInSlot(int slot) {
+			return inventory.getStackInSlot(slot);
+		}
+
+		@Override
+		public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+			if (!stack.isEmpty() && isStrict() && !matchesFilter(stack)) {
+				return stack;
+			}
+			return inventory.insertItem(slot, stack, simulate);
+		}
+
+		@Override
+		public ItemStack extractItem(int slot, int amount, boolean simulate) {
+			return inventory.extractItem(slot, amount, simulate);
+		}
+
+		@Override
+		public int getSlotLimit(int slot) {
+			return inventory.getSlotLimit(slot);
+		}
+
+		@Override
+		public boolean isItemValid(int slot, ItemStack stack) {
+			return inventory.isItemValid(slot, stack) && (!isStrict() || matchesFilter(stack));
+		}
+	};
+
+	/* the warehouse it is linked to has a port in In or In and out mode */
+	public boolean isStrict() {
+		return getController().map(TileWarehouseBase::hasInPort).orElse(false);
+	}
+
+	/* the interface's own slots (its screen: the player's clicks are not limited) */
+	public IItemHandler getInventory() {
+		return inventory;
+	}
+
+	/* a port came or went or changed mode: the open screens get the strict line */
+	void onStrictChanged() {
+		updateViewers();
+	}
+
 	@Nullable
 	@Override
 	public IItemHandler getItemHandler(@Nullable Direction facing) {
-		return inventory;
+		return strictHandler;
 	}
 }

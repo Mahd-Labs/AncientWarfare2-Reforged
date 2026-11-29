@@ -12,9 +12,9 @@ import java.util.Set;
 
 /*
  * Port notes: file is config/ancientwarfare-core.toml. 1.12 created one boolean per item on demand in the categories
- * "08_recipe_details" and "09_recipe_research_details"; a ModConfigSpec cannot grow keys at runtime, so both
- * categories hold a list of item ids instead (items listed are disabled / need no research; everything else keeps
- * the 1.12 default "true").
+ * "08_recipe_details" and "09_recipe_research_details"; a ModConfigSpec cannot grow keys at runtime, so
+ * "08_recipe_details" holds a list of item ids instead (items listed are disabled; everything else keeps the 1.12
+ * default "true"). "09_recipe_research_details" is gone with the progression redesign (no recipe needs research).
  */
 public class AWCoreStatics extends ModConfiguration {
 
@@ -34,12 +34,12 @@ public class AWCoreStatics extends ModConfiguration {
 	 */
 	private static final String researchSettings = "06_research";
 	private static final String recipeDetailSettings = "08_recipe_details";
-	private static final String recipeResearchDetails = "09_recipe_research_details";
 
 	/*
 	 * research options
+	 * Progression redesign: no recipe needs research any more, so the 1.0 keys "use_research_system" and
+	 * "no_research_recipes" are gone; NeoForge drops them from an existing ancientwarfare-core.toml with a warning.
 	 */
-	public static boolean useResearchSystem = true;
 	public static boolean enableResearchResourceUse = true;
 	public static double energyPerResearchUnit = 1D;
 	public static double researchPerTick = 1;//TODO add to config
@@ -52,17 +52,14 @@ public class AWCoreStatics extends ModConfiguration {
 	public static double energyPerWorkUnit = 50D;
 
 	private static final Set<String> disabledRecipeItems = new HashSet<>();
-	private static final Set<String> researchDisabledItems = new HashSet<>();
 
 	private ModConfigSpec.BooleanValue debugValue;
 	private ModConfigSpec.BooleanValue fireBlockBreakEventsValue;
 	private ModConfigSpec.BooleanValue includeResearchInChestsValue;
 	private ModConfigSpec.DoubleValue energyPerWorkUnitValue;
 	private ModConfigSpec.DoubleValue energyPerResearchUnitValue;
-	private ModConfigSpec.BooleanValue useResearchSystemValue;
 	private ModConfigSpec.BooleanValue enableResearchResourceUseValue;
 	private ModConfigSpec.ConfigValue<List<? extends String>> disabledRecipeItemsValue;
-	private ModConfigSpec.ConfigValue<List<? extends String>> researchDisabledItemsValue;
 
 	public AWCoreStatics(String modid) {
 		super(modid);
@@ -82,7 +79,6 @@ public class AWCoreStatics extends ModConfiguration {
 
 		config.push(researchSettings);
 		energyPerResearchUnitValue = config.comment("Energy Per Research Unit\nDefault = 1\n" + "How much energy is consumed per research tick.\n" + "Research generally ticks every game-tick if being worked at.\n" + "Setting to 0 will eliminate the energy/worker requirements for research.\n" + "Setting to higher than 1 will increase the amount of energy needed for research,\n" + "increasing the amount of time/resources required for all research.").defineInRange("energy_used_per_research_tick", energyPerResearchUnit, -Double.MAX_VALUE, Double.MAX_VALUE);
-		useResearchSystemValue = config.comment("If set to false, research system will be disabled and all recipes will be available in normal crafting station.").define("use_research_system", useResearchSystem);
 		enableResearchResourceUseValue = config.comment("If set to false, research system will not use resources for research.").define("use_research_resources", enableResearchResourceUse);
 		config.pop();
 
@@ -90,9 +86,6 @@ public class AWCoreStatics extends ModConfiguration {
 		disabledRecipeItemsValue = config.comment("Item ids (e.g. \"ancientwarfare:iron_hammer\") whose Ancient Warfare recipe is disabled.").defineListAllowEmpty("disabled_recipes", new ArrayList<>(), () -> "", o -> o instanceof String);
 		config.pop();
 
-		config.push(recipeResearchDetails);
-		researchDisabledItemsValue = config.comment("Item ids (e.g. \"ancientwarfare:iron_hammer\") whose recipe needs no research.").defineListAllowEmpty("no_research_recipes", new ArrayList<>(), () -> "", o -> o instanceof String);
-		config.pop();
 	}
 
 	@Override
@@ -101,7 +94,6 @@ public class AWCoreStatics extends ModConfiguration {
 		config.comment("Server Options\n" + "Affect only server-side operations.  Will need to be set for dedicated servers, and single\n" + "player (or LAN worlds).  Clients playing on remote servers can ignore these settings.").push(serverOptions).pop();
 		config.comment("Research Settings Section\n" + "Affect both client and server.  These configs must match for client and server, or\n" + "strange and probably BAD things WILL happen.").push(researchSettings).pop();
 		config.comment("Recipe Detail Settings Section\n" + "Configure recipe enable/disable per item.\n" + "Disabling the recipe effectively disables that item.\n" + "Affect both client and server.  These configs must match for client and server, or\n" + "strange and probably BAD things WILL happen.").push(recipeDetailSettings).pop();
-		config.comment("Recipe Research Detail Settings Section\n" + "Configure enable/disable research for specific recipes.\n" + "Disabling the research removes all research requirements for that item.\n" + "Affect both client and server.  These configs must match for client and server, or\n" + "strange and probably BAD things WILL happen.").push(recipeResearchDetails).pop();
 	}
 
 	@Override
@@ -111,12 +103,9 @@ public class AWCoreStatics extends ModConfiguration {
 		includeResearchInChests = includeResearchInChestsValue.get();
 		energyPerWorkUnit = energyPerWorkUnitValue.get();
 		energyPerResearchUnit = energyPerResearchUnitValue.get();
-		useResearchSystem = useResearchSystemValue.get();
 		enableResearchResourceUse = enableResearchResourceUseValue.get();
 		disabledRecipeItems.clear();
 		disabledRecipeItems.addAll(disabledRecipeItemsValue.get());
-		researchDisabledItems.clear();
-		researchDisabledItems.addAll(researchDisabledItemsValue.get());
 	}
 
 	public static boolean isItemCraftable(Item item) {
@@ -124,10 +113,6 @@ public class AWCoreStatics extends ModConfiguration {
 		return !disabledRecipeItems.contains(name);
 	}
 
-	public static boolean isItemResearcheable(Item item) {
-		String name = BuiltInRegistries.ITEM.getKey(item).toString();
-		return !researchDisabledItems.contains(name);
-	}
 
 	public static void update() {
 		AncientWarfareCore.statics.save();

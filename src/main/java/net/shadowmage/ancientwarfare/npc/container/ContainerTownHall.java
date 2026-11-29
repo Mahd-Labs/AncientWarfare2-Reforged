@@ -19,17 +19,20 @@ import java.util.List;
 public class ContainerTownHall extends ContainerTileBase<TileTownHall> {
 
 	List<NpcDeathEntry> deathList = new ArrayList<>();
+	/* client: the server's town_hall_max_range (from the town hall data), -1 until received */
+	public int maxRange = -1;
 
 	public ContainerTownHall(Player player, int x, int y, int z) {
 		super(player, x, y, z);
 		int xPos, yPos;
 		IItemHandler handler = tileEntity.getInventory();
 		for (int i = 0; i < handler.getSlots(); i++) {
-			xPos = (i % 9) * 18 + 8;
-			yPos = (i / 9) * 18 + 8 + 16;
+			//relaid screen: under the "Food stock" heading, the player's slots as the crop farm
+			xPos = (i % 9) * 18 + 16;
+			yPos = (i / 9) * 18 + 78;
 			addSlotToContainer(new SlotItemHandler(handler, i, xPos, yPos));
 		}
-		addPlayerSlots(8 + 3 * 18 + 8 + 16);
+		addPlayerSlots(16, 138, 4);
 		if (!player.level().isClientSide) {
 			deathList.addAll(tileEntity.getDeathList());
 			tileEntity.addViewer(this);
@@ -50,7 +53,19 @@ public class ContainerTownHall extends ContainerTileBase<TileTownHall> {
 		}
 
 		if (tag.contains("range")) {
-			tileEntity.setRange(tag.getInt("range"));
+			if (player.level().isClientSide) {
+				//the value the server stored; only the server's maximum counts, so it is not capped here again
+				tileEntity.setRangeFromServer(tag.getInt("range"));
+				if (tag.contains("maxRange")) {
+					maxRange = tag.getInt("maxRange");
+				}
+			} else {
+				tileEntity.setRange(tag.getInt("range"));
+				CompoundTag reply = new CompoundTag();
+				reply.putInt("range", tileEntity.getRange());
+				reply.putInt("maxRange", TileTownHall.getMaxRange());
+				sendDataToClient(reply);
+			}
 			refreshGui();
 		}
 
@@ -81,8 +96,8 @@ public class ContainerTownHall extends ContainerTileBase<TileTownHall> {
 		sendTownHallDataToClient(true);
 	}
 
+	/* client: asks the server; the server caps with its own maximum and sends back what it stored */
 	public void setRange(int value) {
-		tileEntity.setRange(value);
 		CompoundTag tag = new CompoundTag();
 		tag.putInt("range", value);
 		sendDataToServer(tag);
@@ -116,6 +131,7 @@ public class ContainerTownHall extends ContainerTileBase<TileTownHall> {
 		tag.put("deathList", list);
 		if (!onlyDeathList) {
 			tag.putInt("range", tileEntity.getRange());
+			tag.putInt("maxRange", TileTownHall.getMaxRange());
 			tag.putString("name", tileEntity.name);
 		}
 		sendDataToClient(tag);

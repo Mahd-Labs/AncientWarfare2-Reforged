@@ -28,6 +28,12 @@ import java.util.stream.Collectors;
 
 public class GuiResearchBook extends GuiContainerBase<ContainerBase> {
 
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
+
 	private ResearchRecipeBase selectedRecipe = null;
 	private ResearchGoal selectedGoal = null;
 
@@ -38,8 +44,28 @@ public class GuiResearchBook extends GuiContainerBase<ContainerBase> {
 
 	private Checkbox modeBox;
 
+	/* the station this book was opened from, or null (the book item) */
+	@javax.annotation.Nullable
+	private final net.minecraft.client.gui.screens.Screen station;
+
 	public GuiResearchBook(ContainerBase container) {
+		this(container, null);
+	}
+
+	public GuiResearchBook(ContainerBase container, @javax.annotation.Nullable net.minecraft.client.gui.screens.Screen station) {
 		super(container, 400, 240);
+		this.station = station;
+	}
+
+	/* opened from a research station: Esc or the inventory key go back to the station first; there a second press closes */
+	@Override
+	protected boolean onGuiCloseRequested() {
+		if (station == null) {
+			return super.onGuiCloseRequested();
+		}
+		getContainer().addSlots();
+		net.minecraft.client.Minecraft.getInstance().setScreen(station);
+		return false;
 	}
 
 	@Override

@@ -7,9 +7,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
-import net.neoforged.neoforge.items.wrapper.PlayerMainInvWrapper;
 import net.shadowmage.ancientwarfare.core.interfaces.IContainerGuiCallback;
 import net.shadowmage.ancientwarfare.core.network.NetworkHandler;
 import net.shadowmage.ancientwarfare.core.network.PacketGui;
@@ -80,6 +77,8 @@ public class ContainerBase extends AbstractContainerMenu {
 	 * @param tx  the upper-left X coordinate of the 9x3 inventory block
 	 * @param ty  the upper-left Y coordinate of the 9x3 inventory block
 	 * @param gap the gap size between upper (9x3) and lower(9x1) inventory blocks, in pixels
+	 * The player's slots are vanilla slots on the player's Inventory, as in vanilla menus: inventory mods (sorting,
+	 * moving) tell the player's side from ours by that.
 	 */
 	protected int addPlayerSlots(int tx, int ty, int gap) {
 		int y;
@@ -87,19 +86,18 @@ public class ContainerBase extends AbstractContainerMenu {
 		int slotNum;
 		int xPos;
 		int yPos;
-		IItemHandler playerInventory = new PlayerMainInvWrapper(player.getInventory());
 		for (x = 0; x < 9; ++x)//add player hotbar slots
 		{
 			xPos = tx + x * 18;
 			yPos = ty + gap + 3 * 18;
-			addSlot(new SlotItemHandler(playerInventory, x, xPos, yPos));
+			addSlot(new Slot(player.getInventory(), x, xPos, yPos));
 		}
 		for (y = 0; y < 3; ++y) {
 			for (x = 0; x < 9; ++x) {
 				slotNum = y * 9 + x + 9;// +9 is to increment past hotbar slots
 				xPos = tx + x * 18;
 				yPos = ty + y * 18;
-				addSlot(new SlotItemHandler(playerInventory, slotNum, xPos, yPos));
+				addSlot(new Slot(player.getInventory(), slotNum, xPos, yPos));
 			}
 		}
 		playerSlots = 36;
@@ -247,5 +245,18 @@ public class ContainerBase extends AbstractContainerMenu {
 	public void broadcastChanges() {
 		super.broadcastChanges();
 		detectAndSendChanges();
+	}
+
+	/*
+	 * For a packet that puts something into the player's inventory (or changes an item there) from a screen the client
+	 * closes as it sends the packet (Repack, the structure builder's Done). Our player slots are vanilla slots on the
+	 * player's inventory, so a change sent through this screen after the client closed it is dropped, and closing it
+	 * afterwards hands its "already sent" state to the player's own inventory menu: the client never sees the change.
+	 * Closed first on the server, the change goes out through the inventory menu, the one the client has open.
+	 */
+	public static void closeBeforeGiving(Player player) {
+		if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer && serverPlayer.containerMenu != serverPlayer.inventoryMenu) {
+			serverPlayer.doCloseContainer();
+		}
 	}
 }

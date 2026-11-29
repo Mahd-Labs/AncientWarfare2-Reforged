@@ -35,7 +35,8 @@ public class NpcAIPlayerOwnedAttackRanged extends NpcAIAttack<NpcBase> {
 			//noinspection UnstableApiUsage
 			pwr = Floats.constrainToRange(pwr, 0.1f, 1f);
 			rangedAttacker.performRangedAttack(getTarget(), pwr);
-			setAttackDelay(35);
+			//35 after a real arrow, longer after a free one (ArcherAmmo)
+			setAttackDelay(npc instanceof net.shadowmage.ancientwarfare.npc.entity.NpcCombat combat ? combat.getLastShotDelay() : 35);
 		}
 	}
 }

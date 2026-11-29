@@ -111,6 +111,9 @@ public class AWAutomationBlocks {
 	public static final DeferredBlock<BlockWarehouseStorage> WAREHOUSE_STORAGE = BLOCKS.register("warehouse_storage", () -> new BlockWarehouseStorage("warehouse_storage"));
 	public static final DeferredBlock<BlockWarehouseInterface> WAREHOUSE_INTERFACE = BLOCKS.register("warehouse_interface", () -> new BlockWarehouseInterface("warehouse_interface"));
 	public static final DeferredBlock<BlockWarehouseCraftingStation> WAREHOUSE_CRAFTING = BLOCKS.register("warehouse_crafting", () -> new BlockWarehouseCraftingStation("warehouse_crafting"));
+	public static final DeferredBlock<net.shadowmage.ancientwarfare.automation.block.BlockWarehousePort> WAREHOUSE_PORT = BLOCKS.register("warehouse_port", () -> new net.shadowmage.ancientwarfare.automation.block.BlockWarehousePort("warehouse_port"));
+	public static final DeferredBlock<net.shadowmage.ancientwarfare.automation.block.BlockWarehouseNetworkLink> WAREHOUSE_NETWORK_LINK = BLOCKS.register("warehouse_network_link", () -> new net.shadowmage.ancientwarfare.automation.block.BlockWarehouseNetworkLink("warehouse_network_link"));
+	public static final DeferredBlock<net.shadowmage.ancientwarfare.automation.block.BlockArmoury> ARMOURY = BLOCKS.register("armoury", () -> new net.shadowmage.ancientwarfare.automation.block.BlockArmoury("armoury"));
 	public static final DeferredBlock<BlockWarehouseStockViewer> WAREHOUSE_STOCK_VIEWER = BLOCKS.register("warehouse_stock_viewer", () -> new BlockWarehouseStockViewer("warehouse_stock_viewer"));
 	public static final DeferredBlock<BlockWarehouseStockLinker> WAREHOUSE_STOCK_LINKER = BLOCKS.register("warehouse_stock_linker", () -> new BlockWarehouseStockLinker("warehouse_stock_linker"));
 	public static final DeferredBlock<BlockAutoCrafting> AUTO_CRAFTING = BLOCKS.register("auto_crafting", () -> new BlockAutoCrafting("auto_crafting"));
@@ -139,6 +142,9 @@ public class AWAutomationBlocks {
 	public static final List<DeferredItem<BlockItem>> WAREHOUSE_STORAGE_ITEMS;
 	public static final DeferredItem<BlockItem> WAREHOUSE_INTERFACE_ITEM = ITEM_BLOCKS.register("warehouse_interface", () -> new ItemBlockBase(WAREHOUSE_INTERFACE.get()));
 	public static final DeferredItem<BlockItem> WAREHOUSE_CRAFTING_ITEM = ITEM_BLOCKS.register("warehouse_crafting", () -> new ItemBlockBase(WAREHOUSE_CRAFTING.get()));
+	public static final DeferredItem<BlockItem> WAREHOUSE_PORT_ITEM = ITEM_BLOCKS.register("warehouse_port", () -> new ItemBlockBase(WAREHOUSE_PORT.get()));
+	public static final DeferredItem<BlockItem> WAREHOUSE_NETWORK_LINK_ITEM = ITEM_BLOCKS.register("warehouse_network_link", () -> new ItemBlockBase(WAREHOUSE_NETWORK_LINK.get()));
+	public static final DeferredItem<BlockItem> ARMOURY_ITEM = ITEM_BLOCKS.register("armoury", () -> new net.shadowmage.ancientwarfare.core.item.ItemBlockOwned(ARMOURY.get()));
 	public static final DeferredItem<BlockItem> WAREHOUSE_STOCK_VIEWER_ITEM = ITEM_BLOCKS.register("warehouse_stock_viewer", () -> new ItemBlockOwnedRotatable(WAREHOUSE_STOCK_VIEWER.get()));
 	public static final DeferredItem<BlockItem> WAREHOUSE_STOCK_LINKER_ITEM = ITEM_BLOCKS.register("warehouse_stock_linker", () -> new ItemBlockWarehouseStockLinker(WAREHOUSE_STOCK_LINKER.get()));
 	public static final DeferredItem<BlockItem> AUTO_CRAFTING_ITEM = ITEM_BLOCKS.register("auto_crafting", () -> new ItemBlockRotatableMetaTile(AUTO_CRAFTING.get()));
@@ -223,6 +229,10 @@ public class AWAutomationBlocks {
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TileWarehouseStorageLarge>> WAREHOUSE_STORAGE_LARGE_TILE = tile("warehouse_storage_large_tile", TileWarehouseStorageLarge::new, WAREHOUSE_STORAGE);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TileWarehouseInterface>> WAREHOUSE_INTERFACE_TILE = tile("warehouse_interface_tile", TileWarehouseInterface::new, WAREHOUSE_INTERFACE);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TileWarehouseCraftingStation>> WAREHOUSE_CRAFTING_TILE = tile("warehouse_crafting_tile", TileWarehouseCraftingStation::new, WAREHOUSE_CRAFTING);
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<net.shadowmage.ancientwarfare.automation.tile.warehouse2.TileWarehousePort>> WAREHOUSE_PORT_TILE = tile("warehouse_port_tile", net.shadowmage.ancientwarfare.automation.tile.warehouse2.TileWarehousePort::new, WAREHOUSE_PORT);
+	/* no item handler is registered for it (registerItemHandler below lists the port, not the link) */
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<net.shadowmage.ancientwarfare.automation.tile.warehouse2.TileWarehouseNetworkLink>> WAREHOUSE_NETWORK_LINK_TILE = tile("warehouse_network_link_tile", net.shadowmage.ancientwarfare.automation.tile.warehouse2.TileWarehouseNetworkLink::new, WAREHOUSE_NETWORK_LINK);
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<net.shadowmage.ancientwarfare.automation.armoury.TileArmoury>> ARMOURY_TILE = tile("armoury_tile", net.shadowmage.ancientwarfare.automation.armoury.TileArmoury::new, ARMOURY);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TileWarehouseStockViewer>> WAREHOUSE_STOCK_VIEWER_TILE = tile("warehouse_stock_viewer_tile", TileWarehouseStockViewer::new, WAREHOUSE_STOCK_VIEWER);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TileWarehouseStockLinker>> WAREHOUSE_STOCK_LINKER_TILE = tile("warehouse_stock_linker_tile", TileWarehouseStockLinker::new, WAREHOUSE_STOCK_LINKER);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TileAutoCrafting>> AUTO_CRAFTING_TILE = tile("auto_crafting_tile", TileAutoCrafting::new, AUTO_CRAFTING);
@@ -274,6 +284,7 @@ public class AWAutomationBlocks {
 		registerItemHandler(event, MAILBOX_TILE.get());
 		registerItemHandler(event, STIRLING_GENERATOR_TILE.get());
 		registerItemHandler(event, WAREHOUSE_INTERFACE_TILE.get());
+		registerItemHandler(event, WAREHOUSE_PORT_TILE.get());
 	}
 
 	private static <T extends BlockEntity & ISidedItemHandlerTile> void registerItemHandler(RegisterCapabilitiesEvent event, BlockEntityType<T> type) {

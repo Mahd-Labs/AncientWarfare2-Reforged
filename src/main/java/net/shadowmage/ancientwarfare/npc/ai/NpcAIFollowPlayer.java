@@ -23,6 +23,11 @@ public class NpcAIFollowPlayer extends NpcAI<NpcBase> {
 		if (target == null) {
 			return false;
 		}
+		//an owned NPC with an empty main hand steps aside for its armoury trip (NpcAIPlayerOwnedFetchGear), then follows again
+		if (npc instanceof net.shadowmage.ancientwarfare.npc.entity.NpcPlayerOwned owned
+				&& net.shadowmage.ancientwarfare.npc.ai.owned.NpcAIPlayerOwnedFetchGear.followFetchArmoury(owned) != null) {
+			return false;
+		}
 		if (npc.getTarget() != null) {
 			return npc.distanceToSqr(target) >= ATTACK_IGNORE_DISTANCE || npc.distanceToSqr(npc.getTarget()) >= ATTACK_IGNORE_DISTANCE;
 		}

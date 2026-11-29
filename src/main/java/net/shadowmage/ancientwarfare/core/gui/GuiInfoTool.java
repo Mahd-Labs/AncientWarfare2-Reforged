@@ -8,6 +8,12 @@ import net.shadowmage.ancientwarfare.core.container.ContainerInfoTool;
 import net.shadowmage.ancientwarfare.core.gui.elements.Label;
 
 public class GuiInfoTool extends GuiContainerBase<ContainerInfoTool> {
+
+	/* theme only (dark set, layout and tooltips as before): an admin or creative tool, or a picker the relaid screens open */
+	@Override
+	protected net.shadowmage.ancientwarfare.core.gui.theme.Theme.Set themeSet() {
+		return net.shadowmage.ancientwarfare.core.gui.theme.Theme.relaid();
+	}
 	public GuiInfoTool(ContainerBase container) {
 		super(container, 176, 90);
 	}

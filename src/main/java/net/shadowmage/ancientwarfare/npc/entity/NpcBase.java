@@ -100,6 +100,9 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 	private static final EntityDataAccessor<Byte> BED_DIRECTION = SynchedEntityData.defineId(NpcBase.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Boolean> IS_SLEEPING = SynchedEntityData.defineId(NpcBase.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> SWINGING_ARMS = SynchedEntityData.defineId(NpcBase.class, EntityDataSerializers.BOOLEAN);
+	/* the class fixed by the spawner ("" = legacy: the main hand decides); synced for the NPC screen and the look-at panel */
+	private static final EntityDataAccessor<String> NPC_CLASS = SynchedEntityData.defineId(NpcBase.class, EntityDataSerializers.STRING);
+	private static final String NPC_CLASS_TAG = "npcClass";
 	private static final String SLOT_NUM_TAG = "slotNum";
 	private static final String BED_DIRECTION_TAG = "bedDirection";
 	private static final String IS_SLEEPING_TAG = "isSleeping";
@@ -111,6 +114,7 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 	private static final String LEVELING_STATS_TAG = "levelingStats";
 	private static final String MAX_HEALTH_TAG = "maxHealth";
 	private static final String HEALTH_TAG = "health";
+	private static final String MAX_HEALTH_OVERRIDE_TAG = "maxHealthOverride";
 	private static final String ATTACK_DAMAGE_OVERRIDE_TAG = "attackDamageOverride";
 	private static final String ARMOR_VALUE_OVERRIDE_TAG = "armorValueOverride";
 	private static final String AI_ENABLED_TAG = "aiEnabled";
@@ -127,6 +131,15 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 
 	private String followingPlayerName;//set/cleared onInteract from player if player.team==this.team
 	private NpcLevelingStats levelingStats;
+	//progression redesign, tier groundwork: 1 = today's NPC (also every NPC saved without the "tier" key, as 1.0.0 saves)
+	private static final String TIER_TAG = "tier";
+	private int tier = NpcTiers.MIN_TIER;
+	/*
+	 * Optional Epic Fight compat (npc/compat/epicfight): true while Epic Fight's attack goal is in this NPC's goals (set
+	 * by EpicFightNpcPatch on the server). The melee goal then leaves the swing at the NPC's target to Epic Fight.
+	 * Without Epic Fight, or with its config key off, this is always false and nothing changes.
+	 */
+	private boolean externalMeleeSwing = false;
 
 	private NpcSkinSettings skinSettings = new NpcSkinSettings();
 
@@ -148,6 +161,33 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 	private BlockPos cachedBedPos;
 	private boolean foundBed = false;
 	private boolean rainedOn = false;
+	/*
+	 * Whether the player set this NPC's home (NPC screen or command baton). An NPC with only
+	 * the default home (where it was placed or built, or the town hall given on save) takes, at night, the free bed
+	 * nearest its town hall. Saved as "homeSetByPlayer"; a save without the key (1.0, or before this build) counts as
+	 * set by the player, so its night behaviour stays as it was. Clearing the home makes it a default home again.
+	 */
+	private static final String HOME_SET_BY_PLAYER_TAG = "homeSetByPlayer";
+	private boolean homeSetByPlayer = false;
+	public static final int TOWN_HALL_BED_RANGE = 48;
+	public static final int TOWN_HALL_BED_SEARCH_TICKS = 200;
+	public static final int TOWN_HALL_BED_RETRY_TICKS = 2400;
+	@Nullable
+	private BlockPos townHallBed;
+	private int townHallBedSearchTick = Integer.MIN_VALUE / 2;
+	/* the town hall bed could not be reached: no new search for 1 min, then 2 min while it keeps failing (not saved) */
+	public static final int[] BED_UNREACHABLE_WAITS = {1200, 2400};
+	private int bedGiveUps;
+	private int bedUnreachableUntil = -1;
+	/*
+	 * Rain sends an NPC home only after it has been rained on for RAIN_HOLD_TICKS in a row,
+	 * so a worker at the edge of a roof does not go home for one wet tick. rainedOnSince = first tick of the current wet
+	 * spell, -1 when dry. A worker walking to a covered spot near its worksite is not counted as rained on until
+	 * shelterGraceUntil (see allowRainWhileSeekingShelter).
+	 */
+	public static final int RAIN_HOLD_TICKS = 20;
+	private int rainedOnSince = -1;
+	private int shelterGraceUntil = -1;
 	private float originalWidth;
 	private float originalHeight;
 	@Nullable
@@ -187,6 +227,16 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 		builder.define(IS_SLEEPING, false);
 		builder.define(SWINGING_ARMS, false);
 		builder.define(SHIELD_DISABLED_TICK, 0);
+		builder.define(NPC_CLASS, "");
+	}
+
+	/* the class fixed by the spawner (NpcClasses), or "" for the legacy class: the main hand decides, any item fits it */
+	public String getNpcClass() {
+		return entityData.get(NPC_CLASS);
+	}
+
+	public void setNpcClass(String npcClass) {
+		entityData.set(NPC_CLASS, npcClass == null ? "" : npcClass);
 	}
 
 	/*
@@ -215,12 +265,25 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 			if (getHealth() < getMaxHealth()) {
 				setHealth(getMaxHealth());
 			}
+		} else if (level() != null && !level().isClientSide) {
+			//the override cleared: back to the base the NPC's rules give at once (it kept the old value until a reload)
+			getLevelingStats().refreshTierStats();
+			if (getHealth() > getMaxHealth()) {
+				setHealth(getMaxHealth());
+			}
 		}
 	}
 
 	public void setAttackDamageOverride(int attackDamage) {
 		this.attackDamage = attackDamage;
-		getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(attackDamage);
+		if (attackDamage >= 0) {
+			getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(attackDamage);
+		} else {
+			//progression redesign: -1 means "no override". 1.12 and 1.0 wrote the -1 into
+			//the attribute, so an NPC that was loaded, unpacked or had its override cleared hit with base -1 until its
+			//next level-up. Now the level-based damage is set instead.
+			updateDamageFromLevel();
+		}
 	}
 
 	public void setArmorValueOverride(int armorValue) {
@@ -350,10 +413,36 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 		if (getTarget() != null || !hasRestriction()) {
 			return false;
 		}
-		if (level().isRainingAt(blockPosition())) {
-			setRainedOn(true);
-		}
+		updateRainedOn();
 		return shouldSleep() || isWaitingForRainToStop();
+	}
+
+	/*
+	 * "Is it raining here" is the game's own Level.isRainingAt on the NPC's feet: false under any block that
+	 * hides the sky and in biomes without rain. Being under cover is therefore what keeps an NPC working. Once rained on
+	 * for RAIN_HOLD_TICKS it waits at home until the rain stops, as in 1.0.
+	 */
+	private void updateRainedOn() {
+		if (level().isRainingAt(blockPosition()) && tickCount >= shelterGraceUntil) {
+			if (rainedOnSince < 0 || rainedOnSince > tickCount) {
+				rainedOnSince = tickCount;
+			}
+			if (tickCount - rainedOnSince >= RAIN_HOLD_TICKS) {
+				setRainedOn(true);
+			}
+		} else {
+			rainedOnSince = -1;
+		}
+	}
+
+	/* the work AI keeps this fresh while the worker walks to a covered spot near its worksite */
+	public void allowRainWhileSeekingShelter(int ticks) {
+		shelterGraceUntil = tickCount + ticks;
+	}
+
+	/* rained on long enough to wait at home for the rain to stop (1.0: rained on once) */
+	public boolean isWaitingOutRain() {
+		return rainedOn && !worksInRain() && level().isRaining();
 	}
 
 	private boolean isWaitingForRainToStop() {
@@ -422,15 +511,37 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 		return false;
 	}
 
+	/*
+	 * One command per player per tick. A client that answers the click itself with "no" (it cannot know the player may
+	 * command this NPC: an FTB party is unknown to a client of a dedicated server) tries the off hand as well and sends a
+	 * second interaction in the same tick; the server decides, and that second packet must not undo the first (a follow
+	 * order toggled on and straight off again).
+	 */
+	@Nullable
+	private UUID lastCommandBy;
+	private long lastCommandTick = -1;
+
+	@Nullable
+	public String getFollowingPlayerName() {
+		return followingPlayerName;
+	}
+
 	protected boolean tryCommand(Player player) {
 		boolean baton = !EntityTools.getItemFromEitherHand(player, ItemCommandBaton.class).isEmpty();
 		if (!baton) {
 			if (!level().isClientSide) {
+				long now = level().getGameTime();
+				if (now == lastCommandTick && player.getUUID().equals(lastCommandBy)) {
+					return true;
+				}
+				lastCommandTick = now;
+				lastCommandBy = player.getUUID();
 				if (player.isShiftKeyDown()) {
 					if (followingPlayerName != null && followingPlayerName.equals(player.getName().getString())) {
 						followingPlayerName = null;
 					} else {
 						followingPlayerName = player.getName().getString();
+						forgetMoveOrderSpot();
 					}
 				} else {
 					openGUI(player);
@@ -460,8 +571,26 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 		}
 	}
 
+	/* game time of the last entity tick and of the last AI step (goals); read by GameTests only */
+	public long lastTickTime = -1;
+	public long lastAiStepTime = -1;
+
+	@Override
+	protected void customServerAiStep() {
+		lastAiStepTime = level().getGameTime();
+		super.customServerAiStep();
+	}
+
+	/* counted for the cost GameTests (CostCounters); the check itself is vanilla's */
+	@Override
+	public boolean hasLineOfSight(Entity entity) {
+		net.shadowmage.ancientwarfare.core.util.CostCounters.sightCheck(this);
+		return super.hasLineOfSight(entity);
+	}
+
 	@Override
 	public void aiStep() {
+		lastTickTime = level().getGameTime();
 		if (isUsingItem() && !isPassenger()) {
 			setSpeed(getSpeed() * 0.2f);
 			setSprinting(false);
@@ -571,8 +700,14 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 		if (slot >= 0 && slot < EQUIPMENT_SLOTS) {
 			setItemSlot(EquipmentSlot.values()[slot], stack);
 		} else if (slot == UPKEEP_SLOT) {
+			if (!ItemStack.matches(upkeepStack, stack)) {
+				forgetMoveOrderSpot();
+			}
 			upkeepStack = stack;
 		} else if (slot == ORDER_SLOT) {
+			if (!ItemStack.matches(ordersStack, stack)) {
+				forgetMoveOrderSpot();
+			}
 			ordersStack = stack;
 			onOrdersInventoryChanged();
 		}
@@ -768,6 +903,37 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 		return levelingStats;
 	}
 
+	public final boolean hasExternalMeleeSwing() {
+		return externalMeleeSwing;
+	}
+
+	public final void setExternalMeleeSwing(boolean externalMeleeSwing) {
+		this.externalMeleeSwing = externalMeleeSwing;
+	}
+
+	public final int getTier() {
+		return tier;
+	}
+
+	/*
+	 * Tier groundwork: sets the tier (clamped 1..4) and applies its health and damage at the current level. Levels and
+	 * experience are kept as they are (whether promotion resets them is not decided); the level cap follows the tier.
+	 */
+	public final void setTier(int newTier) {
+		tier = NpcTiers.clamp(newTier);
+		if (!level().isClientSide) {
+			//a lower tier has a lower cap: the level is brought down to it (it stayed above it, with no experience to
+			//the next level, -1). Kept levels are not changed
+			if (getLevelingStats().getLevel() > getLevelingStats().getMaxLevel()) {
+				getLevelingStats().setLevel(getLevelingStats().getMaxLevel());
+			}
+			getLevelingStats().refreshTierStats();
+			if (getHealth() > getMaxHealth()) {
+				setHealth(getMaxHealth());
+			}
+		}
+	}
+
 	private ItemStack getItemToSpawn() {
 		return ItemNpcSpawner.getSpawnerItemForNpc(this);
 	}
@@ -861,8 +1027,8 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 
 	private double getLeveledAttack() {
 		double dmg = getBaseAttack();
-		int level = getLevelingStats().getLevel();
-		return dmg * (1 + level * npcLevelDamageMultiplier);
+		int level = getLevelingStats().getEffectiveLevel(); //banked + current level of the current job
+		return dmg * (1 + level * npcLevelDamageMultiplier) * NpcTiers.getStepMultiplier(tier);
 	}
 
 	private double getBaseAttack() {
@@ -958,7 +1124,15 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 	public final void setFollowingEntity(LivingEntity entity) {
 		if (entity instanceof Player && hasCommandPermissions(entity.getUUID(), entity.getName().getString())) {
 			followingPlayerName = entity.getName().getString();
+			forgetMoveOrderSpot();
 		}
+	}
+
+	/*
+	 * A follow, a new home, upkeep point or worksite makes an old Move order's spot stale: an armoury trip made later
+	 * returns to where the NPC stood instead (player-owned NPCs keep that spot).
+	 */
+	protected void forgetMoveOrderSpot() {
 	}
 
 	public final void clearFollowingEntity() {
@@ -984,6 +1158,8 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 			return;
 		}
 		if (!player.level().isClientSide && isAlive()) {
+			//the client closes the NPC screen as Repack is clicked: see ContainerBase.closeBeforeGiving
+			net.shadowmage.ancientwarfare.core.container.ContainerBase.closeBeforeGiving(player);
 			onRepack();
 			ItemStack item = InventoryTools.mergeItemStack(new PlayerInvWrapper(player.getInventory()), getItemToSpawn());
 			if (!item.isEmpty()) {
@@ -1001,6 +1177,16 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 
 	}
 
+	/*
+	 * An empty name is no name. 1.12 used "" for an unnamed NPC; in 1.21 an empty literal still counts as a custom name and
+	 * blanks every title that shows it. Closing the NPC inventory wrote "" for unnamed NPCs, so worlds hold such names:
+	 * vanilla's load and our "name" tag both come through here and clear them.
+	 */
+	@Override
+	public void setCustomName(@Nullable Component name) {
+		super.setCustomName(name == null || name.getString().isEmpty() ? null : name);
+	}
+
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		for (int slot = 0; slot < EQUIPMENT_SLOTS; slot++) {
@@ -1010,6 +1196,7 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 		if (tag.contains("home")) {
 			restrictTo(BlockPos.of(tag.getLong("home")), tag.getInt("homeRange"));
 		}
+		homeSetByPlayer = !tag.contains(HOME_SET_BY_PLAYER_TAG) || tag.getBoolean(HOME_SET_BY_PLAYER_TAG);
 		if (tag.contains(BED_DIRECTION_TAG)) {
 			setBedDirection(Direction.values()[tag.getByte(BED_DIRECTION_TAG)]);
 		}
@@ -1041,7 +1228,8 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
 		if (!hasRestriction()) {
-			Optional<BlockPos> position = getTownHallPosition();
+			//only NPCs whose default home is the town hall (not combat NPCs) get it here
+			Optional<BlockPos> position = usesTownHallAsDefaultHome() ? getTownHallPosition() : Optional.empty();
 			if (position.isPresent()) {
 				restrictTo(position.get(), getHomeRange());
 			} else {
@@ -1050,6 +1238,7 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 		}
 		tag.putLong("home", getRestrictCenter().asLong());
 		tag.putInt("homeRange", getHomeRange());
+		tag.putBoolean(HOME_SET_BY_PLAYER_TAG, homeSetByPlayer);
 		tag.putByte(BED_DIRECTION_TAG, (byte) getBedDirection().ordinal());
 		tag.putBoolean(IS_SLEEPING_TAG, isSleeping());
 		if (cachedBedPos != null) {
@@ -1065,21 +1254,23 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 	}
 
 	private void readBaseTags(CompoundTag tag) {
+		//saved and spawner-stored data alike: absent (an older world, a repacked legacy NPC) is the legacy class
+		//only a class of this NPC's type: a bad word from edited data would leave a hand that takes nothing
+		String npcClass = tag.getString(NPC_CLASS_TAG);
+		setNpcClass(NpcClasses.isClass(getNpcType(), npcClass) ? npcClass : "");
 		if (tag.contains(ORDERS_STACK_TAG)) {
 			setItemStackToSlot(ORDER_SLOT, NBTHelper.readItemStack(tag.getCompound(ORDERS_STACK_TAG)));
 		}
 		if (tag.contains(UPKEEP_STACK_TAG)) {
 			setItemStackToSlot(UPKEEP_SLOT, NBTHelper.readItemStack(tag.getCompound(UPKEEP_STACK_TAG)));
 		}
+		tier = tag.contains(TIER_TAG) ? NpcTiers.clamp(tag.getInt(TIER_TAG)) : NpcTiers.MIN_TIER;
+		//"promotionBonus" (never released, replaced by banked levels) is ignored if a save has it
 		if (tag.contains(LEVELING_STATS_TAG)) {
 			getLevelingStats().readFromNBT(tag.getCompound(LEVELING_STATS_TAG));
 		}
-		if (tag.contains(MAX_HEALTH_TAG)) {
-			getAttribute(Attributes.MAX_HEALTH).setBaseValue(tag.getFloat(MAX_HEALTH_TAG));
-		}
-		if (tag.contains(HEALTH_TAG)) {
-			setHealth(tag.getFloat(HEALTH_TAG));
-		}
+		//read before anything below changes max health (vanilla clamps health to the max of the moment)
+		float savedHealth = tag.contains(HEALTH_TAG) ? tag.getFloat(HEALTH_TAG) : getHealth();
 		if (tag.contains("name")) {
 			setCustomName(Component.literal(tag.getString("name")));
 		}
@@ -1103,9 +1294,68 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 		}
 		setSkinSettings(NpcSkinSettings.deserializeNBT(tag.getCompound("skinSettings")).minimizeData());
 		owner = Owner.deserializeFromNBT(tag);
+		readMaxHealth(tag, savedHealth);
+	}
+
+	/*
+	 * Max health on load. 1.12 and 1.0 saved "maxHealth" as getMaxHealth(), the total with every modifier, and loaded
+	 * it back as the attribute's base, so a lasting modifier from another mod (for example +150 %) multiplied the base on
+	 * every load. Saves made since this fix hold the base in "maxHealth"; it is still read the old way by older builds.
+	 * - Saves that have "maxHealthOverride" (2.0): the base comes from the NPC's own rules, the override when set, else
+	 *   type, levels and tier. The saved "maxHealth" is not used (2.0 builds before this fix wrote the total).
+	 * - Older saves (1.0.x worlds, 1.12 template NPCs, older spawner items) keep their saved max health, which may be a
+	 *   creative or template value, unless it is plainly not a base: a world save whose stored value is not the
+	 *   attribute's base or whose attribute has modifiers. Such NPCs (grown by the old load) get the base their rules
+	 *   give. Saves with no max health at all (an NPC summoned with levels) also get it.
+	 * The current health is kept (see below); 2.0 builds before this fix scaled it by base / total on every load.
+	 */
+	private void readMaxHealth(CompoundTag tag, float savedHealth) {
+		net.minecraft.world.entity.ai.attributes.AttributeInstance maxHealth = getAttribute(Attributes.MAX_HEALTH);
+		boolean server = level() != null && !level().isClientSide;
+		if (tag.contains(MAX_HEALTH_OVERRIDE_TAG)) {
+			/*
+			 * the max at save time: the vanilla attributes (base and lasting modifiers) when the save has them, else (a
+			 * spawner item) the saved "maxHealth". The health is kept as it was, at most the new max; an NPC at full
+			 * health stays full when the max grew (tier_step_multiplier raised). It is not scaled by the max: a save
+			 * whose base had grown (1.0.x, then one load in a 2.0 build before this fix) would lose nearly all of it.
+			 */
+			float savedMax = tag.contains("attributes") ? getMaxHealth() : tag.getFloat(MAX_HEALTH_TAG);
+			maxHealthOverride = tag.getInt(MAX_HEALTH_OVERRIDE_TAG);
+			if (maxHealthOverride > 0) {
+				maxHealth.setBaseValue(maxHealthOverride);
+			} else if (server) {
+				getLevelingStats().refreshTierStats();
+			}
+			float max = getMaxHealth();
+			setHealth(savedMax > 0 && savedHealth >= savedMax - 0.001F ? max : Math.min(max, savedHealth));
+			return;
+		}
+		if (tag.contains(MAX_HEALTH_TAG) && savedMaxHealthIsBase(tag, maxHealth)) {
+			maxHealth.setBaseValue(tag.getFloat(MAX_HEALTH_TAG));
+		} else if (server) {
+			getLevelingStats().refreshTierStats();
+		}
+		//a repaired max (it had grown) says nothing about the health: kept, at most the new max
+		if (tag.contains(HEALTH_TAG) || tag.contains(MAX_HEALTH_TAG)) {
+			setHealth(Math.min(savedHealth, getMaxHealth()));
+		}
+	}
+
+	/*
+	 * an old save's "maxHealth" can be taken as the base unless the save also holds the vanilla attributes and they show
+	 * that the value had modifiers in it: a base that differs from it, or modifiers on the attribute now
+	 */
+	static boolean savedMaxHealthIsBase(CompoundTag tag, net.minecraft.world.entity.ai.attributes.AttributeInstance maxHealth) {
+		if (!tag.contains("attributes")) {
+			return true;
+		}
+		return Math.abs(tag.getFloat(MAX_HEALTH_TAG) - maxHealth.getBaseValue()) < 0.001 && maxHealth.getModifiers().isEmpty();
 	}
 
 	private void writeBaseTags(CompoundTag tag) {
+		if (!getNpcClass().isEmpty()) {
+			tag.putString(NPC_CLASS_TAG, getNpcClass());
+		}
 		if (!ordersStack.isEmpty()) {
 			tag.put(ORDERS_STACK_TAG, NBTHelper.writeItemStack(ordersStack, new CompoundTag()));
 		}
@@ -1113,8 +1363,11 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 			tag.put(UPKEEP_STACK_TAG, NBTHelper.writeItemStack(upkeepStack, new CompoundTag()));
 		}
 		tag.put(LEVELING_STATS_TAG, getLevelingStats().writeToNBT(new CompoundTag()));
-		tag.putFloat(MAX_HEALTH_TAG, getMaxHealth());
+		tag.putInt(TIER_TAG, tier);
+		//the base, not the total: see readMaxHealth
+		tag.putFloat(MAX_HEALTH_TAG, (float) getAttribute(Attributes.MAX_HEALTH).getBaseValue());
 		tag.putFloat(HEALTH_TAG, getHealth());
+		tag.putInt(MAX_HEALTH_OVERRIDE_TAG, maxHealthOverride); //saved since this build
 		if (hasCustomName()) {
 			tag.putString("name", getCustomName().getString());
 		}
@@ -1137,7 +1390,7 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 		if (tag.contains("ownerName")) {
 			owner = Owner.deserializeFromNBT(tag);
 		} else if (tag.contains(NpcSkinSettings.PACKET_TAG_NAME)) {
-			skinSettings.handlePacketData(tag);
+			skinSettings = NpcSkinSettings.deserializeNBT(tag.getCompound(NpcSkinSettings.PACKET_TAG_NAME)).minimizeData();
 		} else if (tag.contains(ATTACK_TARGET_TAG)) {
 			int entityId = tag.getInt(ATTACK_TARGET_TAG);
 			Entity target = level().getEntity(entityId);
@@ -1320,7 +1573,7 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 		return 1.0F;
 	}
 
-	private BlockPos getBedPosition() {
+	public BlockPos getBedPosition() {//public for GameTests
 		return entityData.get(BED_POS);
 	}
 
@@ -1346,6 +1599,173 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 		} else {
 			super.travel(travelVector);
 		}
+	}
+
+	public boolean isHomeSetByPlayer() {
+		return homeSetByPlayer;
+	}
+
+	/* true from the NPC screen's and the baton's Set Home; false for placement, templates and Clear Home */
+	/*
+	 * An NPC's automatic (default) home is its town hall when it knows one, else the
+	 * spot where it stands. Used by Clear Home (screen and baton), which now gives the default home at once instead of
+	 * leaving the NPC without a home until its next save (no home = it ignored night and rain until then).
+	 */
+	/* per NPC progress towards the place its goal is walking to (NpcUnjam); not saved */
+	public static final class UnjamState {
+		public double targetX = Double.NaN, targetY = Double.NaN, targetZ = Double.NaN;
+		public double best = Double.MAX_VALUE;
+		public int windowStart;
+		public int window = 130;
+		public int stepAsideUntil;
+		public int unjams; //how often it stepped aside (GameTests)
+		public Object goal; //the goal whose walk this is
+
+		public void reset(int now, NpcBase npc) {
+			targetX = targetY = targetZ = Double.NaN;
+			best = Double.MAX_VALUE;
+			windowStart = now;
+		}
+	}
+
+	private final UnjamState unjamState = new UnjamState();
+
+	public UnjamState getUnjamState() {
+		return unjamState;
+	}
+
+	public void resetToDefaultHome() {
+		setHomeSetByPlayer(false);
+		Optional<BlockPos> townHall = usesTownHallAsDefaultHome() ? getTownHallPosition() : Optional.empty();
+		if (townHall.isPresent()) {
+			restrictTo(townHall.get(), getHomeRange());
+		} else {
+			setHomeAreaAtCurrentPosition();
+		}
+	}
+
+	/*
+	 * Combat NPCs keep the spot where they were placed
+	 * as their default home; only non-combat owned NPCs get the town hall. Combat NPCs never sleep and work in rain, so
+	 * the hall gains them nothing, and a guard posted far from the hall would walk back to it.
+	 */
+	public boolean usesTownHallAsDefaultHome() {
+		return !(this instanceof NpcCombat);
+	}
+
+	/* addition: a bed was placed near this NPC; look again tonight instead of waiting out the retry */
+	public void resetTownHallBedSearch() {
+		if (townHallBed == null) {
+			townHallBedSearchTick = Integer.MIN_VALUE / 2;
+			bedUnreachableUntil = -1;
+		}
+	}
+
+	/* ticks left of the wait after a town hall bed could not be reached (0: none) */
+	public int bedUnreachableTicksLeft() {
+		return Math.max(0, bedUnreachableUntil - tickCount);
+	}
+
+	public void setHomeSetByPlayer(boolean setByPlayer) {
+		homeSetByPlayer = setByPlayer;
+		townHallBed = null;
+		//a new home: look for a bed again at once
+		townHallBedSearchTick = Integer.MIN_VALUE / 2;
+		bedUnreachableUntil = -1;
+		bedGiveUps = 0;
+		forgetMoveOrderSpot(); //a home set or cleared
+	}
+
+	/*
+	 * The bed (foot block) a default-home NPC uses tonight: the free bed nearest its town hall, within the town
+	 * hall's range but at most TOWN_HALL_BED_RANGE blocks. Null for a player-set home, without a town hall, or when no
+	 * free bed is found (then the 1.0 rule: a bed near home). Beds come from vanilla's point-of-interest index (type
+	 * home), read only in chunks that are loaded, nearest the town hall first; no block scan. A search runs at most once
+	 * per TOWN_HALL_BED_SEARCH_TICKS per NPC, and the bed found is kept while it stays a free bed.
+	 */
+	@Nullable
+	public BlockPos getTownHallBedForTonight() {
+		if (homeSetByPlayer || !(level() instanceof ServerLevel serverLevel)) {
+			return null;
+		}
+		Optional<BlockPos> townHall = getTownHallPosition();
+		if (townHall.isEmpty()) {
+			townHallBed = null;
+			return null;
+		}
+		if (townHallBed != null && !isFreeBedFoot(townHallBed)) {
+			townHallBed = null;
+		}
+		if (townHallBed == null && tickCount - townHallBedSearchTick >= TOWN_HALL_BED_SEARCH_TICKS) {
+			townHallBed = findFreeBedNear(serverLevel, townHall.get(), getTownHallBedRange());
+			//no free bed: no new search for TOWN_HALL_BED_RETRY_TICKS (not every 200 ticks all night)
+			townHallBedSearchTick = townHallBed == null ? tickCount + TOWN_HALL_BED_RETRY_TICKS - TOWN_HALL_BED_SEARCH_TICKS : tickCount;
+		}
+		return townHallBed;
+	}
+
+	/* the bed could not be reached tonight; no new search for 1 min (2 min if it fails again), the NPC sleeps near home */
+	public void giveUpTownHallBed() {
+		int wait = BED_UNREACHABLE_WAITS[Math.min(bedGiveUps, BED_UNREACHABLE_WAITS.length - 1)];
+		bedGiveUps++;
+		townHallBed = null;
+		bedUnreachableUntil = tickCount + wait;
+		townHallBedSearchTick = tickCount + wait - TOWN_HALL_BED_SEARCH_TICKS;
+	}
+
+	protected int getTownHallBedRange() {
+		return TOWN_HALL_BED_RANGE;
+	}
+
+	/* lie down in the town hall bed (foot block), as findBed + lieDown do near home */
+	public boolean lieDownInTownHallBed(BlockPos foot) {
+		cachedBedPos = foot;
+		foundBed = true;
+		boolean lay = lieDown(foot);
+		if (lay) {
+			bedGiveUps = 0;
+			bedUnreachableUntil = -1;
+		}
+		return lay;
+	}
+
+	private boolean isFreeBedFoot(BlockPos foot) {
+		if (!level().isLoaded(foot)) {
+			return false;
+		}
+		BlockState state = level().getBlockState(foot);
+		if (!(isUsableBed(state)) || state.getValue(BedBlock.PART) != BedPart.FOOT) {
+			return false;
+		}
+		if (state.getValue(BedBlock.OCCUPIED) && !(isSleeping() && foot.equals(getBedPosition()))) {
+			return false;
+		}
+		BlockPos head = foot.relative(state.getValue(BedBlock.FACING));
+		if (!level().isLoaded(head)) {
+			return false; //never load the head's chunk
+		}
+		BlockState headState = level().getBlockState(head);
+		return !(isUsableBed(headState) && headState.getValue(BedBlock.OCCUPIED)); //a villager marks the head
+	}
+
+	@Nullable
+	private BlockPos findFreeBedNear(ServerLevel serverLevel, BlockPos center, int range) {
+		net.minecraft.world.entity.ai.village.poi.PoiManager poi = serverLevel.getPoiManager();
+		int chunks = Math.floorDiv(range, 16) + 1;
+		long rangeSq = (long) range * range;
+		return net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(center), chunks)
+				.filter(chunk -> serverLevel.hasChunk(chunk.x, chunk.z)) //loaded chunks only: their points of interest are in memory
+				.flatMap(chunk -> poi.getInChunk(type -> type.is(net.minecraft.world.entity.ai.village.poi.PoiTypes.HOME), chunk, net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY))
+				.map(net.minecraft.world.entity.ai.village.poi.PoiRecord::getPos)
+				.filter(head -> head.distSqr(center) <= rangeSq)
+				.sorted(java.util.Comparator.comparingDouble(head -> head.distSqr(center)))
+				.map(head -> {
+					BlockState state = level().getBlockState(head);
+					return isUsableBed(state) ? head.relative(state.getValue(BedBlock.FACING).getOpposite()) : null;
+				})
+				.filter(foot -> foot != null && isFreeBedFoot(foot))
+				.findFirst()
+				.orElse(null);
 	}
 
 	public boolean isBedCacheValid() {
@@ -1398,9 +1818,9 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 	}
 
 	/*
-	 * a bed of another mod (sleeping bag, hammock, bunk) can extend BedBlock with
-	 * its own state definition; reading PART, OCCUPIED or FACING from it threw IllegalArgumentException in the NPC's
-	 * tick. Such a block is not a bed for NPCs.
+	 * a bed of another mod (sleeping bag, hammock, bunk) can extend BedBlock with its own
+	 * state definition; reading PART, OCCUPIED or FACING from it threw IllegalArgumentException in the NPC's tick.
+	 * Such a block is not a bed for NPCs.
 	 */
 	static boolean isUsableBed(BlockState state) {
 		return state.getBlock() instanceof BedBlock && state.hasProperty(BedBlock.PART) && state.hasProperty(BedBlock.OCCUPIED) && state.hasProperty(BedBlock.FACING);
@@ -1512,12 +1932,20 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 	}
 
 	public void setSkinSettings(NpcSkinSettings skinSettings) {
+		boolean changed = !skinSettings.serializeNBT().equals(this.skinSettings.serializeNBT());
 		this.skinSettings = skinSettings;
 		this.skinSettings.onNpcSet(this);
+		//every client already watching the NPC gets the new skin at once; before, only the client that made the change
+		//(its own copy) and clients that loaded the NPC later showed it
+		if (changed && !level().isClientSide && isAddedToLevel()) {
+			PacketEntity pkt = new PacketEntity(this);
+			pkt.packetData.put(NpcSkinSettings.PACKET_TAG_NAME, skinSettings.serializeNBT());
+			NetworkHandler.sendToAllTracking(this, pkt);
+		}
 	}
 
 	public boolean isBow(Item item) {
-		return item instanceof BowItem;
+		return NpcClasses.isBow(item);
 	}
 
 	private NpcAIBlockWithShield initShieldAI() {

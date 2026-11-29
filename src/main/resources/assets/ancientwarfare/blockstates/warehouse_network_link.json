@@ -1,0 +1,13 @@
+{
+	"variants": {
+		"mode=in": {
+			"model": "ancientwarfare:block/automation/warehouse_network_link"
+		},
+		"mode=out": {
+			"model": "ancientwarfare:block/automation/warehouse_network_link_out"
+		},
+		"mode=both": {
+			"model": "ancientwarfare:block/automation/warehouse_network_link_both"
+		}
+	}
+}

@@ -3,7 +3,6 @@ package net.shadowmage.ancientwarfare.npc.init;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.item.ItemStack;
@@ -163,6 +162,7 @@ public class AWNPCEntities {
 		getNpcMap().put(reg.getNpcType(), reg);
 	}
 
+	/* every NPC from a spawner arrives empty-handed, a creative sub-item's too */
 	public static NpcBase createNpc(Level world, String npcType, String npcSubtype, String faction) {
 		if (!getNpcMap().containsKey(npcType)) {
 			return null;
@@ -198,6 +198,7 @@ public class AWNPCEntities {
 		private boolean spawnBaseEntity = true;
 		private final String npcType;
 		private final String entityName;
+		private final String registryPath;
 		private final HashMap<String, ItemStack> spawnEquipment = new HashMap<>();
 		private final DeferredHolder<EntityType<?>, ? extends EntityType<? extends NpcBase>> holder;
 		Supplier<AttributeSupplier.Builder> attributes = NpcBase::createAttributes;
@@ -210,14 +211,25 @@ public class AWNPCEntities {
 			this.entityName = entityName;
 			this.npcType = npcType;
 			this.itemModelVariant = itemModelVariant;
-			this.holder = ENTITIES.register(entityName, () -> EntityType.Builder.of(factory, MobCategory.MISC)
+			//registry ids without dots; the 1.0 dotted id stays as an alias (AWEntityRegistry.LEGACY_ENTITY_IDS).
+			//KEEP THESE ALIASES FOR GOOD, and the 1.12 "ancientwarfarenpc" namespace folding in EntityHelper.upgradeId:
+			//1.0 stakes and statues write their entity id back as text (EntityStatueInfo), and the bundled templates hold
+			//about 13,000 "ancientwarfarenpc:faction.*" ids. Without them those NPCs would not load.
+			this.registryPath = entityName.replace('.', '_');
+			this.holder = ENTITIES.register(registryPath, () -> EntityType.Builder.of(factory, MobCategory.MISC)
 					.vehicleAttachment(net.minecraft.world.entity.player.Player.DEFAULT_VEHICLE_ATTACHMENT)
-					.sized(0.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(8).updateInterval(3).build(entityName));
+					.sized(0.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(8).updateInterval(3).build(registryPath));
+			if (!registryPath.equals(entityName)) {
+				net.minecraft.resources.ResourceLocation oldId = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(AncientWarfareNPC.MOD_ID, entityName);
+				net.minecraft.resources.ResourceLocation newId = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(AncientWarfareNPC.MOD_ID, registryPath);
+				ENTITIES.addAlias(oldId, newId);
+				net.shadowmage.ancientwarfare.core.entity.AWEntityRegistry.LEGACY_ENTITY_IDS.put(newId, oldId);
+			}
 		}
 
-		/* registry path of the entity type (1.12 entity name) */
+		/* registry path of the entity type (the 1.12 entity name with dots turned into underscores) */
 		public String name() {
-			return entityName;
+			return registryPath;
 		}
 
 		public EntityType<? extends NpcBase> getEntityType() {
@@ -236,15 +248,19 @@ public class AWNPCEntities {
 			spawnEquipment.put(type, equipment);
 		}
 
+		/* A class subtype fixes the class. The hand stays empty for every spawner, crafted or creative. */
 		public NpcBase createEntity(Level world, String subType, String factionName) {
 			NpcBase npc = getEntityType().create(world);
-			if (npc != null && !subType.isEmpty()) {
-				ItemStack stack = spawnEquipment.get(subType);
-				if (stack != null && !stack.isEmpty()) {
-					npc.setItemSlot(EquipmentSlot.MAINHAND, stack.copy());
-				}
+			if (npc != null && !subType.isEmpty() && net.shadowmage.ancientwarfare.npc.entity.NpcClasses.isClass(npcType, subType)) {
+				npc.setNpcClass(subType);
 			}
 			return npc;
+		}
+
+		/* the subtype's typical iron item (1.12's starter gear); no spawner hands it out, tests arm their NPCs with it */
+		public ItemStack getSubtypeEquipment(String subType) {
+			ItemStack stack = spawnEquipment.get(subType);
+			return stack == null ? ItemStack.EMPTY : stack.copy();
 		}
 
 		public List<String> getItemModelVariants() {

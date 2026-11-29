@@ -11,6 +11,8 @@ import net.shadowmage.ancientwarfare.npc.npc_command.NpcCommand.CommandType;
 public class NpcAIPlayerOwnedFollowCommand extends NpcAI<NpcPlayerOwned> {
 
 	private BlockPos moveTargetPos = null;
+	/* it stepped aside for an armoury trip: stop() keeps the order */
+	private boolean steppedAside;
 
 	public NpcAIPlayerOwnedFollowCommand(NpcPlayerOwned npc) {
 		super(npc);
@@ -23,12 +25,21 @@ public class NpcAIPlayerOwnedFollowCommand extends NpcAI<NpcPlayerOwned> {
 			return false;
 		}
 		Command cmd = npc.getCurrentCommand();
+		//an empty main hand under Guard or Attack-area: it steps aside for its armoury trip, then goes back (the order stays)
+		steppedAside = (cmd.type == CommandType.GUARD || cmd.type == CommandType.ATTACK_AREA)
+				&& (NpcAIPlayerOwnedFetchGear.followFetchArmoury(npc) != null || npc.fetchGearAI != null && npc.fetchGearAI.onHeldTrip());
+		if (steppedAside) {
+			return false;
+		}
 		return cmd != Command.NONE && (!(cmd.type == CommandType.GUARD || cmd.type == CommandType.ATTACK_AREA) || npc.getTarget() == null);
 	}
 
 	@Override
 	public void stop() {
 		Command cmd = npc.getCurrentCommand();
+		if (steppedAside) {
+			return;
+		}
 		if (cmd != Command.NONE && (npc.getTarget() == null || !cmd.type.isPersistent())) {
 			npc.handlePlayerCommand(Command.NONE);
 		}
@@ -53,7 +64,7 @@ public class NpcAIPlayerOwnedFollowCommand extends NpcAI<NpcPlayerOwned> {
 		switch (cmd.type)//handle instant type commands
 		{
 			case CLEAR_HOME: {
-				npc.clearRestriction();
+				npc.resetToDefaultHome(); //back to the default home (the town hall if known), at once
 				break;
 			}
 			case CLEAR_UPKEEP: {
@@ -62,6 +73,7 @@ public class NpcAIPlayerOwnedFollowCommand extends NpcAI<NpcPlayerOwned> {
 			}
 			case SET_HOME: {
 				npc.restrictTo(cmd.pos, npc.getHomeRange());
+				npc.setHomeSetByPlayer(true);
 				break;
 			}
 			case SET_UPKEEP: {
@@ -124,6 +136,9 @@ public class NpcAIPlayerOwnedFollowCommand extends NpcAI<NpcPlayerOwned> {
 		if (moveTargetPos == null || moveTargetPos != cmd.pos) {
 			moveTargetPos = cmd.pos;
 		}
+		//where a Move (one tick: it walks on along its path with the order cleared) or Attack-area order sends it: an armoury
+		//trip made after it comes back here
+		npc.moveOrderSpot = cmd.pos;
 		double sqDist = npc.distanceToSqr(moveTargetPos);
 		if (sqDist > MIN_RANGE) {
 			moveToPosition(moveTargetPos, sqDist);//not finished moving...move along path (or at least try)

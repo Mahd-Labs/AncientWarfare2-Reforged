@@ -40,7 +40,7 @@ import java.util.TreeMap;
 /*
  * the 1.12 actual states: the original (1.12) templates build what 1.12 built. Expected values are
  * the 1.12.2 reference build (/awstructure build at y 4 on a superflat world, actual states as 1.12 rendered them;
- * the tester's reference logs of door facings, block dumps of the 1.12 reference for the connection totals). Structures are built far from the test grid on a platform like the 1.12 superflat ground.
+ * reference logs of door facings, block dumps of the 1.12 reference for the connection totals). Structures are built far from the test grid on a platform like the 1.12 superflat ground.
  */
 @GameTestHolder(AncientWarfare.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -198,7 +198,7 @@ public class TemplateConversionGameTests {
 	 * survival builder (StructureBuilderTicked, one rule per craftsman's work unit), every
 	 * such block shows the state its neighbours give it (1.12 getActualState), and the totals equal the 1.12 build.
 	 * NoggBlacksmithAndStables (corner stairs, fences), SurvivalBuildFarmHouse (a survival template: panes, walls,
-	 * fences, benches) and EmpireBlacksmithLarge (a tester's template: panes, iron bars, fences, corner stairs),
+	 * fences, benches) and EmpireBlacksmithLarge (a player-made template: panes, iron bars, fences, corner stairs),
 	 * facing south and east. Totals are checked for the paths that place every rule (not the survival builder).
 	 */
 	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 1200)

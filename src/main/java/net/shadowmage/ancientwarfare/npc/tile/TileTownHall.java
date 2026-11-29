@@ -223,7 +223,23 @@ public class TileTownHall extends TileOwned implements IInteractableTile, ITicka
 		return broadcastRange;
 	}
 
+	/* client side: the range the server stored, as it is (no cap from the client's config) */
+	public void setRangeFromServer(int val) {
+		broadcastRange = val;
+	}
+
+	/* the server's town_hall_max_range, sent to the client with the town hall data */
+	public static int getMaxRange() {
+		return AWNPCStatics.townMaxRange;
+	}
+
+	/*
+	 * Server side: the range asked for, capped by town_hall_max_range of this server. The cap is a common config value
+	 * the server does not sync, so the client never applies it (on a 1.0.0 server a maximum of
+	 * 1000 was cut back to the client's own 100). The client gets the stored value through setRangeFromServer.
+	 */
 	public void setRange(int val) {
+		val = Math.max(0, val); //note 10: no negative range
 		if (val < AWNPCStatics.townMaxRange) {
 			broadcastRange = val;
 		} else {

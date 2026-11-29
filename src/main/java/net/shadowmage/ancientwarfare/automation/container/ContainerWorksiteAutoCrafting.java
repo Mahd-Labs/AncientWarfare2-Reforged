@@ -42,18 +42,20 @@ public class ContainerWorksiteAutoCrafting extends ContainerTileBase<TileAutoCra
 		Slot slot;
 		int x2, y2, slotNum;
 		for (int y1 = 0; y1 < 2; y1++) {
-			y2 = y1 * 18 + 8 + 4 * 18 + 4 + 4;
+			//relaid screen: Resources in 2 rows under the crafting block
+			y2 = y1 * 18 + 104;
 			for (int x1 = 0; x1 < 9; x1++) {
-				x2 = x1 * 18 + 8;
+				x2 = x1 * 18 + 16;
 				slotNum = y1 * 9 + x1;
 				slot = new SlotItemHandler(tileEntity.resourceInventory, slotNum, x2, y2);
 				addSlotToContainer(slot);
 			}
 		}
 
-		y2 = 8 + 3 * 18 + 4;
+		//Output as a 3 x 3 right of the crafting block
 		for (int x1 = 0; x1 < 9; x1++) {
-			x2 = x1 * 18 + 8;
+			x2 = 196 + (x1 % 3) * 18;
+			y2 = 34 + (x1 / 3) * 18;
 			slotNum = x1;
 			slot = new SlotItemHandler(tileEntity.outputInventory, slotNum, x2, y2) {
 				@Override
@@ -64,8 +66,7 @@ public class ContainerWorksiteAutoCrafting extends ContainerTileBase<TileAutoCra
 			addSlotToContainer(slot);
 		}
 
-		int y1 = 8 + 8 + 3 * 18 + 2 * 18 + 4 + 4 + 18;
-		y1 = this.addPlayerSlots(y1);
+		addPlayerSlots(48, 144, 4);
 	}
 
 	@Override

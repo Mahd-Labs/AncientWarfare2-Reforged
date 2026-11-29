@@ -71,6 +71,21 @@ public abstract class GuiElement {
 		this.height = height;
 	}
 
+	/* checks (showcase GUI pass): visibility and tooltip, read only */
+	public boolean isVisibleForChecks() {
+		return visible;
+	}
+
+	/* checks (showcase GUI pass): x, y, width and height on the screen, read only */
+	public int[] getBoundsForChecks() {
+		return new int[] {renderX, renderY, width, height};
+	}
+
+	@javax.annotation.Nullable
+	public Tooltip getTooltipForChecks() {
+		return tooltip;
+	}
+
 	public void setVisible(boolean visible) {
 		this.visible = visible;
 	}
@@ -166,7 +181,9 @@ public abstract class GuiElement {
 	 * checks for tooltip-rendering for this gui-element.
 	 */
 	public void postRender(int mouseX, int mouseY, float partialTick, long tick, ITooltipRenderer rend) {
-		if (tooltip == null) {
+		if (tooltip == null || !visible) {
+			//progression redesign fix: a hidden element shows no tooltip either (the hidden Promote button did)
+			hoverStart = -1;
 			return;
 		}
 		if (isMouseOverElement(mouseX, mouseY)) {
@@ -181,6 +198,15 @@ public abstract class GuiElement {
 		}
 	}
 
+	/* text cut to fit maxWidth with "…" at the end; the text itself when it fits */
+	public static String fitWithEllipsis(String text, int maxWidth) {
+		net.minecraft.client.gui.Font font = Minecraft.getInstance().font;
+		if (font.width(text) <= maxWidth) {
+			return text;
+		}
+		return font.plainSubstrByWidth(text, Math.max(0, maxWidth - font.width("…"))) + "…";
+	}
+
 	public void setTooltip(Tooltip tip) {
 		this.tooltip = tip;
 	}
@@ -191,7 +217,8 @@ public abstract class GuiElement {
 
 	public void addTooltip(String text, int maxWidthInChars) {
 		// wrap around \n characters
-		List<String> textLines = Arrays.asList(I18n.get(text).split("\\\\n"));
+		//a lang key is translated; text that is already translated (it may hold "%") is used as it is
+		List<String> textLines = Arrays.asList((I18n.exists(text) ? I18n.get(text) : text).split("\\\\n"));
 
 		// perform additional word-wrapping to maxWidthInChars, if required
 		List<String> textLinesWrapped = new ArrayList<>();
@@ -221,7 +248,7 @@ public abstract class GuiElement {
 
 		height = 0;
 		for (int i = 0; i < textLinesWrapped.size(); i++) {
-			tooltip.addTooltipElement(new Label(0, height, textLinesWrapped.get(i)));
+			tooltip.addTooltipElement(Label.literal(0, height, textLinesWrapped.get(i)));
 			height = addLineSpacing(height, i, textLinesWrapped.size());
 		}
 		this.renderTooltip = true;
@@ -257,11 +284,14 @@ public abstract class GuiElement {
 			addTooltip(I18n.get(tooltipFound));
 	}
 
+	/*
+	 * Progression redesign fix: asks the language whether the key exists. 1.12/1.0 compared I18n.get(key)
+	 * with the key, but for an unknown key that contains "%" (a label showing "+0% health") I18n.get returns
+	 * "Format error: ...", which differs from the key; every tooltip line then got a tooltip of its own without end
+	 * (StackOverflowError when the screen was built).
+	 */
 	private boolean isTooltipAvailable(String key) {
-		String translated = I18n.get(key);
-		if (!translated.equals(key))
-			return true;
-		return false;
+		return I18n.exists(key);
 	}
 
 	public boolean selected() {

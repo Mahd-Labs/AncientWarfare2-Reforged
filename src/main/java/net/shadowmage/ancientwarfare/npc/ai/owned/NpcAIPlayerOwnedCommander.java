@@ -40,6 +40,7 @@ public class NpcAIPlayerOwnedCommander extends NpcAI<NpcBase> {
 		AABB bb = npc.getBoundingBox().inflate(dist, dist / 2, dist);
 		List<NpcBase> potentialTargets = npc.level().getEntitiesOfClass(NpcBase.class, bb,
 				n -> n != null && canBeCommanded(n) && isNotCommander(n) && !n.hasEffect(effect.getEffect()));
+		net.shadowmage.ancientwarfare.core.util.CostCounters.entityScan(npc, potentialTargets.size());
 		for (NpcBase npcBase : potentialTargets) {
 			npcBase.addEffect(new MobEffectInstance(effect));
 		}

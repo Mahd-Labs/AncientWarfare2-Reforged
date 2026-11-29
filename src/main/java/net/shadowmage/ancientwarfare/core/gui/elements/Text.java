@@ -1,11 +1,11 @@
 package net.shadowmage.ancientwarfare.core.gui.elements;
 
+import net.shadowmage.ancientwarfare.core.gui.theme.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.shadowmage.ancientwarfare.core.gui.GuiContainerBase.ActivationEvent;
 import net.shadowmage.ancientwarfare.core.gui.Listener;
 import net.shadowmage.ancientwarfare.core.interfaces.IWidgetSelection;
-import net.shadowmage.ancientwarfare.core.util.RenderTools;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.HashSet;
@@ -23,6 +23,7 @@ import java.util.Set;
 public class Text extends GuiElement {
 
 	TextValidator textValidator = new TextValidator();
+	private boolean search;
 	IWidgetSelection selector;
 	String text;
 	int cursorIndex;
@@ -39,6 +40,19 @@ public class Text extends GuiElement {
 		addAllowedChars();
 	}
 
+	/*
+	 * Marks this field as a search: one right click empties it and selects it (as the search fields of the common item
+	 * list mods do). Other fields never empty on a right click; it only selects them.
+	 */
+	public Text markSearch() {
+		search = true;
+		return this;
+	}
+
+	public boolean isSearch() {
+		return search;
+	}
+
 	protected void addAllowedChars() {
 		this.textValidator.addValidChars(allowedChars);
 		this.textValidator.addValidChars(allowedCharSymbols);
@@ -51,11 +65,12 @@ public class Text extends GuiElement {
 			@Override
 			public boolean onEvent(GuiElement widget, ActivationEvent evt) {
 				if (enabled && visible && isMouseOverElement(evt.mx, evt.my)) {
-					if (selected && evt.mButton == 1) {
+					if (search && evt.mButton == 1) {
+						//only a search field empties on a right click (the first one), and takes the keyboard; a name or
+						//number field keeps its text however often it is right-clicked (1.12 emptied any selected field)
 						String oldText = text;
 						setText("");
 						onTextUpdated(oldText, text);
-						return false;
 					}
 					setSelected(true);
 					selector.onWidgetSelected(Text.this);
@@ -310,20 +325,15 @@ public class Text extends GuiElement {
 
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		//lt-grey, for outline box
-		RenderTools.renderColoredQuad(graphics, renderX, renderY, renderX + width, renderY + height, 0.9f, 0.9f, 0.9f, 1.f);
-
-		//black, for the input box
-		RenderTools.renderColoredQuad(graphics, renderX + 1, renderY + 1, renderX + width - 1, renderY + height - 1, 0.0f, 0.0f, 0.0f, 1.f);
-
-		graphics.drawString(Minecraft.getInstance().font, text, renderX + 2, renderY + 2, enabled ? 0xffffffff : 0xA9A9A9ff, false);
+		Theme.blit(graphics, Theme.Sprite.FIELD, renderX, renderY, width, height);
+		graphics.drawString(Minecraft.getInstance().font, text, renderX + 2, renderY + 2, (enabled ? Theme.Colour.FIELD_TEXT : Theme.Colour.FIELD_TEXT_OFF).get(), false);
 
 		if (selected) {
 			int w = 0;
 			for (int i = 0; i < cursorIndex && i < text.length(); i++) {
 				w += Minecraft.getInstance().font.width(String.valueOf(text.charAt(i)));
 			}
-			graphics.drawString(Minecraft.getInstance().font, "_", renderX + 2 + w, renderY + 3, 0xffff0000, false);
+			graphics.drawString(Minecraft.getInstance().font, "_", renderX + 2 + w, renderY + 3, Theme.Colour.FIELD_CARET.get(), false);
 		}
 
 		graphics.setColor(1.0f, 1.0f, 1.0f, 1.f);

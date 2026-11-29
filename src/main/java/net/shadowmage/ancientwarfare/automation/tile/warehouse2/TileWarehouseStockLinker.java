@@ -76,6 +76,11 @@ public class TileWarehouseStockLinker extends TileControlled implements IOwnable
 	}
 
 	public boolean getEqualityHandle() {
+		//no warehouse, or one not loaded: no signal whatever the rules say, as storage mods' level emitters do (1.0 gave
+		//one when a rule held for a count of 0, e.g. "< 5"). The rules themselves are kept.
+		if (getController().isEmpty()) {
+			return false;
+		}
 		if (!filters.isEmpty()) {
 			for (WarehouseStockFilter stockFilter : filters) {
 				if (handleEqualitySign(stockFilter, stockFilter.getCompareValue(), stockFilter.getQuantity())) {
@@ -92,10 +97,9 @@ public class TileWarehouseStockLinker extends TileControlled implements IOwnable
 	private void recountFilters() {
 		Optional<TileWarehouseBase> controller = getController();
 		if (!controller.isPresent()) {
+			//no warehouse (unloaded or briefly gone): only the shown count goes to 0; the player's sign and value stay
 			for (WarehouseStockFilter filter : this.filters) {
 				filter.setQuantity(0);
-				filter.setEqualitySignType((byte) 0);
-				filter.setCompareValue(0);
 			}
 		} else {
 			if (controller.get().isActive()) {
@@ -126,7 +130,7 @@ public class TileWarehouseStockLinker extends TileControlled implements IOwnable
 
 	@Override
 	public boolean isValidController(IControllerTile tile) {
-		return (tile instanceof TileWarehouseBase);
+		return tile instanceof TileWarehouseBase warehouse && !warehouse.isRemoved();
 	}
 
 	@Override

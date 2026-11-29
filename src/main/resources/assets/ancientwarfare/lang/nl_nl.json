@@ -603,5 +603,8 @@
  "tile.warehouse_storage.2.name": "Grote Warenhuis Berging",
  "tile.waterwheel_generator.0.name": "Waterwiel Generator",
  "tile.windmill_blade.name": "Windmollen Blaad",
- "tile.windmill_generator.0.name": "Windmollen Controller"
+ "tile.windmill_generator.0.name": "Windmollen Controller",
+ "guistrings.npc.bard_length_seconds": "Lengte (s)",
+ "guistrings.npc.bard_min_delay": "Min Vertraging",
+ "guistrings.npc.bard_max_delay": "Max Vertraging"
 }

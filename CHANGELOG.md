@@ -1,22 +1,54 @@
 # Changelog
 
+## 2.7.0-reforged.2.0.0-beta.1 (beta, 2026-11-29)
+
+The first beta of the 2.0 redesign. **Back up first: a world opened in the beta cannot go back to 1.0.x.** 1.0.1 stays
+the stable file. Full notes, known gaps and config keys: [docs/RELEASE-NOTES-2.0.0-beta.1.md](docs/RELEASE-NOTES-2.0.0-beta.1.md).
+- No research needed: every item can be crafted from the start, most recipes in the ordinary crafting table (siege
+  vehicles, parts and most ammunition still in the engineering station). Cheaper worker; simpler food bundle.
+- NPC tiers 1 to 3 with promotion from level 10; levels earned are kept as a bonus.
+- NPCs are crafted by class (soldier, archer, medic, commander, farmer, lumberjack, miner, craftsman) and arrive
+  empty-handed.
+- Warehouse Armoury: equips your NPCs with weapons, tools, armour and arrows from the warehouse.
+- Archers use real arrows from a quiver; without arrows they shoot slower.
+- Warehouse Port for pipes and hoppers; Network Link for AE2 and Refined Storage 2.
+- FTB Teams (new, untested): party members are teammates, mutual allies are friends.
+- Shorter, smarter waits when NPCs can't reach the armoury, a worksite or a bed; the look-at panel says what an NPC
+  is waiting for.
+- Workers work under a roof in rain; couriers ignore weather; non-combat NPCs use the town hall as home and its
+  nearest free bed; fleeing NPCs run from danger at home too; NPCs unjam in doorways.
+- Workers can be sent to a worksite with the baton or a Work Pointer; workers search the town hall's whole range.
+- Worksites say why they are not working; clearer Sides and routing screens; quarry throw-away slots.
+- The fruit farm picks fruit that other mods hand out on right-click (Pam's HarvestCraft 2, Mama's Herbs and
+  Harvest, Farmer's Delight tomatoes, others found automatically).
+- New: the command wheel (hold H with the baton) and the look-at panel for your NPCs and worksites.
+- Another mod's code can no longer crash a worksite or NPC (as in 1.0.1, plus a status line naming what is skipped).
+  A skipped block or a resting worksite now waits 1 minute first, longer only if it fails again (up to 5 minutes,
+  1.0.1 always waited 5); a replaced block is worked on again at once.
+- Fixed: a new farm's area was wider than its size limit, so it lay partly outside what could be set, could not be
+  set back to its default after shrinking, and could not be moved (issue 5). New farms and warehouses start 5 x 4;
+  a wider area can be moved and shrunk.
+- An NPC can no longer be ordered to guard itself (it stood still for good and never went to the armoury for
+  upgrades or armour); a saved self-guard order loads as no order.
+- Faction NPC ids without dots (fixes a crash with LambDynamicLights); old ids still load. Optional Epic Fight
+  combat animations, off by default.
+- Fixes: items lost or doubled on chunk unload, a faction-standing server crash, and more.
+- Old NPCs keep working; old archers start with an empty quiver. Old Combat NPC and Worker spawner items still work
+  but can't be crafted any more.
+- Known gaps: the research book and station do nothing; no tier 4 yet; Farmer's Delight tomato vines and rice in the
+  crop farm; numbers not balanced.
+
 ## 2.7.0-reforged.1.0.1 (2026-11-24)
 
 Crash fixes for mod packs. No packet, registry id or save format changed: 1.0.0 worlds load as before, and a world
 saved by 1.0.1 still opens in 1.0.0.
 - Fixed: the crop farm crashed the server when it fertilized Farmer's Delight tomato vines (issue 4). After bone
   meal the farm checked the new block with the old block's state.
-- Fixed: incompatible blocks in farms and other worksites no longer crash the server. They are ignored for
-  5 minutes, retried, and then ignored again. The server log names the bad block the first time, and compatible
-  blocks work as normal. The same goes for other mods' animals in the animal farm and fishing loot in the fish farm.
-- Fixed: an auto crafting station no longer crashes the server when another mod's recipe fails. It rests for
-  5 minutes and tries again.
-- Fixed: a siege shot no longer crashes the server when the block it breaks fails. The block is left standing.
-- Fixed: NPCs looking for a bed no longer crash the server on mod beds that lack the vanilla bed properties. Such
-  beds are ignored.
-- Fixed: mod food with unusual food code no longer crashes the server when an NPC checks it. It does not count as
-  food for NPCs.
-- Fixed: a sleeping NPC on another mod's bed-like block no longer crashes the client.
+- Worksites no longer take the server down when another mod's block, entity, loot or recipe code throws inside
+  them (crop, fruit and tree farm, quarry, fish farm, animal farm, auto crafting). The worksite skips that block
+  or rests for five minutes and writes one line to the log.
+- The same protection for siege shots that break blocks, for NPCs looking for a bed (mod beds without the vanilla
+  bed properties), for mod food with unusual food code, and for drawing a sleeping NPC on the client.
 
 ## 2.7.0-reforged.1.0.0 (2026-11-17)
 

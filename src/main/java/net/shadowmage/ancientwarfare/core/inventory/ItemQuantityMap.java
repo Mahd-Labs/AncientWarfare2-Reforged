@@ -9,6 +9,8 @@ import net.shadowmage.ancientwarfare.AncientWarfare;
 import net.shadowmage.ancientwarfare.core.AncientWarfareCore;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -18,15 +20,48 @@ public class ItemQuantityMap {
 	private final Map<ItemHashEntry, Integer> map = new HashMap<>();
 
 	/*
+	 * Told when a key goes into the map that was not in it, when one leaves, and when the map is cleared. The map field is
+	 * private, so every change passes the methods below; null for every map but a warehouse's cache.
+	 */
+	public interface KindListener {
+		void kindAdded(ItemHashEntry kind);
+
+		void kindRemoved(ItemHashEntry kind);
+
+		void cleared();
+	}
+
+	@Nullable
+	private KindListener listener;
+	/* raised by every change of a count or a key, never by a read: a full listing can be kept until it moves */
+	private int changeCount;
+
+	public void setKindListener(@Nullable KindListener listener) {
+		this.listener = listener;
+	}
+
+	public int changeCount() {
+		return changeCount;
+	}
+
+	private void added(ItemHashEntry kind) {
+		if (listener != null) {
+			listener.kindAdded(kind);
+		}
+	}
+
+	private void removed(ItemHashEntry kind) {
+		if (listener != null) {
+			listener.kindRemoved(kind);
+		}
+	}
+
+	/*
 	 * is not a PUT operation -- merges quantities (values) instead of overwriting
 	 */
 	public void addAll(ItemQuantityMap incoming) {
-		for (ItemHashEntry entry : incoming.map.keySet()) {
-			if (map.containsKey(entry)) {
-				map.put(entry, map.get(entry) + incoming.getCount(entry));
-			} else {
-				map.put(entry, incoming.map.get(entry));
-			}
+		for (Map.Entry<ItemHashEntry, Integer> e : incoming.map.entrySet()) {
+			mergeCount(e.getKey(), e.getValue());
 		}
 	}
 
@@ -48,15 +83,13 @@ public class ItemQuantityMap {
 				remove(entry);
 			} else {
 				map.put(entry, currentCount - countToRemove);
+				changeCount++;
 			}
 		}
 	}
 
 	public int getCount(ItemHashEntry entry) {
-		if (map.containsKey(entry)) {
-			return map.get(entry);
-		}
-		return 0;
+		return map.getOrDefault(entry, 0);
 	}
 
 	public int getCount(ItemStack item) {
@@ -68,10 +101,16 @@ public class ItemQuantityMap {
 	}
 
 	private void addCount(ItemHashEntry entry, int count) {
-		if (!map.containsKey(entry)) {
-			map.put(entry, count);
-		} else {
-			map.put(entry, map.get(entry) + count);
+		mergeCount(entry, count);
+	}
+
+	/* one map operation; the size tells whether the key is new */
+	private void mergeCount(ItemHashEntry entry, int count) {
+		int before = map.size();
+		map.merge(entry, count, Integer::sum);
+		changeCount++;
+		if (map.size() != before) {
+			added(entry);
 		}
 	}
 
@@ -79,19 +118,27 @@ public class ItemQuantityMap {
 		decreaseCount(new ItemHashEntry(item), count);
 	}
 
-	private void decreaseCount(ItemHashEntry entry, int count) {
-		if (map.containsKey(entry)) {
-			int itemCount = map.get(entry) - count;
-			if (itemCount <= 0) {
-				map.remove(entry);
-			} else {
-				map.put(entry, itemCount);
-			}
+	/* by the key itself (callers that hold one build no new key) */
+	public void decreaseCount(ItemHashEntry entry, int count) {
+		Integer current = map.get(entry);
+		if (current == null) {
+			return;
+		}
+		int itemCount = current - count;
+		changeCount++;
+		if (itemCount <= 0) {
+			map.remove(entry);
+			removed(entry);
+		} else {
+			map.put(entry, itemCount);
 		}
 	}
 
 	public void remove(ItemHashEntry entry) {
-		map.remove(entry);
+		if (map.remove(entry) != null) {
+			changeCount++;
+			removed(entry);
+		}
 	}
 
 	public void put(ItemStack item, int count) {
@@ -99,15 +146,23 @@ public class ItemQuantityMap {
 	}
 
 	public void put(ItemHashEntry wrap, int count) {
-		map.put(wrap, count);
+		changeCount++;
+		if (map.put(wrap, count) == null) {
+			added(wrap);
+		}
 	}
 
 	public void clear() {
 		this.map.clear();
+		changeCount++;
+		if (listener != null) {
+			listener.cleared();
+		}
 	}
 
+	/* read only: a write through it would pass the listener by */
 	public Set<ItemHashEntry> keySet() {
-		return map.keySet();
+		return Collections.unmodifiableSet(map.keySet());
 	}
 
 	public boolean contains(ItemHashEntry entry) {
@@ -138,8 +193,9 @@ public class ItemQuantityMap {
 		return items;
 	}
 
+	/* read only: a write through it would pass the listener by */
 	public Map<ItemHashEntry, Integer> getItemCounts() {
-		return map;
+		return Collections.unmodifiableMap(map);
 	}
 
 	public void readFromNBT(CompoundTag tag) {
@@ -156,9 +212,9 @@ public class ItemQuantityMap {
 		if (!entry.getItemStack().isEmpty()) {
 			int qty = entryTag.getInt("quantity");
 			if (qty == 0) { // when deserializing from NBT just remove all entries with 0
-				map.remove(entry);
+				remove(entry);
 			} else {
-				map.put(entry, qty);
+				put(entry, qty);
 			}
 		} else {
 			AncientWarfare.LOG.warn("Unable to read item from NBT into quantity map, probably no longer exists. {}", itemTag.toString());

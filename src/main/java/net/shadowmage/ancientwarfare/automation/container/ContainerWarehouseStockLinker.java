@@ -18,7 +18,7 @@ public class ContainerWarehouseStockLinker extends ContainerTileBase<TileWarehou
 		super(player, x, y, z);
 		filters.addAll(tileEntity.getFilters());
 		tileEntity.addViewer(this);
-		addPlayerSlots((256 - (9 * 18)) / 2, 88, 4);
+		addPlayerSlots(48, 128, 4); //relaid screen, under the list
 	}
 
 	@Override

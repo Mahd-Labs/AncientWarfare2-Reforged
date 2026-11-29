@@ -54,6 +54,12 @@ public final class AncientWarfareCoreClient {
 		ManualContentRegistry.setCurrentLanguage(() -> Minecraft.getInstance().getLanguageManager().getSelected());
 		RegistryLoader.registerParser(new ManualContentRegistry.ManualContentParser());
 
+		//research notes tell from the local player whether their research is known; without this every note read "missing goal"
+		net.shadowmage.ancientwarfare.core.item.ItemResearchNotes.clientPlayerName = () -> {
+			Minecraft mc = Minecraft.getInstance();
+			return mc.player != null ? mc.player.getGameProfile().getName() : null;
+		};
+
 		AWCraftingManager.setClientRecipeManager(() -> {
 			Minecraft mc = Minecraft.getInstance();
 			return mc.level != null ? mc.level.getRecipeManager() : null;
@@ -64,6 +70,11 @@ public final class AncientWarfareCoreClient {
 
 		container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
 
+		//Inventory Profiles Next reads its hints when a world is joined, so writing them here is in time
+		net.shadowmage.ancientwarfare.core.compat.ipn.IpnHints.writeIfIpnPresent();
+
 		NeoForge.EVENT_BUS.addListener(SilentSoundFilter::onPlaySound);
+		//the server's rules are forgotten when leaving a server (PacketServerRules)
+		NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut evt) -> net.shadowmage.ancientwarfare.core.network.ServerRules.clear());
 	}
 }

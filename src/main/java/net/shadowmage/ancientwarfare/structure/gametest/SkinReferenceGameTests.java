@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /*
- * rc.2 (owner's play check: "Angry Townsman" rendered with the missing texture): every NPC skin that a bundled template
+ * rc.2 ("Angry Townsman" rendered with the missing texture in a play check): every NPC skin that a bundled template
  * can select - a fixed skin (npcTypeSkin) or a skin group (npcTypeName) in a spawner or entity rule of any .aws / .awt
  * file - resolves to a skin_pack file in the mod, through the same reading as an NPC loaded from the template.
  */

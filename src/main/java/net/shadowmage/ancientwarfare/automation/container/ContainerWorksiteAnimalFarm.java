@@ -5,20 +5,13 @@ import net.shadowmage.ancientwarfare.automation.tile.worksite.WorkSiteAnimalFarm
 
 public class ContainerWorksiteAnimalFarm extends ContainerWorksiteBase<WorkSiteAnimalFarm> {
 
+	/* the tabbed layout (as the crop farm): Output, the groups under it, the player, 192 x 240 */
 	public ContainerWorksiteAnimalFarm(Player player, int x, int y, int z) {
-		super(player, x, y, z);
-
-		int layerY = 78;
-
-		frontLabel = layerY;
-		layerY += LABEL_GAP;
-		layerY = addSlots(tileEntity.foodInventory, 8, layerY) + 4;
-		bottomLabel = layerY;
-		layerY += LABEL_GAP;
-		layerY = addSlots(tileEntity.toolInventory, 8, layerY) + 4;
-		playerLabel = layerY;
-		layerY += LABEL_GAP;
-		guiHeight = addPlayerSlots(layerY) + 8;
+		super(player, x, y, z, 16, 42);
+		addSlots(tileEntity.foodInventory, 16, 112);
+		addSlots(tileEntity.toolInventory, 108, 112);
+		addPlayerSlots(16, 138, 4);
+		guiHeight = 240;
 	}
 
 }

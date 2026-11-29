@@ -22,7 +22,7 @@ public class ContainerNpcPlayerOwnedTrade extends ContainerNpcBase<NpcTrader> {
 		this.tradeList = entity.getTradeList();
 		this.entity.startTrade(player);
 
-		addPlayerSlots();
+		addPlayerSlots(48, 164, 0); //the dark set: under the strip at 140, hotbar at 218
 		this.hand = EntityTools.getHandHoldingItem(entity, AWCoreItems.BACKPACK.get());
 		storage = hand != null ? InventoryTools.getItemHandlerFrom(entity.getItemInHand(hand)).orElse(null) : null;
 		if (storage != null) {

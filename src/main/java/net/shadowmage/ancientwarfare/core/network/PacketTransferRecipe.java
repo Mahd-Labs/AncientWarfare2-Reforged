@@ -7,7 +7,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
-import net.shadowmage.ancientwarfare.core.config.AWCoreStatics;
 import net.shadowmage.ancientwarfare.core.container.ICraftingContainer;
 import net.shadowmage.ancientwarfare.core.crafting.AWCraftingManager;
 import net.shadowmage.ancientwarfare.core.crafting.ICraftingRecipe;
@@ -16,7 +15,6 @@ import net.shadowmage.ancientwarfare.core.util.InventoryTools;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Optional;
 
 /*
  * client -> server: JEI "+" button on the engineering station, auto crafting worksite or warehouse crafting station
@@ -70,13 +68,7 @@ public class PacketTransferRecipe extends PacketBase {
 		if (!recipe.isValid()) {
 			return;
 		}
-		Optional<String> research = recipe.getNeededResearch();
-		if (AWCoreStatics.useResearchSystem && research.isPresent()) {
-			String crafter = craftingContainer.getCraftingMemoryContainer().getCrafterName();
-			if (crafter == null || !AWCraftingManager.canPlayerCraft(player.level(), crafter, research.get())) {
-				return;
-			}
-		}
+		//progression redesign: no recipe needs research, so no research book or research check here any more
 
 		if (craftingContainer.pushCraftingMatrixToInventories()) {
 			IItemHandler handler = new CombinedInvWrapper(craftingContainer.getInventories());

@@ -25,6 +25,9 @@ public class AncientWarfare {
 	public static final Logger LOG = LogManager.getLogger(MOD_ID);
 
 	public AncientWarfare(IEventBus modBus, ModContainer container) {
+		if (!net.neoforged.fml.loading.FMLEnvironment.production) {
+			net.shadowmage.ancientwarfare.gametest.GameTestSupport.init(); //GameTest server: fixed noon and clear sky, dev only
+		}
 		NetworkHandler.INSTANCE.registerNetwork(modBus);
 		AncientWarfareCore.init(modBus, container);
 		AncientWarfareAutomation.init(modBus, container);

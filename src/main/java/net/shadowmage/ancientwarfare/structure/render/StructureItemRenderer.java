@@ -65,7 +65,10 @@ public class StructureItemRenderer extends BlockEntityWithoutLevelRenderer {
 			//1.12 WoodenCoffinRenderer.renderItem
 			ResourceLocation texture = ResourceLocation.fromNamespaceAndPath("ancientwarfare", "textures/model/structure/coffin_" + ItemBlockWoodenCoffin.getVariant(stack).getSerializedName() + ".png");
 			pose.pushPose();
-			VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
+			//back faces culled, as the placed coffin (WoodenCoffinRenderer): the lid is a box 0 high, its top and underside
+			//lie at one depth and fought without culling. The item's display transforms only rotate and scale up (no
+			//mirroring), so culling hides only faces turned away in the hands, slots, on the ground and in frames
+			VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutout(texture));
 			coffinModel.renderAll(pose, buffer, packedLight, packedOverlay, -1);
 			pose.popPose();
 		} else if (item == AWStructureBlocks.STONE_COFFIN_ITEM.get()) {

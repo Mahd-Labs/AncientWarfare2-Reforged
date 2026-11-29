@@ -55,7 +55,44 @@ public abstract class TileWarehouseBase extends TileWorksiteBounded implements I
 	private final Set<TileWarehouseInterface> interfacesToEmpty = new HashSet<>();
 
 	protected WarehouseStorageMap storageMap = new WarehouseStorageMap();
-	protected ItemQuantityMap cachedItemMap = new ItemQuantityMap();
+	protected final ItemQuantityMap cachedItemMap = new ItemQuantityMap();
+
+	/*
+	 * The stored kinds that are gear (ArmouryRules.isGear), kept by the cache's listener: an armoury walks these instead of
+	 * every stored kind. No counts here (a kind in the cache has its count there); gearVersion moves exactly when this set
+	 * changes.
+	 */
+	private final java.util.Map<net.shadowmage.ancientwarfare.core.inventory.ItemHashEntry, ItemStack> gearKinds = new java.util.HashMap<>();
+	private final java.util.Map<net.shadowmage.ancientwarfare.core.inventory.ItemHashEntry, ItemStack> gearKindsView = java.util.Collections.unmodifiableMap(gearKinds);
+	private int gearVersion;
+
+	{
+		cachedItemMap.setKindListener(new ItemQuantityMap.KindListener() {
+			@Override
+			public void kindAdded(net.shadowmage.ancientwarfare.core.inventory.ItemHashEntry kind) {
+				ItemStack stack = kind.getItemStack();
+				if (net.shadowmage.ancientwarfare.automation.armoury.ArmouryRules.isGear(stack)) {
+					gearKinds.put(kind, stack);
+					gearVersion++;
+				}
+			}
+
+			@Override
+			public void kindRemoved(net.shadowmage.ancientwarfare.core.inventory.ItemHashEntry kind) {
+				if (gearKinds.remove(kind) != null) {
+					gearVersion++;
+				}
+			}
+
+			@Override
+			public void cleared() {
+				if (!gearKinds.isEmpty()) {
+					gearKinds.clear();
+					gearVersion++;
+				}
+			}
+		});
+	}
 
 	private final Set<ContainerWarehouseControl> viewers = new HashSet<>();
 	private final Set<ContainerWarehouseCraftingStation> craftingViewers = new HashSet<>();
@@ -278,6 +315,7 @@ public abstract class TileWarehouseBase extends TileWorksiteBounded implements I
 		BlockPos max = getWorkBoundsMax();
 		BlockPos min = getWorkBoundsMin();
 		List<BlockEntity> tiles = WorldTools.getTileEntitiesInArea(level, min.getX() - 1, min.getY(), min.getZ() - 1, max.getX() + 1, max.getY(), max.getZ() + 1);
+		net.shadowmage.ancientwarfare.core.util.CostCounters.blockScan(worldPosition, tiles.size());
 		for (BlockEntity te : tiles) {
 			//a tile that still points at a controller that is gone (its chunk was unloaded while the tile's chunk stayed)
 			//is taken over as well; 1.12 only took tiles without any controller and left those orphaned
@@ -290,6 +328,7 @@ public abstract class TileWarehouseBase extends TileWorksiteBounded implements I
 
 	private void recountInventory() {
 		cachedItemMap.clear();
+		net.shadowmage.ancientwarfare.core.util.CostCounters.blockScan(worldPosition, storageTiles.size());
 		for (IWarehouseStorageTile tile : storageTiles) {
 			tile.addItems(cachedItemMap);
 		}
@@ -318,6 +357,10 @@ public abstract class TileWarehouseBase extends TileWorksiteBounded implements I
 	}
 
 	public final void updateViewers() {
+		//the ports rebuild their view lazily, at most once a tick (pipes may be mid-loop on a slot now)
+		for (TileWarehousePort port : portTiles) {
+			port.markViewDirty();
+		}
 		for (ContainerWarehouseControl viewer : viewers) {
 			viewer.onWarehouseInventoryUpdated();
 		}
@@ -332,6 +375,11 @@ public abstract class TileWarehouseBase extends TileWorksiteBounded implements I
 		for (ContainerWarehouseCraftingStation viewer : craftingViewers) {
 			viewer.onWarehouseInventoryUpdated();
 		}
+	}
+
+	/* GameTests: a stand-in storage block (one that gives less than it reports) */
+	public void addStorageTileForTests(IWarehouseStorageTile tile) {
+		addStorageTile(tile);
 	}
 
 	private void addStorageTile(IWarehouseStorageTile tile) {
@@ -422,6 +470,50 @@ public abstract class TileWarehouseBase extends TileWorksiteBounded implements I
 		linker.onWarehouseInventoryUpdated();
 	}
 
+	/* ports: other mods' pipes and hoppers reach the store through them; they need nothing from the worker queue */
+	private final Set<TileWarehousePort> portTiles = new HashSet<>();
+
+	private void addPort(TileWarehousePort port) {
+		if (level.isClientSide) {
+			return;
+		}
+		portTiles.add(port);
+		port.setController(this);
+		onPortsChanged();
+	}
+
+	/* a port in IN or BOTH mode is linked: the interfaces then refuse items not on their lists */
+	public boolean hasInPort() {
+		for (TileWarehousePort port : portTiles) {
+			if (!port.isRemoved() && port.getSettings().mode != PortSettings.Mode.OUT) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/* a port was linked, unlinked or changed its mode: the interface screens show whether they are strict */
+	public void onPortsChanged() {
+		for (TileWarehouseInterface iface : interfaceTiles) {
+			iface.onStrictChanged();
+		}
+	}
+
+	/* armouries hand out from this warehouse; like the stock viewer they need nothing from the worker queue */
+	private final Set<net.shadowmage.ancientwarfare.automation.armoury.TileArmoury> armouryTiles = new HashSet<>();
+
+	private void addArmoury(net.shadowmage.ancientwarfare.automation.armoury.TileArmoury armoury) {
+		if (level.isClientSide) {
+			return;
+		}
+		armouryTiles.add(armoury);
+		armoury.setController(this);
+	}
+
+	public Set<net.shadowmage.ancientwarfare.automation.armoury.TileArmoury> getArmouries() {
+		return java.util.Collections.unmodifiableSet(armouryTiles);
+	}
+
 	private void removeStockLinker(TileWarehouseStockLinker tile) {
 		stockLinkerPositions.remove(tile.getBlockPos());
 	}
@@ -436,6 +528,10 @@ public abstract class TileWarehouseBase extends TileWorksiteBounded implements I
 			addStockViewer((TileWarehouseStockViewer) tile);
 		} else if (tile instanceof TileWarehouseStockLinker) {
 			addStockLinker((TileWarehouseStockLinker) tile);
+		} else if (tile instanceof TileWarehousePort port) {
+			addPort(port);
+		} else if (tile instanceof net.shadowmage.ancientwarfare.automation.armoury.TileArmoury armoury) {
+			addArmoury(armoury);
 		}
 	}
 
@@ -449,6 +545,11 @@ public abstract class TileWarehouseBase extends TileWorksiteBounded implements I
 			removeStockViewer((TileWarehouseStockViewer) tile);
 		} else if (tile instanceof TileWarehouseStockLinker) {
 			removeStockLinker((TileWarehouseStockLinker) tile);
+		} else if (tile instanceof TileWarehousePort port) {
+			portTiles.remove(port);
+			onPortsChanged();
+		} else if (tile instanceof net.shadowmage.ancientwarfare.automation.armoury.TileArmoury armoury) {
+			armouryTiles.remove(armoury);
 		}
 	}
 
@@ -474,28 +575,103 @@ public abstract class TileWarehouseBase extends TileWorksiteBounded implements I
 		return cachedItemMap.getCount(layoutStack);
 	}
 
-	public void decreaseCountOf(ItemStack layoutStack, int i) {
+	/* takes up to i of the layout's kind out of the storage blocks; returns how many the storage blocks really gave */
+	public int decreaseCountOf(ItemStack layoutStack, int i) {
 		if (level.isClientSide) {
 			cachedItemMap.decreaseCount(layoutStack, i);
-			return;
+			return i;
 		}
 		List<IWarehouseStorageTile> dest = storageMap.getDestinations();
+		//one key for the whole take: each storage block asked and the count change use it
+		net.shadowmage.ancientwarfare.core.inventory.ItemHashEntry kind = new net.shadowmage.ancientwarfare.core.inventory.ItemHashEntry(layoutStack);
 		int found = 0;
+		int removed = 0;
 		for (IWarehouseStorageTile tile : dest) {
-			found = tile.getQuantityStored(layoutStack);
+			found = tile.getQuantityStored(kind);
 			if (found > 0) {
 				if (found > i) {
 					found = i;
 				}
-				i -= found;
-				tile.extractItem(layoutStack, found);
-				cachedItemMap.decreaseCount(layoutStack, found);
+				//the cache goes down by what the block gave, not by what it said it had (else it drifts low)
+				int given = tile.extractItem(kind, found);
+				i -= given;
+				removed += given;
+				cachedItemMap.decreaseCount(kind, given);
 				if (i <= 0) {
 					break;
 				}
 			}
 		}
 		updateViewers();
+		return removed;
+	}
+
+	/* the stored count of one kind (the warehouse's own key: no new key built per call) */
+	public int countOf(net.shadowmage.ancientwarfare.core.inventory.ItemHashEntry kind) {
+		return cachedItemMap.getCount(kind);
+	}
+
+	/* the kinds stored now and their counts, read only (the port builds its view from these) */
+	public java.util.Map<net.shadowmage.ancientwarfare.core.inventory.ItemHashEntry, Integer> storedKinds() {
+		return java.util.Collections.unmodifiableMap(cachedItemMap.getItemCounts());
+	}
+
+	/* how many of stack tryAdd would take now, without adding anything (the port's honest simulate) */
+	public int simulateAdd(ItemStack stack) {
+		int left = stack.getCount();
+		for (IWarehouseStorageTile tile : storageMap.getDestinations(stack)) {
+			left -= Math.min(left, Math.max(0, tile.getAvailableSpaceFor(stack)));
+			if (left <= 0) {
+				break;
+			}
+		}
+		return stack.getCount() - left;
+	}
+
+	/* the stored gear kinds (the warehouse's own stacks, count 1: read only); their counts are in storedCounts / countOf */
+	public java.util.Collection<ItemStack> gearKinds() {
+		return gearKindsView.values();
+	}
+
+	/* the same with their keys (for the count of each: countOf), read only */
+	public java.util.Map<net.shadowmage.ancientwarfare.core.inventory.ItemHashEntry, ItemStack> gearEntries() {
+		return gearKindsView;
+	}
+
+	/* moves exactly when the set of stored gear kinds changes */
+	public int gearVersion() {
+		return gearVersion;
+	}
+
+	/* moves at every change of a stored count or kind, never at a read: a full listing can be kept until it moves */
+	public int stockVersion() {
+		return cachedItemMap.changeCount();
+	}
+
+	/* the stored items and their counts, read only (an armoury reads its candidates here; it takes nothing) */
+	public java.util.Map<net.shadowmage.ancientwarfare.core.inventory.ItemHashEntry, Integer> storedCounts() {
+		return java.util.Collections.unmodifiableMap(cachedItemMap.getItemCounts());
+	}
+
+	/*
+	 * One item of layout's kind out of the storage blocks, or EMPTY when none is stored any more (another taker was
+	 * first, a storage block was broken). Free: no worker energy, as the crafting station takes.
+	 */
+	public ItemStack takeOne(ItemStack layout) {
+		if (level == null || level.isClientSide || layout.isEmpty()) {
+			return ItemStack.EMPTY;
+		}
+		ItemStack one = layout.copyWithCount(1);
+		//one key for the whole take (each storage block asked built its own before)
+		net.shadowmage.ancientwarfare.core.inventory.ItemHashEntry kind = new net.shadowmage.ancientwarfare.core.inventory.ItemHashEntry(one);
+		for (IWarehouseStorageTile tile : storageMap.getDestinations()) {
+			if (tile.getQuantityStored(kind) > 0 && tile.extractItem(kind, 1) > 0) {
+				cachedItemMap.decreaseCount(kind, 1);
+				updateViewers();
+				return one;
+			}
+		}
+		return ItemStack.EMPTY;
 	}
 
 	public ItemStack tryAdd(ItemStack stack) {

@@ -1,11 +1,11 @@
 package net.shadowmage.ancientwarfare.core.gui.elements;
 
+import net.shadowmage.ancientwarfare.core.gui.theme.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.language.I18n;
 import net.shadowmage.ancientwarfare.core.gui.GuiContainerBase.ActivationEvent;
 import net.shadowmage.ancientwarfare.core.gui.Listener;
-import net.shadowmage.ancientwarfare.core.util.RenderTools;
 
 public class Button extends GuiElement {
 
@@ -40,6 +40,22 @@ public class Button extends GuiElement {
 		});
 	}
 
+	/*
+	 * Keeps the button at this width: a longer text (another language) is cut with "…" and the whole text is added to
+	 * the tooltip, instead of the button growing over its neighbours. Call after the text is set.
+	 */
+	public Button setMaxWidth(int maxWidth) {
+		width = maxWidth;
+		String cut = fitWithEllipsis(text, maxWidth - 4);
+		if (!cut.equals(text)) {
+			String full = text;
+			this.text = cut;
+			addTooltip(full);
+		}
+		textX = (width - Minecraft.getInstance().font.width(this.text)) / 2;
+		return this;
+	}
+
 	public final void setText(String text) {
 		this.text = I18n.get(text);
 		int tw = Minecraft.getInstance().font.width(this.text);
@@ -53,14 +69,11 @@ public class Button extends GuiElement {
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		if (visible) {
-			int textureSize = 256;
-			int startX = 0;
-			int startY = enabled ? isMouseOverElement(mouseX, mouseY) ? 80 : 40 : 0;
-			int textColor = startY == 80 ? 0xa0a0a0ff : 0xffffffff;//grey or white
-			int usedWidth = 256;
-			int usedHeight = 40;
-			RenderTools.renderQuarteredTexture(graphics, widgetTexture1, textureSize, textureSize, startX, startY, usedWidth, usedHeight, renderX, renderY, width, height);
-			graphics.drawString(Minecraft.getInstance().font, text, renderX + textX, renderY + textY, textColor, true);
+			boolean hovered = enabled && isMouseOverElement(mouseX, mouseY);
+			Theme.Sprite sprite = !enabled ? Theme.Sprite.BUTTON_OFF : hovered ? Theme.Sprite.BUTTON_HOVER : Theme.Sprite.BUTTON;
+			Theme.Colour textColour = !enabled ? Theme.Colour.BUTTON_TEXT_OFF : hovered ? Theme.Colour.BUTTON_TEXT_HOVER : Theme.Colour.BUTTON_TEXT;
+			Theme.blit(graphics, sprite, renderX, renderY, width, height);
+			graphics.drawString(Minecraft.getInstance().font, text, renderX + textX, renderY + textY, textColour.get(), true);
 			graphics.setColor(1.f, 1.f, 1.f, 1.f);
 		}
 	}
