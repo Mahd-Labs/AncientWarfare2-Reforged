@@ -232,6 +232,32 @@ dependencies {
         localRuntime("dev.architectury:architectury-neoforge:${architectury_version}") { transitive = false }
     }
 
+    // Optional Ars Nouveau compat (npc/compat/arsnouveau): compile only, from Modrinth's maven; the jar carries no Ars
+    // class and needs no Ars Nouveau (GPL-3.0, as this mod; nothing bundled or copied). Dev runs load it with Curios and
+    // GeckoLib only when asked: -Pwith_arsnouveau=true, from local jars in -Pars_dir=<folder> (default
+    // optional-mods/ in the project folder; ars_dir can also be set in ~/.gradle/gradle.properties).
+    compileOnly("maven.modrinth:ars-nouveau:${arsnouveau_version}") { transitive = false }
+    def arsDir = project.findProperty('ars_dir') ?: "${projectDir}/optional-mods"
+    if (project.hasProperty('with_arsnouveau') && project.property('with_arsnouveau') == 'true') {
+        localRuntime files("${arsDir}/ars_nouveau-1.21.1-${arsnouveau_version}.jar",
+                "${arsDir}/curios-neoforge-${curios_version}.jar",
+                "${arsDir}/geckolib-neoforge-1.21.1-${geckolib_version}.jar")
+        // Ars Elemental (two of its glyphs are allowed for the Wizard): only with Ars, and only when asked:
+        // -Pwith_arselemental=true. Runtime only, no compile dependency: the compat names its glyphs by id strings.
+        if (project.hasProperty('with_arselemental') && project.property('with_arselemental') == 'true') {
+            localRuntime files("${arsDir}/ars_elemental-1.21.1-${arselemental_version}.jar")
+        }
+    }
+
+    // ServerCore (core/compat/servercore): no compile dependency at all, the mod only adds ServerCore's entity tag by
+    // name. Dev runs and GameTests load the real jar only when asked: -Pwith_servercore=true, from a local jar in
+    // -Pservercore_dir=<folder> (default optional-mods/ in the project folder; servercore_dir can also be set in
+    // ~/.gradle/gradle.properties); nothing is downloaded.
+    if (project.hasProperty('with_servercore') && project.property('with_servercore') == 'true') {
+        def servercoreDir = project.findProperty('servercore_dir') ?: "${projectDir}/optional-mods"
+        localRuntime files("${servercoreDir}/servercore-neoforge-${servercore_version}.jar")
+    }
+
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar
     // The group id is ignored when searching -- in this case, it is "blank"

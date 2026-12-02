@@ -70,8 +70,11 @@ public final class AncientWarfareNPCClient {
 			"lumberjack", "medic", "miner", "priest", "researcher", "trader", "soldier", "civilian_female", "civilian_male", "spellcaster");
 
 	public static void init(IEventBus modBus, ModContainer container) {
+		net.shadowmage.ancientwarfare.npc.borders.TownBordersClient.init(modBus);
 		net.shadowmage.ancientwarfare.npc.glance.GlanceClient.init(modBus); //UI prototype (ui-explore)
 		net.shadowmage.ancientwarfare.npc.gui.GuiBatonCommands.init(modBus); //UI prototype (ui-explore): hold X with the baton
+		//the town hall's Find outline ends with the session
+		NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) -> net.shadowmage.ancientwarfare.npc.gamedata.FindGlow.clear());
 		//slim (Alex) pack skins get the slim-arm model, in our renderer and in Epic Fight's
 		net.shadowmage.ancientwarfare.npc.skin.NpcSkinSettings.slimSkinCheck = AncientWarfareNPCClient::isSlimSkin;
 		//"A player" skins: the name's profile and skin, fetched as player heads fetch theirs
@@ -90,6 +93,7 @@ public final class AncientWarfareNPCClient {
 		NetworkHandlerClient.registerGui(NetworkHandler.GUI_NPC_COMBAT_ORDER, GuiCombatOrder::new);
 		NetworkHandlerClient.registerGui(NetworkHandler.GUI_NPC_ROUTING_ORDER, GuiRoutingOrder::new);
 		NetworkHandlerClient.registerGui(NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory::new);
+		NetworkHandlerClient.registerGui(NetworkHandler.GUI_NPC_CAPITAL_VIEW, net.shadowmage.ancientwarfare.npc.gui.GuiCapitalView::new);
 		NetworkHandlerClient.registerGui(NetworkHandler.GUI_NPC_BARD, GuiNpcBard::new);
 		NetworkHandlerClient.registerGui(NetworkHandler.GUI_NPC_CREATIVE, GuiNpcCreativeControls::new);
 		NetworkHandlerClient.registerGui(NetworkHandler.GUI_NPC_TRADE_ORDER, GuiTradeOrder::new);
@@ -109,6 +113,7 @@ public final class AncientWarfareNPCClient {
 
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+		event.registerEntityRenderer(net.shadowmage.ancientwarfare.npc.init.AWNPCEntities.SATCHEL_CHARGE.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 1.5F, true)); //half again a snowball, lit, so a lying charge is easy to see
 		for (AWNPCEntities.NpcDeclaration declaration : AWNPCEntities.getNpcMap().values()) {
 			if (declaration instanceof AWNPCEntities.NpcFactionDeclaration) {
 				event.registerEntityRenderer((EntityType<NpcFaction>) declaration.getEntityType(), RenderNpcFaction::new);

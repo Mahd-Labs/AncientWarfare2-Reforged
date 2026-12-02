@@ -35,6 +35,16 @@ public class TeamViewerRegistry {
 		return false;
 	}
 
+	/* the members of the player's teams over all viewers (allies and friends are not members), the player included */
+	public static Set<UUID> getTeamMembers(Level world, UUID player, String playerName) {
+		Set<UUID> ret = new java.util.LinkedHashSet<>();
+		ret.add(player);
+		for (ITeamViewer teamViewer : teamViewers) {
+			ret.addAll(teamViewer.getTeamMembers(world, player, playerName));
+		}
+		return ret;
+	}
+
 	public static boolean areFriendly(Level world, UUID player1, @Nullable UUID player2, String playerName1, String playerName2) {
 		for (ITeamViewer teamViewer : teamViewers) {
 			if (teamViewer.areFriendly(world, player1, player2, playerName1, playerName2)) {

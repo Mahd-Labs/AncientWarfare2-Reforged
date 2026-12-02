@@ -17,6 +17,8 @@ public class NpcAIPlayerOwnedWorkRandom extends NpcAI<NpcWorker> {
 	private static final int NO_PROGRESS_TICKS = 200;
 	/* given up as unreachable: 30 s, then 1 and 2 min while the same site stays out of reach */
 	public static final int[] UNREACHABLE_WAITS = {600, 1200, 2400};
+	/* how long the worksite's status keeps "a worker can't get here" after the last stuck tick of an assigned worker */
+	public static final int ASSIGNED_CANT_REACH_SHOWN = 40;
 	private double closestDistSq = Double.MAX_VALUE;
 	private int ticksWithoutProgress = 0;
 
@@ -50,15 +52,28 @@ public class NpcAIPlayerOwnedWorkRandom extends NpcAI<NpcWorker> {
 	 * 1.12 keeps walking against the obstacle forever.
 	 */
 	private boolean giveUpIfUnreachable(BlockPos pos, double dist) {
-		if (!AWNPCStatics.improvedSkipUnreachableWorksites || pos.equals(npc.getAssignedWorksite())) {
-			return false; //a site assigned by the player is not skipped
+		boolean assigned = pos.equals(npc.getAssignedWorksite());
+		if (!assigned && !AWNPCStatics.improvedSkipUnreachableWorksites) {
+			return false;
 		}
 		if (Math.sqrt(dist) < Math.sqrt(closestDistSq) - 1) {
 			closestDistSq = dist;
 			ticksWithoutProgress = 0;
+			if (assigned) {
+				clearAssignedCantReach(); //it gets closer again
+			}
 			return false;
 		}
 		if (++ticksWithoutProgress < NO_PROGRESS_TICKS) {
+			return false;
+		}
+		if (assigned) {
+			//a site assigned by the player is never given up or skipped: the worker keeps trying, and only the status says
+			//it can't get there (the same no-progress count, no extra path search); refreshed while it stays stuck
+			npc.assignedCantReach = pos;
+			if (npc.level().getBlockEntity(pos) instanceof net.shadowmage.ancientwarfare.automation.tile.worksite.TileWorksiteBase site) {
+				site.workerCantReach(npc.level().getGameTime() + ASSIGNED_CANT_REACH_SHOWN);
+			}
 			return false;
 		}
 		npc.unreachableWorkStrikes = pos.equals(npc.unreachableWorkTarget) ? Math.min(npc.unreachableWorkStrikes + 1, UNREACHABLE_WAITS.length - 1) : 0;
@@ -92,6 +107,9 @@ public class NpcAIPlayerOwnedWorkRandom extends NpcAI<NpcWorker> {
 			ticksAtSite = 0;
 			moveToPosition(pos, dist);
 		} else {
+			if (pos.equals(npc.assignedCantReach)) {
+				clearAssignedCantReach();
+			}
 			if (pos.equals(npc.unreachableWorkTarget)) {
 				//got there after all: the steps start again
 				npc.unreachableWorkTarget = null;
@@ -103,6 +121,18 @@ public class NpcAIPlayerOwnedWorkRandom extends NpcAI<NpcWorker> {
 			npc.getNavigation().stop();
 			npc.removeAITask(TASK_MOVE);
 			workAtSite();
+		}
+	}
+
+	/* an assigned worker that was stuck got closer or arrived: the status is true again at once */
+	private void clearAssignedCantReach() {
+		BlockPos was = npc.assignedCantReach;
+		if (was == null) {
+			return;
+		}
+		npc.assignedCantReach = null;
+		if (npc.level().getBlockEntity(was) instanceof net.shadowmage.ancientwarfare.automation.tile.worksite.TileWorksiteBase site) {
+			site.workerReached();
 		}
 	}
 

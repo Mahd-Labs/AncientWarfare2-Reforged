@@ -67,6 +67,7 @@ public class TemplateLoader {
 		skippedForMods = 0;
 		TemplateParser.INSTANCE.totalSkippedRules = 0;
 		TemplateParser.INSTANCE.templatesWithSkippedRules = 0;
+		TemplateParser.INSTANCE.skippedForModsNames.clear();
 		parsedTownTemplates.clear(); //1.12 kept the list across reloads
 		if (AWStructureStatics.loadDefaultPack) {
 			//noinspection ConstantConditions

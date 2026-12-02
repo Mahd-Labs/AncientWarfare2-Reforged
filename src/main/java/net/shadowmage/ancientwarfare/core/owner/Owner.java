@@ -1,8 +1,10 @@
 package net.shadowmage.ancientwarfare.core.owner;
 
+import com.mojang.authlib.GameProfile;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Utf8String;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
@@ -27,6 +29,11 @@ public class Owner {
 	private Owner(UUID uuid, String name) {
 		this.uuid = uuid;
 		this.name = name;
+	}
+
+	/* an owner by id and name (e.g. read back from a saved record) */
+	public static Owner of(UUID uuid, String name) {
+		return new Owner(uuid, name == null ? "" : name);
 	}
 
 	public Owner(Player player) {
@@ -54,11 +61,28 @@ public class Owner {
 			Owner owner = ((IOwnable) entity).getOwner();
 			return isOwnerOrSameTeamOrFriend(entity.level(), owner.getUUID(), owner.getName());
 		}
-		if (entity instanceof OwnableEntity && ((OwnableEntity) entity).getOwner() != null) {
-			Entity owner = ((OwnableEntity) entity).getOwner();
-			return isOwnerOrSameTeamOrFriend(entity.level(), owner.getUUID(), getEntityName(owner));
+		if (entity instanceof OwnableEntity pet && pet.getOwnerUUID() != null) {
+			Entity owner = pet.getOwner();
+			if (owner != null) {
+				return isOwnerOrSameTeamOrFriend(entity.level(), owner.getUUID(), getEntityName(owner));
+			}
+			//the pet's owner is not in its level (logged off, another dimension): go by the pet's owner id
+			UUID petOwner = pet.getOwnerUUID();
+			return uuid.equals(petOwner) || isOwnerOrSameTeamOrFriend(entity.level(), petOwner, absentPlayerName(entity.level(), petOwner));
 		}
 		return entity != null && isOwnerOrSameTeamOrFriend(entity.level(), entity.getUUID(), getEntityName(entity));
+	}
+
+	/* an absent player's name from the server's profile cache; else the id, which matches no player name or scoreboard entry */
+	private static String absentPlayerName(Level level, UUID playerId) {
+		MinecraftServer server = level.getServer();
+		if (server != null && server.getProfileCache() != null) {
+			String name = server.getProfileCache().get(playerId).map(GameProfile::getName).orElse(null);
+			if (name != null && !name.isEmpty()) {
+				return name;
+			}
+		}
+		return playerId.toString();
 	}
 
 	/* 1.12 Entity.getName(): the profile name for players, the display name otherwise */

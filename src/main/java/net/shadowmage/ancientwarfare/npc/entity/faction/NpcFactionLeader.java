@@ -75,4 +75,9 @@ public class NpcFactionLeader extends NpcFaction {
 			meleeAI.setAttackReachFromWeapon(getMainHandItem());
 		}
 	}
+
+	@Override
+	public NpcAIAttackMeleeLongRange meleeAttackGoal() {
+		return meleeAI;
+	}
 }

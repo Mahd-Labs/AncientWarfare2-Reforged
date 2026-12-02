@@ -91,7 +91,8 @@ public class GuiBatonCommands extends Screen {
 	 * below the box centre: no tile may sit there, or a quick hold and release would pick it.
 	 */
 	private static final List<Slot> RING = List.of(
-			new Slot(BatonMode.ATTACK, 0, -70, new ItemStack(Items.IRON_SWORD), false),
+			new Slot(BatonMode.ATTACK, -52, -70, new ItemStack(Items.IRON_SWORD), false),
+			new Slot(BatonMode.HEAL, 52, -70, new ItemStack(Items.GLISTERING_MELON_SLICE), false),
 			new Slot(BatonMode.MOVE, -84, -44, new ItemStack(Items.LEATHER_BOOTS), false),
 			new Slot(BatonMode.SET_HOME, 84, -44, new ItemStack(Items.RED_BED), false),
 			new Slot(BatonMode.SET_UPKEEP, -92, -16, new ItemStack(Items.BREAD), false),
@@ -216,10 +217,11 @@ public class GuiBatonCommands extends Screen {
 			HitResult aim = RayTraceUtils.getPlayerTarget(mc.player, baton.getRange(), 0);
 			TargetKind kind = BatonCommands.kindOf(aim);
 			IWorkSite site = worksiteAt(mc.level, aim);
-			String reason = BatonCommands.greyReason(mode, kind, site != null, count);
-			hintLine2Warn = reason != null;
+			String reason = BatonCommands.greyReason(mode, kind, site != null, count, aim);
+			List<Entity> commanded = ItemCommandBaton.getCommandedEntities(mc.level, stack);
+			hintLine2Warn = reason != null || guardsOnlyItself(mode, aim, kind, count, commanded);
 			hintLine2 = reason != null ? Component.translatable(reason)
-					: preview(mode, aim, kind, site, count, ItemCommandBaton.getCommandedEntities(mc.level, stack));
+					: preview(mode, aim, kind, site, count, commanded);
 		}
 		boolean two = hintLine2 != null && !hintLine2.getString().isEmpty();
 		int widest = Math.max(mc.font.width(line1), two ? mc.font.width(hintLine2) : 0);
@@ -350,7 +352,7 @@ public class GuiBatonCommands extends Screen {
 	/* null when the tile can be picked; greying applies only with the switch on "Apply and run" */
 	@Nullable
 	private String greyReason(BatonMode mode) {
-		return pickRuns() ? BatonCommands.greyReason(mode, kind, targetIsWorksite, selectedCount) : null;
+		return pickRuns() ? BatonCommands.greyReason(mode, kind, targetIsWorksite, selectedCount, hit) : null;
 	}
 
 	@Override
@@ -433,7 +435,7 @@ public class GuiBatonCommands extends Screen {
 				continue;
 			}
 			int ly = y + 15 + row * 11;
-			Component job = Component.translatable("entity.ancientwarfarenpc." + npc.getNpcFullType() + ".name");
+			Component job = Component.translatable(npc.getJobNameKey());
 			String state = Component.translatable(stateKey(npc)).getString();
 			int stateW = font.width(state);
 			String first = npc.hasCustomName() && npc.getCustomName() != null ? npc.getCustomName().getString() + " " + job.getString() : job.getString();
@@ -478,7 +480,7 @@ public class GuiBatonCommands extends Screen {
 			boolean warn = false;
 			if (pickRuns()) {
 				String reason = greyReason(hovered.mode());
-				warn = reason != null;
+				warn = reason != null || guardsOnlyItself(hovered.mode(), hit, kind, selectedCount, selected);
 				line1 = reason != null ? Component.translatable(reason) : preview(hovered.mode(), hit, kind, targetSite, selectedCount, selected);
 				line2 = Component.translatable("guistrings.npc.baton.screen.becomes_mode_run", runKey);
 			} else {
@@ -532,8 +534,29 @@ public class GuiBatonCommands extends Screen {
 	/* what the mode would do, to how many, on what (the wheel's strip and the crosshair's second line) */
 	private static Component preview(BatonMode mode, @Nullable HitResult hit, TargetKind kind, @Nullable IWorkSite targetSite, int selectedCount, List<Entity> selected) {
 		CommandType c = BatonCommands.commandFor(mode, kind);
+		if (guardsOnlyItself(mode, hit, kind, selectedCount, selected)) {
+			return Component.translatable(BatonCommands.GUARD_SELF);
+		}
+		int count = BatonCommands.previewCount(mode, kind, selectedCount, targetSelected(hit, kind, selected));
 		String key = "guistrings.npc.baton.screen.preview." + (c == null ? "none" : c.name().toLowerCase(java.util.Locale.ROOT));
-		MutableComponent line = Component.translatable(key, selectedCount, targetName(hit, kind));
+		MutableComponent line = Component.translatable(key, count, targetName(hit, kind));
+		if (mode == BatonMode.HEAL && c != null && selected.size() >= selectedCount) {
+			//the whole selection is loaded: only medics take a Heal order, the others are named as left out
+			BatonCommands.HealSplit split = BatonCommands.healSplit(selected);
+			List<String> notMedics = new ArrayList<>();
+			split.leftOut().forEach(npc -> notMedics.add(nameWithJob(npc)));
+			int medics = split.medics();
+			if (medics == 0) {
+				return Component.translatable("guistrings.npc.baton.no_medics");
+			}
+			//one medic and one left out read in the singular
+			MutableComponent out = medics == 1 ? Component.translatable(key + "_one", targetName(hit, kind)) : Component.translatable(key, medics, targetName(hit, kind));
+			if (!notMedics.isEmpty()) {
+				out.append(" ").append(Component.translatable(notMedics.size() == 1 ? "guistrings.npc.baton.screen.not_medics_one" : "guistrings.npc.baton.screen.not_medics",
+						String.join(", ", notMedics)));
+			}
+			return out;
+		}
 		if (mode == BatonMode.ASSIGN_WORKSITE && targetSite != null && selected.size() >= selectedCount) {
 			//the whole selection is loaded, so the client can count the way the server's chat line does: only workers
 			//are assigned; a worker with the wrong tool "cannot work there"; other NPCs are left out
@@ -573,8 +596,23 @@ public class GuiBatonCommands extends Screen {
 		return line;
 	}
 
+	/* the aimed-at entity is one of the selected NPCs (only loaded ones can be seen) */
+	private static boolean targetSelected(@Nullable HitResult hit, TargetKind kind, List<Entity> selected) {
+		if (kind != TargetKind.ENTITY || !(hit instanceof EntityHitResult eh)) {
+			return false;
+		}
+		int id = eh.getEntity().getId();
+		return selected.stream().anyMatch(e -> e.getId() == id);
+	}
+
+	/* a Guard at the only selected NPC: nothing would be ordered, so the previews say why (in orange) */
+	private static boolean guardsOnlyItself(BatonMode mode, @Nullable HitResult hit, TargetKind kind, int selectedCount, List<Entity> selected) {
+		return BatonCommands.commandFor(mode, kind) == CommandType.GUARD
+				&& BatonCommands.previewCount(mode, kind, selectedCount, targetSelected(hit, kind, selected)) <= 0;
+	}
+
 	private static String nameWithJob(NpcBase npc) {
-		String job = Component.translatable("entity.ancientwarfarenpc." + npc.getNpcFullType() + ".name").getString();
+		String job = Component.translatable(npc.getJobNameKey()).getString();
 		return npc.hasCustomName() && npc.getCustomName() != null ? npc.getCustomName().getString() + " (" + job.toLowerCase(java.util.Locale.ROOT) + ")" : job;
 	}
 

@@ -26,6 +26,12 @@ public class NpcAIAttackMeleeLongRange extends NpcAIAttack<NpcBase> {
 		attackReach = reach;
 	}
 
+	/* the target's feet are within this NPC's own swing reach */
+	public boolean withinReach(net.minecraft.world.entity.LivingEntity target) {
+		double attackDistance = (npc.getBbWidth() / 2D) + (target.getBbWidth() / 2D) + attackReach;
+		return npc.distanceToSqr(target.getX(), target.getBoundingBox().minY, target.getZ()) <= attackDistance * attackDistance;
+	}
+
 	@Override
 	protected boolean shouldCloseOnTarget(double distanceToEntity) {
 		double attackDistance = externalSwing() ? EXTERNAL_SWING_DISTANCE : (npc.getBbWidth() / 2D) + (getTarget().getBbWidth() / 2D) + attackReach;

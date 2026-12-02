@@ -55,6 +55,7 @@ public final class IpnHints {
 			"net.shadowmage.ancientwarfare.automation.gui.GuiWorksiteQuarryBounds",
 			"net.shadowmage.ancientwarfare.automation.gui.GuiWorksiteWorkers",
 			"net.shadowmage.ancientwarfare.core.gui.manual.GuiManual",
+			"net.shadowmage.ancientwarfare.npc.gui.GuiCapitalView",
 			"net.shadowmage.ancientwarfare.npc.gui.GuiNpcBard",
 			"net.shadowmage.ancientwarfare.npc.gui.GuiNpcCreativeControls",
 			"net.shadowmage.ancientwarfare.npc.gui.GuiNpcFactionBard",

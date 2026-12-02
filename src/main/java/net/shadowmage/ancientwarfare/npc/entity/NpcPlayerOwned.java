@@ -216,8 +216,7 @@ public abstract class NpcPlayerOwned extends NpcBase implements IKeepFood {
 		}
 		Optional<TileTownHall> hall = WorldTools.getTile(level(), home, TileTownHall.class);
 		//addition: the hall must still reach this NPC with its range (a repacked NPC placed in another town)
-		return hall.isPresent() && Math.abs(getX() - home.getX()) <= hall.get().getRange() && Math.abs(getZ() - home.getZ()) <= hall.get().getRange()
-				&& Math.abs(getY() - home.getY()) <= hall.get().getRange() / 2D;
+		return hall.isPresent() && hall.get().inArea(getX(), getY(), getZ());
 	}
 
 	public Optional<TileTownHall> getTownHall() {
@@ -296,9 +295,11 @@ public abstract class NpcPlayerOwned extends NpcBase implements IKeepFood {
 		if (cmd.isGuardOf(this)) {
 			return; //an NPC cannot guard itself: refused, its old order stays
 		}
-		//any new order ends the old attack order (an attack order sets it again below), and the spot of a finished Move
+		//any new order ends the old attack order (an attack order sets it again below), the spot of a finished Move and a
+		//Heal order
 		orderedTarget = null;
 		moveOrderSpot = null;
+		forgetHealOrder();
 		//a new order is a new place to try from: "can't reach the armoury" ends, and a worksite given up is tried again
 		net.shadowmage.ancientwarfare.npc.ai.owned.NpcAIPlayerOwnedFetchGear.clearUnreachable(this);
 		forgetWorkWaits();
@@ -306,7 +307,21 @@ public abstract class NpcPlayerOwned extends NpcBase implements IKeepFood {
 			handleAttackCommand(cmd);
 			return;
 		}
+		if (cmd.type == CommandType.HEAL) {
+			//kept by the medic's heal goal, not as a standing order
+			takeHealOrder(cmd.getEntityTarget(level()));
+			setPlayerCommand(Command.NONE);
+			return;
+		}
 		setPlayerCommand(cmd);
+	}
+
+	/* a baton Heal order at target: true when this NPC takes it (medics, NpcCombat) */
+	protected boolean takeHealOrder(@javax.annotation.Nullable Entity target) {
+		return false;
+	}
+
+	protected void forgetHealOrder() {
 	}
 
 	private void handleAttackCommand(Command cmd) {
@@ -387,7 +402,21 @@ public abstract class NpcPlayerOwned extends NpcBase implements IKeepFood {
 
 	@Override
 	protected boolean tryCommand(Player player) {
-		return hasCommandPermissions(player.getUUID(), player.getName().getString()) && super.tryCommand(player);
+		if (hasCommandPermissions(player.getUUID(), player.getName().getString())) {
+			return super.tryCommand(player);
+		}
+		//a creative player who is not the owner or on its team may open the screen (to promote for free), nothing more:
+		//no follow toggle (sneak), no baton; the screen's other controls check command permission themselves
+		if (player.isCreative() && !player.isShiftKeyDown() && net.shadowmage.ancientwarfare.core.util.EntityTools.getItemFromEitherHand(player, net.shadowmage.ancientwarfare.npc.item.ItemCommandBaton.class).isEmpty()) {
+			if (!level().isClientSide) {
+				net.shadowmage.ancientwarfare.npc.container.ContainerNpcInventory.openedToPromote(() -> {
+					openGUI(player);
+					return null;
+				});
+			}
+			return true;
+		}
+		return false;
 	}
 
 	@Override

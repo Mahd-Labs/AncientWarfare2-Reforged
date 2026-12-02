@@ -41,7 +41,7 @@ EmpireCityWallCatapultWall:wall:6:10
 EmpireCityWallOrdinaryWallTower:wall:7:10
 EmpireCityWallRightGateTower:wall:8:10
 EmpireCityWallLeftGateTower:wall:9:10
-EmpireCityWallBallstaeWallTower:wall:10:10
+EmpireCityWallBallistaeWallTower:wall:10:10
 :endwalls
 
 #wall patterns
@@ -128,7 +128,7 @@ EmpireTownGenWell:1
 #list of exterior structure templates w/weight, to be used to fill in random positions post-generation
 #structure_name:weight
 exteriorStructures:
-EmpireCityGenWatchCommandersTower:2
+EmpireCityGenWatchCommanderTower:2
 TownGenOakTreeLarge1:1
 TownGenOakTreeLarge2:1
 TownGenOakTreeMedium1:1
@@ -147,7 +147,7 @@ EmpireCityGenPoorHouse3:2
 EmpireCityGenPoorHouse4:2
 EmpireCityGenStoreHut1:1
 EmpireCityGenStoreHut2:1
-EmpireTownStockBarn:2
+EmpireTownGenStockBarn:2
 GuildTownGenFreelancerCamp:3
 EmpireTownGenMine:3
 EmpireTownGenStoneMason:3

@@ -286,12 +286,17 @@ public abstract class NpcFaction extends NpcBase {
 		return factionName + "." + super.getNpcFullType();
 	}
 
+	/* this faction NPC towards a player or that player's NPCs (revenge, then the faction standing) */
+	public boolean isHostileToPlayer(UUID playerUUID, String playerName) {
+		return revengePlayers.containsKey(playerName) || FactionTracker.INSTANCE.isHostileToPlayer(level(), playerUUID, playerName, getFaction());
+	}
+
 	@Override
 	public boolean isHostileTowards(Entity e) {
 		if (e instanceof Player || e instanceof NpcPlayerOwned) {
 			String playerName = e instanceof Player ? e.getName().getString() : ((NpcBase) e).getOwner().getName();
 			UUID playerUUID = e instanceof Player ? e.getUUID() : ((NpcBase) e).getOwner().getUUID();
-			return revengePlayers.containsKey(playerName) || FactionTracker.INSTANCE.isHostileToPlayer(level(), playerUUID, playerName, getFaction());
+			return isHostileToPlayer(playerUUID, playerName);
 		} else if (e instanceof NpcFaction) {
 			NpcFaction npc = (NpcFaction) e;
 			return !npc.getFaction().equals(factionName) && FactionRegistry.getFaction(getFaction()).isHostileTowards(npc.getFaction());

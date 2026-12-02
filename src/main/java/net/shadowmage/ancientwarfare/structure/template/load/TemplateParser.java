@@ -35,6 +35,8 @@ public class TemplateParser {
 	 */
 	public int totalSkippedRules;
 	public int templatesWithSkippedRules;
+	/* names of the templates not loaded because a mod named in their mods= line is not loaded */
+	public final java.util.Set<String> skippedForModsNames = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
 	public Optional<FixResult<StructureTemplate>> parseTemplate(String fileName, List<String> templateLines) {
 		try {
@@ -86,6 +88,7 @@ public class TemplateParser {
 						modDependencies = StringTools.safeParseString("=", line).split(",");
 						if (!CompatUtils.areModsLoaded(modDependencies)) {
 							AncientWarfareStructure.LOG.debug("Template {} not loaded because it depends on mod that isn't loaded.", fileName);
+							skippedForModsNames.add(name != null ? name : fileName);
 							return Optional.empty();
 						}
 					}

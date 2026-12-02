@@ -25,6 +25,24 @@ public class StructureTemplateManager {
 	private static final String SYNC_TEMPLATE_TAG = "syncTemplate";
 	private static final String STRUCTURE_LIST_TAG = "structureList";
 	private static HashMap<String, StructureTemplate> loadedTemplates = new HashMap<>();
+	/*
+	 * Fix: the templates a client has from a remote (dedicated) server, filled by that server's packets. Before, those
+	 * packets cleared and filled loadedTemplates, which is also the store of the integrated server of the same game: a
+	 * single player world opened after a multiplayer visit had no templates. remoteServer is set by the server's
+	 * template list and cleared when a server starts in this game (onServerAboutToStart).
+	 */
+	private static final HashMap<String, StructureTemplate> remoteTemplates = new HashMap<>();
+	private static volatile boolean remoteServer = false;
+
+	//the store the template lookups read: the remote server's templates while connected to one, else this side's own
+	private static Map<String, StructureTemplate> lookupStore() {
+		return remoteServer ? remoteTemplates : loadedTemplates;
+	}
+
+	public static void onServerAboutToStart() {
+		remoteServer = false;
+		remoteTemplates.clear();
+	}
 
 	//used on client side - only these get synced on log on and then get displayed in structure selection guis, subsequent calls to getTemplate will trigger syncing of the full template detail
 	private static Set<String> allTemplateNames = new HashSet<>();
@@ -76,6 +94,14 @@ public class StructureTemplateManager {
 		}
 	}
 
+	/*
+	 * client: the remote server removed a template (PacketStructureRemove). Before, this removed it from loadedTemplates,
+	 * the store of the integrated server of the same game.
+	 */
+	public static void removeRemoteTemplate(String name) {
+		remoteTemplates.remove(name);
+	}
+
 	public static boolean removeTemplate(String name) {
 		if (loadedTemplates.containsKey(name)) {
 			loadedTemplates.remove(name);
@@ -93,7 +119,7 @@ public class StructureTemplateManager {
 	}
 
 	public static Optional<StructureTemplate> getTemplate(String name) {
-		StructureTemplate template = loadedTemplates.get(name);
+		StructureTemplate template = lookupStore().get(name);
 		if (template == null && !isDedicatedServer() && allTemplateNames.contains(name)) {
 			NetworkHandler.sendToServer(new net.shadowmage.ancientwarfare.structure.network.PacketStructureRequest(name));
 		}
@@ -101,7 +127,7 @@ public class StructureTemplateManager {
 	}
 
 	public static Map<String, StructureTemplate> getSurvivalStructures() {
-		return loadedTemplates.entrySet().stream().filter(e -> e.getValue().getValidationSettings().isSurvival()).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+		return lookupStore().entrySet().stream().filter(e -> e.getValue().getValidationSettings().isSurvival()).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 	}
 
 	/*
@@ -125,13 +151,20 @@ public class StructureTemplateManager {
 
 	public static void onTemplateData(CompoundTag tag) {
 		if (tag.contains(SINGLE_STRUCTURE_TAG)) {
+			//client: a template of the remote server (only a dedicated server sends it)
 			StructureTemplate template = StructureTemplate.deserializeNBT(tag.getCompound(SINGLE_STRUCTURE_TAG));
-			addTemplate(template);
+			remoteServer = true;
+			if (remoteTemplates.containsKey(template.name)) {
+				net.shadowmage.ancientwarfare.structure.util.StructureClientHooks.get().clearTemplatePreviewCache();
+			}
+			remoteTemplates.put(template.name, template);
 			observers.forEach(observer -> observer.notifyTemplateChange(template));
 		} else if (tag.contains(SYNC_TEMPLATE_TAG)) {
 			getTemplate(tag.getString(SYNC_TEMPLATE_TAG)).ifPresent(StructureTemplateManager::syncTemplateToClient);
 		} else if (tag.contains(STRUCTURE_LIST_TAG)) {
-			loadedTemplates.clear();
+			//client: the remote server's template list (sent at log in)
+			remoteServer = true;
+			remoteTemplates.clear();
 			allTemplateNames = NBTHelper.getStringSet(tag.getList(STRUCTURE_LIST_TAG, Tag.TAG_STRING));
 			survivalTemplateNames = NBTHelper.getStringSet(tag.getList("survivalStructures", Tag.TAG_STRING));
 		}
@@ -153,7 +186,7 @@ public class StructureTemplateManager {
 	}
 
 	public static boolean templateExists(String name) {
-		return loadedTemplates.keySet().contains(name);
+		return lookupStore().containsKey(name);
 	}
 
 	public static void registerObserver(ITemplateObserver observer) {

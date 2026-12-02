@@ -102,6 +102,8 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 	private static final EntityDataAccessor<Boolean> SWINGING_ARMS = SynchedEntityData.defineId(NpcBase.class, EntityDataSerializers.BOOLEAN);
 	/* the class fixed by the spawner ("" = legacy: the main hand decides); synced for the NPC screen and the look-at panel */
 	private static final EntityDataAccessor<String> NPC_CLASS = SynchedEntityData.defineId(NpcBase.class, EntityDataSerializers.STRING);
+	//the recruit kind, synced so the client shows the recruit's name
+	private static final EntityDataAccessor<String> RECRUIT_KIND = SynchedEntityData.defineId(NpcBase.class, EntityDataSerializers.STRING);
 	private static final String NPC_CLASS_TAG = "npcClass";
 	private static final String SLOT_NUM_TAG = "slotNum";
 	private static final String BED_DIRECTION_TAG = "bedDirection";
@@ -134,6 +136,8 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 	//progression redesign, tier groundwork: 1 = today's NPC (also every NPC saved without the "tier" key, as 1.0.0 saves)
 	private static final String TIER_TAG = "tier";
 	private int tier = NpcTiers.MIN_TIER;
+	//capital recruits: knight, warband, wizard, sapper or "" (none, also every NPC saved without the key); NpcRecruits
+	private static final String RECRUIT_KIND_TAG = "recruitKind";
 	/*
 	 * Optional Epic Fight compat (npc/compat/epicfight): true while Epic Fight's attack goal is in this NPC's goals (set
 	 * by EpicFightNpcPatch on the server). The melee goal then leaves the swing at the NPC's target to Epic Fight.
@@ -199,6 +203,7 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 		super(type, par1World);
 		levelingStats = new NpcLevelingStats(this);
 		setPathfindingMalus(PathType.DOOR_WOOD_CLOSED, 0);
+		net.shadowmage.ancientwarfare.core.compat.servercore.ServerCoreFullTicks.onCreated(this);
 	}
 
 	@Override
@@ -228,6 +233,7 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 		builder.define(SWINGING_ARMS, false);
 		builder.define(SHIELD_DISABLED_TICK, 0);
 		builder.define(NPC_CLASS, "");
+		builder.define(RECRUIT_KIND, "");
 	}
 
 	/* the class fixed by the spawner (NpcClasses), or "" for the legacy class: the main hand decides, any item fits it */
@@ -392,6 +398,12 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 
 	public Optional<BlockPos> getTownHallPosition() {
 		return Optional.empty();//NOOP on non-player owned npc
+	}
+
+	/* the town hall's Find outlines this NPC on the asker's client only (FindGlow is set there); the server's flag is untouched */
+	@Override
+	public boolean isCurrentlyGlowing() {
+		return super.isCurrentlyGlowing() || level().isClientSide() && net.shadowmage.ancientwarfare.npc.gamedata.FindGlow.glows(getUUID(), level().getGameTime());
 	}
 
 	public void setHomeAreaAtCurrentPosition() {
@@ -596,6 +608,43 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 			setSprinting(false);
 		}
 		super.aiStep();
+		if (!level().isClientSide) {
+			dropTargetIgnoredByNewLists();
+			unreachableTarget.tick(this, meleeAttackGoal());
+		}
+	}
+
+	private int seenTargetListLoads = net.shadowmage.ancientwarfare.npc.registry.TargetOverrides.loads();
+
+	/*
+	 * Once after each load of the server's target lists: a target this NPC already holds that is now on ignored_mobs is
+	 * let go, unless its owner ordered the attack. Players and NPCs are not judged by those lists. If the mob hurts the NPC or its owner later, the hurt goals
+	 * take it again as before.
+	 */
+	private void dropTargetIgnoredByNewLists() {
+		int loads = net.shadowmage.ancientwarfare.npc.registry.TargetOverrides.loads();
+		if (loads == seenTargetListLoads) {
+			return;
+		}
+		seenTargetListLoads = loads;
+		LivingEntity target = getTarget();
+		if (target != null && !(target instanceof Player) && !(target instanceof NpcBase)
+				&& !(this instanceof NpcPlayerOwned owned && owned.isOrderedTarget(target))
+				&& net.shadowmage.ancientwarfare.npc.registry.TargetOverrides.ignored(target)) {
+			setTarget(null);
+		}
+	}
+
+	private final net.shadowmage.ancientwarfare.npc.ai.UnreachableTarget unreachableTarget = new net.shadowmage.ancientwarfare.npc.ai.UnreachableTarget();
+
+	public net.shadowmage.ancientwarfare.npc.ai.UnreachableTarget unreachableTarget() {
+		return unreachableTarget;
+	}
+
+	/* the melee goal when this NPC fights in melee now; null for archers, workers and engine crews */
+	@Nullable
+	public net.shadowmage.ancientwarfare.npc.ai.NpcAIAttackMeleeLongRange meleeAttackGoal() {
+		return null;
 	}
 
 	@Override
@@ -892,7 +941,7 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 
 	@Override
 	public Component getName() {
-		Component name = Component.translatable("entity.ancientwarfarenpc." + getNpcFullType() + ".name");
+		Component name = Component.translatable(getJobNameKey());
 		if (hasCustomName()) {
 			name = Component.empty().append(name).append(" : " + getCustomName().getString());
 		}
@@ -913,6 +962,37 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 
 	public final int getTier() {
 		return tier;
+	}
+
+	/*
+	 * The lang key of its job name: a recruit on its class has the recruit's name (Knight, Warband, Wizard, Sapper),
+	 * every other NPC its subtype's ("Farmer") or type's. Works on both sides (class and kind are synced).
+	 */
+	public String getJobNameKey() {
+		String kind = getRecruitKind();
+		return NpcRecruits.fits(this, kind) ? "entity.ancientwarfarenpc.recruit." + kind + ".name"
+				: "entity.ancientwarfarenpc." + getNpcFullType() + ".name";
+	}
+
+	/* the recruit kind: one of NpcRecruits.KINDS, or "" for none */
+	public final String getRecruitKind() {
+		return entityData.get(RECRUIT_KIND);
+	}
+
+	/* health as the screens show it: both numbers rounded up the same way, so a full NPC never reads above its maximum */
+	public static int shownHealth(float health) {
+		return net.minecraft.util.Mth.ceil(health);
+	}
+
+	/* sets the recruit kind ("" or "none" clears it) and applies its stats at once (server) */
+	public final void setRecruitKind(String kind) {
+		entityData.set(RECRUIT_KIND, NpcRecruits.parse(kind));
+		if (level() != null && !level().isClientSide) {
+			getLevelingStats().refreshTierStats();
+			if (getHealth() > getMaxHealth()) {
+				setHealth(getMaxHealth());
+			}
+		}
 	}
 
 	/*
@@ -1028,7 +1108,7 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 	private double getLeveledAttack() {
 		double dmg = getBaseAttack();
 		int level = getLevelingStats().getEffectiveLevel(); //banked + current level of the current job
-		return dmg * (1 + level * npcLevelDamageMultiplier) * NpcTiers.getStepMultiplier(tier);
+		return dmg * (1 + level * npcLevelDamageMultiplier) * NpcTiers.getStepMultiplier(tier); //a recruit kind's factor: NpcRecruits.applyModifiers
 	}
 
 	private double getBaseAttack() {
@@ -1052,15 +1132,26 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 	@Override
 	public void setOwner(Player player) {
 		owner = new Owner(player);
+		ownerChangedForPopulation();
 	}
 
 	@Override
 	public void setOwner(Owner owner) {
 		this.owner = owner;
+		ownerChangedForPopulation();
+	}
+
+	/* the population count follows an owner change of an owned NPC that is already in a level */
+	private void ownerChangedForPopulation() {
+		if (this instanceof NpcPlayerOwned && !level().isClientSide && isAddedToLevel() && !isRemoved()) {
+			net.shadowmage.ancientwarfare.npc.gamedata.PopulationData.get(level()).setOwner(getUUID(),
+					net.shadowmage.ancientwarfare.npc.gamedata.PopulationData.countKey(level(), owner), net.shadowmage.ancientwarfare.npc.gamedata.PopulationCap.now(level()));
+		}
 	}
 
 	public void setOwnerName(String name) {
 		owner = new Owner(level(), name);
+		ownerChangedForPopulation();
 		if (!level().isClientSide && !name.equals(owner.getName())) {
 			PacketEntity pkt = new PacketEntity(this);
 			pkt.packetData = owner.serializeToNBT(new CompoundTag());
@@ -1189,6 +1280,7 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
+		net.shadowmage.ancientwarfare.core.compat.servercore.ServerCoreFullTicks.onLoad(this);
 		for (int slot = 0; slot < EQUIPMENT_SLOTS; slot++) {
 			setItemSlot(EquipmentSlot.values()[slot], ItemStack.EMPTY);
 		}
@@ -1265,6 +1357,15 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 			setItemStackToSlot(UPKEEP_SLOT, NBTHelper.readItemStack(tag.getCompound(UPKEEP_STACK_TAG)));
 		}
 		tier = tag.contains(TIER_TAG) ? NpcTiers.clamp(tag.getInt(TIER_TAG)) : NpcTiers.MIN_TIER;
+		String savedKind = tag.getString(RECRUIT_KIND_TAG);
+		String recruitKind = NpcRecruits.parse(savedKind);
+		entityData.set(RECRUIT_KIND, recruitKind);
+		if (!savedKind.isEmpty() && !"none".equals(savedKind) && recruitKind.isEmpty()) {
+			net.shadowmage.ancientwarfare.npc.AncientWarfareNPC.LOG.warn("NPC {}: unknown recruit kind \"{}\", loaded with none", getUUID(), savedKind);
+		} else if (!recruitKind.isEmpty() && !NpcRecruits.fits(this, recruitKind) && NpcRecruits.firstWarning(getUUID())) {
+			net.shadowmage.ancientwarfare.npc.AncientWarfareNPC.LOG.warn("NPC {}: recruit kind \"{}\" is built on {}, this NPC is {} \"{}\": the kind is kept and ignored",
+					getUUID(), recruitKind, NpcRecruits.baseClass(recruitKind), getNpcType(), getNpcClass());
+		}
 		//"promotionBonus" (never released, replaced by banked levels) is ignored if a save has it
 		if (tag.contains(LEVELING_STATS_TAG)) {
 			getLevelingStats().readFromNBT(tag.getCompound(LEVELING_STATS_TAG));
@@ -1295,6 +1396,7 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 		setSkinSettings(NpcSkinSettings.deserializeNBT(tag.getCompound("skinSettings")).minimizeData());
 		owner = Owner.deserializeFromNBT(tag);
 		readMaxHealth(tag, savedHealth);
+		NpcRecruits.applyModifiers(this); //armour and speed of the recruit kind (transient, so rebuilt on every load)
 	}
 
 	/*
@@ -1364,6 +1466,9 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 		}
 		tag.put(LEVELING_STATS_TAG, getLevelingStats().writeToNBT(new CompoundTag()));
 		tag.putInt(TIER_TAG, tier);
+		if (!getRecruitKind().isEmpty()) {
+			tag.putString(RECRUIT_KIND_TAG, getRecruitKind()); //no key for no kind: such a save is as before recruits existed
+		}
 		//the base, not the total: see readMaxHealth
 		tag.putFloat(MAX_HEALTH_TAG, (float) getAttribute(Attributes.MAX_HEALTH).getBaseValue());
 		tag.putFloat(HEALTH_TAG, getHealth());

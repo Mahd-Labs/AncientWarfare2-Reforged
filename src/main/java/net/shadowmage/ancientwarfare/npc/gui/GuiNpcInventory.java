@@ -65,6 +65,7 @@ public class GuiNpcInventory extends GuiContainerBase<ContainerNpcInventory> {
 	private Tile promote;
 	@Nullable
 	private Tile standGround;
+	private Tile healsAll;
 	@Nullable
 	private Tile unassign;
 	@Nullable
@@ -105,6 +106,7 @@ public class GuiNpcInventory extends GuiContainerBase<ContainerNpcInventory> {
 		addGuiElement(nameInput);
 
 		skin = new Tile(40, 14, Component.translatable("guistrings.npc.npc_texture"), b -> Minecraft.getInstance().setScreen(new GuiSkinSelection(this, getContainer())))
+				.greyed(this::notYours)
 				.strip(() -> StripText.of(Component.translatable("guistrings.npc.inv.s.skin", Component.translatable(getContainer().skinSettings.getDescription())), null));
 		addVanillaWidget(skin, 208, 4);
 
@@ -114,20 +116,30 @@ public class GuiNpcInventory extends GuiContainerBase<ContainerNpcInventory> {
 		if (npc() instanceof NpcPlayerOwned) {
 			promote = new Tile(INFO_W, 16, Component.translatable("guistrings.npc.promote"), b -> getContainer().promote())
 					.icon(new ItemStack(Items.EXPERIENCE_BOTTLE))
-					.greyed(this::promoteGreyedReason)
-					.strip(() -> StripText.of(Component.translatable("guistrings.npc.inv.s.promote", getContainer().tier + 1),
-							Component.translatable("guistrings.npc.inv.s.promote2", getContainer().levelsKept)));
+					.text(this::promoteLabel)
+					.greyed(this::promoteGreyedReason, this::promoteGreyedLine2)
+					.strip(this::promoteStrip);
 			addVanillaWidget(promote, INFO_X, 66);
 		}
 		if (getContainer().isArcher) {
 			standGround = new Tile(INFO_W, 16, Component.empty(), b -> getContainer().doNotPursue = !getContainer().doNotPursue)
 					.text(() -> Component.translatable(getContainer().doNotPursue ? "guistrings.npc.inv.stand_ground_on" : "guistrings.npc.inv.stand_ground_off"))
 					.selected(() -> getContainer().doNotPursue)
+					.greyed(this::notYours)
 					.strip(() -> StripText.of(getContainer().doNotPursue ? "guistrings.npc.inv.s.stand_on" : "guistrings.npc.inv.s.stand_off", "guistrings.npc.inv.s.stand2"));
 			addVanillaWidget(standGround, INFO_X, 98);
 		}
+		if (getContainer().isOwnedMedic) {
+			//the same place as an archer's Stand ground (a medic is never an archer)
+			healsAll = new Tile(INFO_W, 16, Component.empty(), b -> getContainer().setHealsAll(!getContainer().healsAll))
+					.text(() -> Component.translatable(getContainer().healsAll ? "guistrings.npc.inv.heal_all_on" : "guistrings.npc.inv.heal_all_off"))
+					.selected(() -> getContainer().healsAll)
+					.strip(() -> StripText.of(getContainer().healsAll ? "guistrings.npc.inv.s.heal_all_on" : "guistrings.npc.inv.s.heal_all_off", "guistrings.npc.inv.s.stand2"));
+			addVanillaWidget(healsAll, INFO_X, 98);
+		}
 		if (npc() instanceof NpcWorker) {
 			unassign = new Tile(16, 16, Component.literal("✘"), b -> getContainer().clearWorksite())
+					.greyed(this::notYours)
 					.strip(() -> StripText.of(Component.translatable("guistrings.npc.inv.s.unassign"), null));
 			addVanillaWidget(unassign, 144, 98);
 		}
@@ -140,19 +152,23 @@ public class GuiNpcInventory extends GuiContainerBase<ContainerNpcInventory> {
 		}).icon(new ItemStack(Items.LEAD))
 				.text(() -> Component.translatable(getContainer().following ? "guistrings.npc.inv.following" : "guistrings.npc.inv.follow"))
 				.selected(() -> getContainer().following)
+				.greyed(this::notYours)
 				.strip(() -> StripText.of(getContainer().following ? "guistrings.npc.inv.s.unfollow" : "guistrings.npc.inv.s.follow", "guistrings.npc.inv.s.follow2")));
 		Tile setHome = new Tile(68, 16, Component.translatable("guistrings.npc.inv.set_home"), b -> getContainer().setHome())
 				.icon(new ItemStack(Items.OAK_DOOR))
+				.greyed(this::notYours)
 				.strip(() -> StripText.of("guistrings.npc.inv.s.set_home", "guistrings.npc.inv.s.set_home2"));
 		commands.add(setHome);
 		if (npc() instanceof NpcWorker) {
 			commands.add(new Tile(CMD_W, 16, Component.translatable("guistrings.npc.inv.pointer"), b -> getContainer().requestWorkPointer())
 					.icon(new ItemStack(AWNPCItems.WORK_POINTER.get()))
+					.greyed(this::notYours)
 					.strip(() -> StripText.of("guistrings.npc.inv.s.pointer", "guistrings.npc.inv.s.pointer2")));
 		} else if (npc().hasAltGui()) {
 			boolean bard = npc() instanceof NpcBard || npc() instanceof net.shadowmage.ancientwarfare.npc.entity.faction.NpcFactionBard;
 			commands.add(new Tile(CMD_W, 16, Component.translatable(bard ? "guistrings.npc.inv.tunes" : "guistrings.npc.inv.trades"), b -> npc().openAltGui(player))
 					.icon(new ItemStack(bard ? AWNPCItems.BARD_INSTRUMENT.get() : AWNPCItems.TRADE_ORDER.get()))
+					.greyed(this::notYours)
 					.strip(() -> StripText.of(bard ? "guistrings.npc.inv.s.tunes" : "guistrings.npc.inv.s.trades", null)));
 		}
 		//the server's repack_creative_only (ServerRules), not this client's config
@@ -162,6 +178,7 @@ public class GuiNpcInventory extends GuiContainerBase<ContainerNpcInventory> {
 				getContainer().repack();
 				closeGui();
 			}).icon(ItemNpcSpawner.getSpawnerItemForNpc(npc()))
+					.greyed(this::notYours)
 					.strip(() -> StripText.of("guistrings.npc.inv.s.repack", "guistrings.npc.inv.s.repack2"));
 			commands.add(repack);
 		}
@@ -171,6 +188,7 @@ public class GuiNpcInventory extends GuiContainerBase<ContainerNpcInventory> {
 			creative = new Tile(16, 16, Component.translatable("guistrings.npc.inv.creative"),
 					b -> NetworkHandler.INSTANCE.openGui(player, NetworkHandler.GUI_NPC_CREATIVE, npc().getId(), 0, 0))
 					.icon(new ItemStack(Items.COMMAND_BLOCK)).iconOnly()
+					.greyed(this::notYours)
 					.strip(() -> StripText.of("guistrings.npc.inv.s.creative", null));
 		}
 		//Use armoury (owned combat NPCs and workers: the NPCs an armoury can serve), the last row
@@ -178,6 +196,7 @@ public class GuiNpcInventory extends GuiContainerBase<ContainerNpcInventory> {
 			commands.add(new Tile(CMD_W, 16, Component.empty(), b -> getContainer().setUseArmoury(!getContainer().useArmoury))
 					.text(() -> Component.translatable(getContainer().useArmoury ? "guistrings.npc.inv.armoury_on" : "guistrings.npc.inv.armoury_off"))
 					.selected(() -> getContainer().useArmoury)
+					.greyed(this::notYours)
 					.strip(() -> StripText.of(getContainer().useArmoury ? "guistrings.npc.inv.s.armoury_on" : "guistrings.npc.inv.s.armoury_off", "guistrings.npc.inv.s.armoury2")));
 		}
 		int y = 24;
@@ -188,7 +207,7 @@ public class GuiNpcInventory extends GuiContainerBase<ContainerNpcInventory> {
 			}
 			if (tile == setHome) {
 				resetHome = new Tile(14, 16, Component.literal("✘"), b -> getContainer().clearHome())
-						.greyed(() -> getContainer().homeIsDefault ? Component.translatable("guistrings.npc.inv.s.reset_home_off") : null)
+						.greyed(() -> notYours() != null ? notYours() : getContainer().homeIsDefault ? Component.translatable("guistrings.npc.inv.s.reset_home_off") : null)
 						.strip(() -> StripText.of("guistrings.npc.inv.s.reset_home", "guistrings.npc.inv.s.reset_home2"));
 				addVanillaWidget(resetHome, 234, y);
 			}
@@ -218,13 +237,74 @@ public class GuiNpcInventory extends GuiContainerBase<ContainerNpcInventory> {
 		super.render(graphics, mouseX, mouseY, partialTicks);
 	}
 
+	/* the Promote tile: "Promote", "Promote · 5 lv" or "Promote · free" (creative), as the server quoted the cost */
+	private Component promoteLabel() {
+		ContainerNpcInventory c = getContainer();
+		if (c.promotionOffered && c.promoteCreative) {
+			return Component.translatable("guistrings.npc.promote_creative");
+		}
+		if (!c.isOwner || c.promoteFree || c.promoteLevels <= 0) {
+			return Component.translatable("guistrings.npc.promote");
+		}
+		return Component.translatable("guistrings.npc.promote_cost", c.promoteLevels);
+	}
+
+	/* a control only its owner or team may use, on a screen a creative stranger opened to promote */
+	@Nullable
+	private Component notYours() {
+		return getContainer().mayCommand ? null : Component.translatable("guistrings.npc.inv.s.not_yours");
+	}
+
+	/* checks (showcase): the Promote tile, or null when this NPC has none */
+	@Nullable
+	public Tile promoteTileForChecks() {
+		return promote;
+	}
+
+	private StripText promoteStrip() {
+		ContainerNpcInventory c = getContainer();
+		Component kept = Component.translatable("guistrings.npc.inv.s.promote2", c.levelsKept);
+		if (c.promoteCreative) {
+			return StripText.of(Component.translatable("guistrings.npc.inv.s.promote_creative", c.tier + 1), kept);
+		}
+		if (c.promoteFree) {
+			return StripText.of(Component.translatable("guistrings.npc.inv.s.promote", c.tier + 1), kept);
+		}
+		if (c.promoteItems.isEmpty()) {
+			return StripText.of(Component.translatable("guistrings.npc.inv.s.promote_pay_xp", c.tier + 1, c.promoteLevels), kept);
+		}
+		return StripText.of(Component.translatable("guistrings.npc.inv.s.promote_pay", c.promoteLevels, ContainerNpcInventory.itemList(c.promoteItems)),
+				Component.translatable(c.promoteFromWarehouse ? "guistrings.npc.inv.s.promote_from_both" : "guistrings.npc.inv.s.promote_from_inv"));
+	}
+
+	@Nullable
+	private Component promoteGreyedLine2() {
+		ContainerNpcInventory c = getContainer();
+		if (!c.promotionOffered) {
+			return null;
+		}
+		return switch (c.promoteRefusal) {
+			case "XP" -> Component.translatable("guistrings.npc.inv.s.promote_xp2");
+			case "ITEMS" -> Component.translatable(c.promoteFromWarehouse ? "guistrings.npc.inv.s.promote_items2" : "guistrings.npc.inv.s.promote_items2_inv");
+			default -> null;
+		};
+	}
+
 	@Nullable
 	private Component promoteGreyedReason() {
 		ContainerNpcInventory c = getContainer();
 		if (c.promotionOffered) {
+			//offered, but the cost can't be paid now (XP before items)
+			if ("XP".equals(c.promoteRefusal)) {
+				return Component.translatable("guistrings.npc.inv.s.promote_xp", c.promoteLevels, c.promotePlayerLevels);
+			}
+			if ("ITEMS".equals(c.promoteRefusal)) {
+				return Component.translatable("guistrings.npc.inv.s.promote_items", ContainerNpcInventory.itemList(c.promoteMissing));
+			}
 			return null;
 		}
-		if (!c.isOwner) {
+		//a creative player may promote any NPC: after a free promotion the level is the reason, not ownership
+		if (!c.isOwner && !c.promoteCreative) {
 			return Component.translatable("guistrings.npc.inv.s.promote_owner");
 		}
 		if (c.tier >= NpcTiers.MAX_PROMOTION_TIER) {
@@ -313,9 +393,9 @@ public class GuiNpcInventory extends GuiContainerBase<ContainerNpcInventory> {
 		};
 	}
 
-	/* the subtype's name ("Farmer"), or the type's ("Worker"): the panel title and the narrator's */
+	/* the recruit's name ("Knight"), the subtype's ("Farmer") or the type's ("Worker"): the panel title and the narrator's */
 	private Component jobTitle() {
-		return Component.translatable("entity.ancientwarfarenpc." + npc().getNpcFullType() + ".name");
+		return Component.translatable(npc().getJobNameKey());
 	}
 
 	@Override
@@ -363,8 +443,10 @@ public class GuiNpcInventory extends GuiContainerBase<ContainerNpcInventory> {
 		BlockPos home = getContainer().home;
 		Component where = home == null ? Component.translatable("guistrings.npc.inv.idle_nohome")
 				: Component.translatable("guistrings.npc.inv.idle_home", home.getX() + " " + home.getY() + " " + home.getZ());
-		return StripText.of(Component.translatable("guistrings.npc.inv.idle", Mth.ceil(npc().getHealth()), Math.round(npc().getMaxHealth()), where),
-				Component.translatable("guistrings.npc.inv.idle_help"));
+		//the server's view of the ability (its config, not this client's)
+		Component line2 = net.shadowmage.ancientwarfare.npc.recruit.RecruitAbilities.screenLine(getContainer().abilityId, getContainer().abilityTicks, getContainer().abilityOff);
+		return StripText.of(Component.translatable("guistrings.npc.inv.idle", net.shadowmage.ancientwarfare.npc.entity.NpcBase.shownHealth(npc().getHealth()), net.shadowmage.ancientwarfare.npc.entity.NpcBase.shownHealth(npc().getMaxHealth()), where),
+				line2 != null ? line2 : Component.translatable("guistrings.npc.inv.idle_help"));
 	}
 
 	@Nullable

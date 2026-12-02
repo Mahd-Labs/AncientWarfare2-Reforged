@@ -17,6 +17,37 @@ public class StructureEntry {
 	private int cx;
 	private int cz;
 	private StructureMap structureMap = null;
+	/* a capital town: its hall's position and who claimed it (null = no hall placed yet / unclaimed) */
+	@javax.annotation.Nullable
+	private BlockPos capitalHallPos;
+	@javax.annotation.Nullable
+	private java.util.UUID capitalOwner;
+	private String capitalOwnerName = "";
+
+	@javax.annotation.Nullable
+	public BlockPos getCapitalHallPos() {
+		return capitalHallPos;
+	}
+
+	public void setCapitalHallPos(@javax.annotation.Nullable BlockPos pos) {
+		capitalHallPos = pos == null ? null : pos.immutable();
+		markStructureMapDirty();
+	}
+
+	@javax.annotation.Nullable
+	public java.util.UUID getCapitalOwner() {
+		return capitalOwner;
+	}
+
+	public String getCapitalOwnerName() {
+		return capitalOwnerName;
+	}
+
+	public void setCapitalOwner(java.util.UUID owner, String name) {
+		capitalOwner = owner;
+		capitalOwnerName = name == null ? "" : name;
+		markStructureMapDirty();
+	}
 
 	public void setProtectionFlagPos(BlockPos protectionFlagPos) {
 		this.protectionFlagPos = protectionFlagPos;
@@ -69,6 +100,14 @@ public class StructureEntry {
 		tag.putInt("cx", cx);
 		tag.putInt("cz", cz);
 		tag.putBoolean("preventHostile", preventNaturalHostileSpawns);
+		tag.putBoolean("conquered", isConquered);
+		if (capitalHallPos != null) {
+			tag.putLong("capitalHallPos", capitalHallPos.asLong());
+		}
+		if (capitalOwner != null) {
+			tag.putUUID("capitalOwner", capitalOwner);
+			tag.putString("capitalOwnerName", capitalOwnerName);
+		}
 	}
 
 	public void readFromNBT(CompoundTag tag) {
@@ -83,6 +122,10 @@ public class StructureEntry {
 		cx = tag.getInt("cx");
 		cz = tag.getInt("cz");
 		preventNaturalHostileSpawns = tag.getBoolean("preventHostile");
+		isConquered = tag.getBoolean("conquered"); //missing (older worlds) = not conquered
+		capitalHallPos = tag.contains("capitalHallPos") ? BlockPos.of(tag.getLong("capitalHallPos")) : null; //missing = no hall yet
+		capitalOwner = tag.hasUUID("capitalOwner") ? tag.getUUID("capitalOwner") : null; //missing = unclaimed
+		capitalOwnerName = tag.getString("capitalOwnerName");
 	}
 
 	public String getName() {

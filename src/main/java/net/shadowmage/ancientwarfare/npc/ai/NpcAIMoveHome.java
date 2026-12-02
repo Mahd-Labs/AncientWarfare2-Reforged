@@ -46,6 +46,11 @@ public class NpcAIMoveHome extends NpcAI<NpcBase> {
 		return !npc.shouldSleep() ? dayLeash : nightLeash;
 	}
 
+	/* how far from home this NPC may be before it walks back (day or night range) */
+	public float homeRange() {
+		return getRange();
+	}
+
 	protected float getRange() {
 		return !npc.shouldSleep() ? dayRange : nightRange;
 	}

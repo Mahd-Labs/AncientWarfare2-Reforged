@@ -54,7 +54,8 @@ public class FactionRegistry {
 			FactionDefinition defaultDefinition = new FactionDefinition(
 					parseStandingSettings(defaults),
 					parseHostileTowards(defaults).entrySet().stream().filter(Entry::getValue).map(Entry::getKey).collect(Collectors.toCollection(HashSet::new)),
-					TargetRegistry.parseTargets(defaults).orElse(new HashSet<>()));
+					TargetRegistry.parseTargets(defaults).orElse(new HashSet<>()),
+					TargetRegistry.namesList(defaults, TargetRegistry.HOSTILE_LIST));
 
 			JsonArray factionsArray = GsonHelper.getAsJsonArray(json, "factions");
 
@@ -72,7 +73,7 @@ public class FactionRegistry {
 					hostileTowards.entrySet().stream().filter(entry -> !entry.getValue()).map(Entry::getKey).forEach(builder::removeHostileTowards);
 				}
 
-				TargetRegistry.parseTargets(faction).ifPresent(builder::overrideTargetList);
+				TargetRegistry.parseTargets(faction).ifPresent(targets -> builder.overrideTargetList(targets, TargetRegistry.namesList(faction, TargetRegistry.HOSTILE_LIST)));
 
 				if (faction.has(THEMED_BLOCKS)) {
 					builder.overrideThemedBlocksTags(parseThemedBLocks(faction, factionName));
@@ -129,5 +130,5 @@ public class FactionRegistry {
 
 	}
 
-	private static final FactionDefinition EMPTY_FACTION = new FactionDefinition(new FactionDefinition.StandingSettings(0, false, new HashMap<>()), new HashSet<>(), new HashSet<>()).copy("", -1).build();
+	private static final FactionDefinition EMPTY_FACTION = new FactionDefinition(new FactionDefinition.StandingSettings(0, false, new HashMap<>()), new HashSet<>(), new HashSet<>(), false).copy("", -1).build();
 }

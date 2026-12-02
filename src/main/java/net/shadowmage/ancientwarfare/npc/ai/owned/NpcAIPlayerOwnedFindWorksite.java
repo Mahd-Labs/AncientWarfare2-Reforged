@@ -105,11 +105,10 @@ public class NpcAIPlayerOwnedFindWorksite extends NpcAI<NpcWorker> {
 		int z = Mth.floor(npc.getZ());
 		int r = workerSearchRange;
 		List<BlockEntity> tiles = new java.util.ArrayList<>(WorldTools.getTileEntitiesInArea(npc.level(), x - r, y - r / 2, z - r, x + r, y + r / 2, z + r));
-		BlockPos townHall = npc.getTownHallPosition().orElse(null);
-		if (townHall != null) {
-			int townRange = npc.getTownHall().map(net.shadowmage.ancientwarfare.npc.tile.TileTownHall::getRange).orElse(0);
+		net.shadowmage.ancientwarfare.npc.tile.TileTownHall hall = npc.getTownHall().orElse(null);
+		if (hall != null) {
 			for (BlockPos pos : net.shadowmage.ancientwarfare.core.util.WorksiteIndex.get(npc.level())) {
-				if (Math.abs(pos.getX() - townHall.getX()) <= townRange && Math.abs(pos.getY() - townHall.getY()) <= townRange / 2 && Math.abs(pos.getZ() - townHall.getZ()) <= townRange && npc.level().isLoaded(pos)) {
+				if (hall.inArea(pos) && npc.level().isLoaded(pos)) {
 					BlockEntity te = npc.level().getBlockEntity(pos);
 					if (te instanceof IWorkSite && !te.isRemoved() && !tiles.contains(te)) {
 						tiles.add(te);

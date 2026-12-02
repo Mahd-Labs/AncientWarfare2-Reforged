@@ -294,6 +294,7 @@ public final class ShowcaseGuis {
 					checkTexts(entry, mc.screen, new File(outDir, "gui__" + entry.name() + ".texts.txt"));
 					checkRightClick(entry, mc.screen);
 					checkIpnHint(mc.screen);
+					checkScrollDrag(mc.screen);
 					Screen shown = mc.screen;
 					if (checkInventoryKey(mc)) {
 						keyClosed = shown;
@@ -393,8 +394,12 @@ public final class ShowcaseGuis {
 					stripLines(widget.getClass().getSimpleName() + " \"" + widget.getMessage().getString() + "\"", text, gui, lines);
 				}
 			}
+			//the Promote tile, shown and clickable, reading one of its labels (the showcase player is creative: "Promote · free")
 			if (widget instanceof net.shadowmage.ancientwarfare.core.gui.kit.Tile tile && widget.visible && !tile.isGreyed()
-					&& tile.text().getString().equals(net.minecraft.client.resources.language.I18n.get("guistrings.npc.promote"))) {
+					&& gui instanceof GuiNpcInventory npcGui && npcGui.promoteTileForChecks() == tile
+					&& java.util.List.of(net.minecraft.client.resources.language.I18n.get("guistrings.npc.promote"),
+							net.minecraft.client.resources.language.I18n.get("guistrings.npc.promote_creative"),
+							net.minecraft.client.resources.language.I18n.get("guistrings.npc.promote_cost", npcGui.getContainer().promoteLevels)).contains(tile.text().getString())) {
 				promoteTile = true;
 			}
 			if (widget instanceof net.shadowmage.ancientwarfare.core.gui.kit.Tile tile && widget.visible && tile.isCutForChecks() && english()) {
@@ -836,6 +841,40 @@ public final class ShowcaseGuis {
 		}
 	}
 
+	/*
+	 * Every shown scroll bar of a list longer than its room: a left click on the thumb (at the top), a drag to the
+	 * track's bottom and a release, all through the screen's own mouse methods, must move the list; afterwards the
+	 * screen must not be left dragging (a later drag on a slot must stay the slots'). The list goes back to the top.
+	 */
+	private static void checkScrollDrag(@Nullable Screen screen) {
+		if (!(screen instanceof net.shadowmage.ancientwarfare.core.gui.GuiContainerBase<?> gui)) {
+			return;
+		}
+		for (net.minecraft.client.gui.components.events.GuiEventListener child : new ArrayList<>(gui.children())) {
+			if (!(child instanceof net.shadowmage.ancientwarfare.core.gui.kit.RowScroll scroll) || !scroll.visible || !scroll.scrolls()) {
+				continue;
+			}
+			scroll.scrollTo(0);
+			double x = scroll.getX() + 2;
+			double y = scroll.getY() + 2;
+			double bottom = scroll.getY() + scroll.getHeight() - 1;
+			gui.mouseClicked(x, y, 0);
+			int afterClick = scroll.first();
+			gui.mouseDragged(x, (y + bottom) / 2, 0, 0, (bottom - y) / 2);
+			gui.mouseDragged(x, bottom, 0, 0, (bottom - y) / 2);
+			int afterDrag = scroll.first();
+			gui.mouseReleased(x, bottom, 0);
+			AncientWarfare.LOG.info("[showcase] scroll drag {}: first row {} after the click, {} after the drag", entries.get(index).name(), afterClick, afterDrag);
+			if (afterDrag <= afterClick) {
+				fail("dragging the scroll thumb did not move the list (first row " + afterClick + " after the click, " + afterDrag + " after the drag)");
+			}
+			if (gui.isDragging()) {
+				fail("the screen is still dragging after the scroll thumb was released");
+			}
+			scroll.scrollTo(0);
+		}
+	}
+
 	private static void fail(String what) {
 		synchronized (failures) {
 			failures.add("gui__" + entries.get(index).name() + ": " + what);
@@ -1040,6 +1079,122 @@ public final class ShowcaseGuis {
 		warehouse.setBounds(storage, POS.offset(2, 0, 2));
 		warehouse.addControlledTile((net.shadowmage.ancientwarfare.automation.tile.warehouse2.IControlledTile) l.getBlockEntity(storage));
 		return warehouse;
+	}
+
+	/* a capital hall of a 160 x 40 x 160 Empire town; owner null = unclaimed */
+	private static int[] capitalHall(ServerLevel level, ServerPlayer player, @Nullable String owner) {
+		int[] at = place(level, player, "capital_hall");
+		if (level.getBlockEntity(POS) instanceof net.shadowmage.ancientwarfare.npc.tile.TileCapitalHall hall) {
+			hall.setCapital("EmpireWalledCity", POS.offset(-80, -10, -80), POS.offset(79, 29, 79));
+			hall.setOwner(owner == null ? net.shadowmage.ancientwarfare.core.owner.Owner.EMPTY
+					: owner.equals(player.getGameProfile().getName()) ? new net.shadowmage.ancientwarfare.core.owner.Owner(player)
+					: new net.shadowmage.ancientwarfare.core.owner.Owner(level, owner));
+		}
+		return at;
+	}
+
+	/*
+	 * the Recruit tab of a Norska capital with a made-up quote: refusal, the holder's side (have-counts, warehouse, pop) or
+	 * not, creative (free), a warehouse of another team member or none, and a click's result ("" none)
+	 */
+	private static Screen recruitTab(Screen s, String refusal, boolean side, boolean free, boolean warehouse, String result) {
+		net.minecraft.nbt.CompoundTag q = new net.minecraft.nbt.CompoundTag();
+		q.putString("unit", "warband");
+		q.putString("refusal", refusal);
+		q.putString("holder", "Steve_the_Long16");
+		net.minecraft.nbt.ListTag items = new net.minecraft.nbt.ListTag();
+		String[][] cost = {{"minecraft:iron_axe", "1", "1"}, {"minecraft:gold_ingot", "4", "2"}, {"ancientwarfare:food_bundle", "1", "1"}};
+		for (String[] c : cost) {
+			net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag();
+			t.putString("item", c[0]);
+			t.putString("id", c[0]);
+			t.putInt("count", Integer.parseInt(c[1]));
+			if (side) {
+				t.putInt("have", "ITEMS".equals(refusal) ? Integer.parseInt(c[2]) : Integer.parseInt(c[1]));
+			}
+			items.add(t);
+		}
+		q.put("items", items);
+		if (side) {
+			q.putBoolean("free", free);
+			if (warehouse) {
+				q.putIntArray("warehouse", new int[] {-31234, -64, -31234});
+				q.putString("warehouseOwner", "Steve_the_Long16");
+			}
+			q.putString("payFrom", "inventory_then_warehouse");
+			q.putInt("pop", 41);
+			q.putInt("cap", 250);
+		}
+		((GuiTownHallInventory) s).recruitForChecks(new net.shadowmage.ancientwarfare.npc.gamedata.CapitalTag("NorskaWalledTown", true, "Steve_the_Long16", 0,
+				"guistrings.capital.title.norska", true, "warband"), q, result);
+		return s;
+	}
+
+	/* the NPCs tab with n sample rows around the hall (medics together, a long name, one at the hall), cut rows left out */
+	private static Screen npcsTab(Screen s, int n, int cut, String result) {
+		GuiTownHallInventory g = (GuiTownHallInventory) s;
+		BlockPos h = g.getContainer().tileEntity.getBlockPos();
+		Object[][] sample = {
+				{"", "combat", "medic", 1, 0}, {"Sister Hildegard", "combat", "medic", 40, -30}, {"", "combat", "medic", -900, -900},
+				{"Bartholomew the Unwavering Shieldbearer", "combat", "soldier", 12, 5}, {"", "combat", "soldier", 0, 29999},
+				{"", "worker", "miner", -250, 60}, {"Jo", "courier", "", 300, 300}};
+		List<net.shadowmage.ancientwarfare.npc.gamedata.HallFind.Row> rows = new java.util.ArrayList<>();
+		for (int i = 0; i < n && i < sample.length; i++) {
+			Object[] r = sample[i];
+			rows.add(new net.shadowmage.ancientwarfare.npc.gamedata.HallFind.Row(java.util.UUID.nameUUIDFromBytes(("npc" + i).getBytes()), (String) r[0], (String) r[1],
+					(String) r[2], "", h.getX() + (int) r[3], h.getY(), h.getZ() + (int) r[4]));
+		}
+		g.npcsForChecks(rows, cut, result);
+		return s;
+	}
+
+	/* the NPCs tab with 2 loaded rows, then 4 not loaded ("last seen": a medic far off, a long name, one at the hall, the longest distance) */
+	private static Screen npcsLastSeen(Screen s) {
+		GuiTownHallInventory g = (GuiTownHallInventory) s;
+		BlockPos h = g.getContainer().tileEntity.getBlockPos();
+		Object[][] sample = {
+				{"", "combat", "medic", 1, 0, true}, {"Sister Hildegard", "combat", "medic", 40, -30, true},
+				{"", "combat", "medic", -300, 20, false}, {"Bartholomew the Unwavering Shieldbearer", "combat", "medic", 250, 260, false},
+				{"", "worker", "miner", 0, 1, false}, {"Jo", "combat", "soldier", -29999, -29999, false}};
+		List<net.shadowmage.ancientwarfare.npc.gamedata.HallFind.Row> rows = new java.util.ArrayList<>();
+		for (int i = 0; i < sample.length; i++) {
+			Object[] r = sample[i];
+			rows.add(new net.shadowmage.ancientwarfare.npc.gamedata.HallFind.Row(java.util.UUID.nameUUIDFromBytes(("npc" + i).getBytes()), (String) r[0], (String) r[1],
+					(String) r[2], "", h.getX() + (int) r[3], h.getY(), h.getZ() + (int) r[4], (boolean) r[5], 1000));
+		}
+		g.npcsForChecks(rows, 0, "");
+		return s;
+	}
+
+	/* a Find answer "found" for the first row, delivered as the server sends it, then the server's list refresh */
+	private static Screen npcsFoundAnswer(Screen s) {
+		GuiTownHallInventory g = (GuiTownHallInventory) s;
+		net.shadowmage.ancientwarfare.npc.container.ContainerTownHall c = g.getContainer();
+		c.npcsForChecks = false;
+		net.shadowmage.ancientwarfare.npc.gamedata.HallFind.Row row = c.npcRows.get(0);
+		net.minecraft.nbt.CompoundTag answer = new net.minecraft.nbt.CompoundTag();
+		answer.put("id", net.minecraft.nbt.NbtUtils.createUUID(row.id()));
+		answer.putString("result", "found");
+		answer.putInt("x", row.x());
+		answer.putInt("y", row.y());
+		answer.putInt("z", row.z());
+		net.minecraft.nbt.CompoundTag reply = new net.minecraft.nbt.CompoundTag();
+		reply.put("npcFound", answer);
+		c.handlePacketData(reply);
+		//the answer must be on the strip for its 4 s whether the cursor is away, on a row or on a Find button
+		String want = net.minecraft.client.resources.language.I18n.get("guistrings.npc.th.np.s.found");
+		List<String> strips = g.npcStripsForChecks();
+		if (!strips.stream().allMatch(want::equals)) {
+			fail("Find result not on the strip (idle, row, Find button): " + strips);
+		}
+		return s;
+	}
+
+	private static Screen capitalView(Screen s, boolean creative, boolean claimed) {
+		net.shadowmage.ancientwarfare.npc.gui.CapitalTabPainter.creativeForChecks = creative;
+		((net.shadowmage.ancientwarfare.npc.gui.GuiCapitalView) s).capitalForChecks(new net.shadowmage.ancientwarfare.npc.gamedata.CapitalTag("EmpireWalledCity", claimed,
+				claimed ? "Steve_the_Long16" : "", 4, "guistrings.capital.title.empire", true));
+		return s;
 	}
 
 	private static int[] place(ServerLevel level, ServerPlayer player, String path) {
@@ -1786,6 +1941,30 @@ public final class ShowcaseGuis {
 					((GuiTownHallInventory) s).deathsForChecks();
 					return s;
 				}));
+		//the structures tab: 8 rows (a long name cut, scrolls), empty, conquest off
+		list.add(new Entry("npc_town_hall_scout", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class, (l, p) -> place(l, p, "town_hall"),
+				s -> {
+					((GuiTownHallInventory) s).scoutForChecks(List.of(
+							new net.shadowmage.ancientwarfare.npc.gamedata.ScoutReport.Row("Norska Raider Steading", "ne", 340, 2),
+							new net.shadowmage.ancientwarfare.npc.gamedata.ScoutReport.Row("Ice And Fire Barbarian Dragon Worshippers", "w", 780, 3),
+							new net.shadowmage.ancientwarfare.npc.gamedata.ScoutReport.Row("ELB Minossian Wizards Tower Large", "se", 810, 3),
+							new net.shadowmage.ancientwarfare.npc.gamedata.ScoutReport.Row("Norska Unwalled Town", "s", 850, 3),
+							new net.shadowmage.ancientwarfare.npc.gamedata.ScoutReport.Row("Bandit Camp", "nw", 900, 1),
+							new net.shadowmage.ancientwarfare.npc.gamedata.ScoutReport.Row("Pirate Cove", "e", 930, 2),
+							new net.shadowmage.ancientwarfare.npc.gamedata.ScoutReport.Row("Desert Outpost", "sw", 960, 1),
+							new net.shadowmage.ancientwarfare.npc.gamedata.ScoutReport.Row("Viking Hall", "n", 1000, 2)), 1000, false);
+					return s;
+				}));
+		list.add(new Entry("npc_town_hall_scout_empty", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class, (l, p) -> place(l, p, "town_hall"),
+				s -> {
+					((GuiTownHallInventory) s).scoutForChecks(List.of(), 1000, false);
+					return s;
+				}));
+		list.add(new Entry("npc_town_hall_scout_off", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class, (l, p) -> place(l, p, "town_hall"),
+				s -> {
+					((GuiTownHallInventory) s).scoutForChecks(List.of(), 1000, true);
+					return s;
+				}));
 		add(list, "npc_town_hall_food", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class, (l, p) -> {
 			int[] at = place(l, p, "town_hall");
 			if (l.getBlockEntity(POS) instanceof net.shadowmage.ancientwarfare.npc.tile.TileTownHall townHall) {
@@ -1796,6 +1975,62 @@ public final class ShowcaseGuis {
 			}
 			return at;
 		});
+		//capital hall: unclaimed (survival and creative label), claimed as the owner sees it (four tabs), claimed as anyone else sees it
+		list.add(new Entry("capital_hall_unclaimed", NetworkHandler.GUI_NPC_CAPITAL_VIEW, net.shadowmage.ancientwarfare.npc.gui.GuiCapitalView.class,
+				(l, p) -> capitalHall(l, p, null), s -> capitalView(s, false, false)));
+		list.add(new Entry("capital_hall_creative", NetworkHandler.GUI_NPC_CAPITAL_VIEW, net.shadowmage.ancientwarfare.npc.gui.GuiCapitalView.class,
+				(l, p) -> capitalHall(l, p, null), s -> capitalView(s, true, false)));
+		list.add(new Entry("capital_hall_claimed_owner", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class,
+				(l, p) -> capitalHall(l, p, p.getGameProfile().getName()), s -> {
+					net.shadowmage.ancientwarfare.npc.gui.CapitalTabPainter.creativeForChecks = false;
+					((GuiTownHallInventory) s).capitalForChecks(new net.shadowmage.ancientwarfare.npc.gamedata.CapitalTag("EmpireWalledCity", true, "Steve_the_Long16", 4, "guistrings.capital.title.empire", true));
+					return s;
+				}));
+		//capital recruits: the Recruit tab (fifth) as the holder, a friend and a creative player see it; the Capital view's line
+		list.add(new Entry("capital_hall_recruit_ready", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class,
+				(l, p) -> capitalHall(l, p, p.getGameProfile().getName()), s -> recruitTab(s, "NONE", true, false, true, "")));
+		list.add(new Entry("capital_hall_recruit_short", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class,
+				(l, p) -> capitalHall(l, p, p.getGameProfile().getName()), s -> recruitTab(s, "ITEMS", true, false, false, "")));
+		list.add(new Entry("capital_hall_recruit_done", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class,
+				(l, p) -> capitalHall(l, p, p.getGameProfile().getName()), s -> recruitTab(s, "NONE", true, false, true, "done")));
+		list.add(new Entry("capital_hall_recruit_friend", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class,
+				(l, p) -> capitalHall(l, p, p.getGameProfile().getName()), s -> recruitTab(s, "SIDE", false, false, false, "")));
+		list.add(new Entry("capital_hall_recruit_creative", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class,
+				(l, p) -> capitalHall(l, p, p.getGameProfile().getName()), s -> recruitTab(s, "NONE", true, true, false, "")));
+		//the NPCs tab: six tabs (a capital with Recruit, plus NPCs) for the title's room; a normal hall's rows, empty, cut list, a Find result
+		list.add(new Entry("capital_hall_npcs_six_tabs", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class,
+				(l, p) -> capitalHall(l, p, p.getGameProfile().getName()), s -> npcsTab(recruitTab(s, "NONE", true, false, true, ""), 7, 0, "")));
+		list.add(new Entry("npc_town_hall_npcs", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class, (l, p) -> place(l, p, "town_hall"),
+				s -> npcsTab(s, 5, 0, "")));
+		//the NPCs tab after a Find answer that came through the client container (the real path), then the list refresh
+		list.add(new Entry("npc_town_hall_npcs_found_answer", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class, (l, p) -> place(l, p, "town_hall"),
+				s -> npcsFoundAnswer(npcsTab(s, 5, 0, ""))));
+		list.add(new Entry("npc_town_hall_npcs_last_seen", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class, (l, p) -> place(l, p, "town_hall"),
+				ShowcaseGuis::npcsLastSeen));
+		list.add(new Entry("npc_town_hall_npcs_empty", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class, (l, p) -> place(l, p, "town_hall"),
+				s -> npcsTab(s, 0, 0, "")));
+		list.add(new Entry("npc_town_hall_npcs_cut", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class, (l, p) -> place(l, p, "town_hall"),
+				s -> npcsTab(s, 5, 1234, "found")));
+		list.add(new Entry("capital_hall_recruits_here", NetworkHandler.GUI_NPC_CAPITAL_VIEW, net.shadowmage.ancientwarfare.npc.gui.GuiCapitalView.class,
+				(l, p) -> capitalHall(l, p, "Steve_the_Long16"), s -> {
+					net.shadowmage.ancientwarfare.npc.gui.CapitalTabPainter.creativeForChecks = false;
+					((net.shadowmage.ancientwarfare.npc.gui.GuiCapitalView) s).capitalForChecks(new net.shadowmage.ancientwarfare.npc.gamedata.CapitalTag("NorskaWalledTown", true,
+							"Steve_the_Long16", 0, "guistrings.capital.title.norska", true, "warband"));
+					return s;
+				}));
+		list.add(new Entry("capital_hall_claimed_stranger", NetworkHandler.GUI_NPC_CAPITAL_VIEW, net.shadowmage.ancientwarfare.npc.gui.GuiCapitalView.class,
+				(l, p) -> capitalHall(l, p, "Steve_the_Long16"), s -> capitalView(s, false, true)));
+		//the town borders tile switched on, then off again (only the field: the client config file is not written)
+		list.add(new Entry("npc_town_hall_borders_on", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class, (l, p) -> place(l, p, "town_hall"),
+				s -> {
+					net.shadowmage.ancientwarfare.npc.config.AWNPCStatics.renderTownBounds = true;
+					return s;
+				}));
+		list.add(new Entry("npc_town_hall_borders_off", NetworkHandler.GUI_NPC_TOWN_HALL, GuiTownHallInventory.class, (l, p) -> place(l, p, "town_hall"),
+				s -> {
+					net.shadowmage.ancientwarfare.npc.config.AWNPCStatics.renderTownBounds = false;
+					return s;
+				}));
 
 		//automation
 		add(list, "automation_quarry", NetworkHandler.GUI_WORKSITE_QUARRY, GuiWorksiteQuarry.class, (l, p) -> place(l, p, "quarry"));

@@ -155,7 +155,7 @@ public class ContainerArmoury extends ContainerTileBase<TileArmoury> {
 			Row row = new Row();
 			row.entityId = npc.getId();
 			row.customName = npc.hasCustomName() && npc.getCustomName() != null ? npc.getCustomName().getString() : "";
-			row.typeKey = "entity.ancientwarfarenpc." + npc.getNpcFullType() + ".name";
+			row.typeKey = npc.getJobNameKey(); //a recruit shows its kind (Knight), others their class
 			row.npcType = npc.getNpcType();
 			row.npcSubType = npc.getNpcSubType();
 			row.tier = npc.getTier();
@@ -328,6 +328,7 @@ public class ContainerArmoury extends ContainerTileBase<TileArmoury> {
 			case "renamed" -> settings.handOutRenamed = change.getBoolean("value");
 			case "takesWorn" -> settings.takesWorn = change.getBoolean("value");
 			case "upgrades" -> settings.upgrades = change.getBoolean("value");
+			case "special" -> settings.handOutSpecial = change.getBoolean("value");
 			case "wornAt" -> settings.wornAt = ArmourySettings.clampWornAt(change.getInt("value"));
 			default -> {
 				return false;

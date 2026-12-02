@@ -302,7 +302,7 @@ public class ArcherQuiverGameTests {
 		});
 	}
 
-	/* 4: an empty off hand takes up to a stack of the special kind with the highest count (30 poison over 10 spectral) */
+	/* 4: with Special arrows on, an empty off hand takes up to a stack of the special kind with the highest count (30 poison over 10 spectral) */
 	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 1200, batch = "archerArmoury2")
 	public static void archerTakesMostStockedSpecialArrow(GameTestHelper helper) {
 		Scene s = scene(helper, "aw_quiver5");
@@ -310,6 +310,7 @@ public class ArcherQuiverGameTests {
 		ItemStack poison = PotionContents.createItemStack(Items.TIPPED_ARROW, Potions.POISON);
 		helper.onEachTick(() -> {
 			if (archer[0] == null && ready(s)) {
+				s.armoury.getSettings().handOutSpecial = true; //the Special arrows switch is off by default
 				stock(s, new ItemStack(Items.SPECTRAL_ARROW, 10), poison.copyWithCount(30));
 				archer[0] = archer(helper, s.owner, 13, 13, true);
 				archer[0].setQuiver(64); //full: only the off hand takes it there

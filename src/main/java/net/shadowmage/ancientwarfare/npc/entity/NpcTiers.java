@@ -17,7 +17,8 @@ import java.util.List;
  * promotion_offer_level or above, from tier 1 to 2 and from 2 to 3 only; tier 4 belongs to magic and tech, which are
  * not built. "Keep what you earned": promotion banks the levels earned so far and starts the levels again at
  * 0; health, damage and work use banked + current level, times the tier step. So a promoted NPC is never weaker than
- * before; promoting early banks fewer levels. No cost. The NPC is healed to its new max health.
+ * before; promoting early banks fewer levels. It costs the owner XP levels and items (NpcPromotionCost); any creative
+ * player promotes for free. The NPC is healed to its new max health.
  * /awnpctier sets a tier directly (testing aid): it keeps levels and banks nothing.
  */
 public final class NpcTiers {
@@ -65,16 +66,17 @@ public final class NpcTiers {
 		return player.getGameProfile().getName().equals(owner.getName()); //owner stored by name only (not online when set)
 	}
 
+	/* who may press Promote: the owner, or any creative player (who pays nothing) */
+	public static boolean mayPromote(NpcBase npc, Player player) {
+		return NpcPromotionCost.mayPromote(npc, player);
+	}
+
 	/*
-	 * Server side of the + button: promotes when the player owns the NPC and the offer is still valid. Returns whether it
-	 * promoted.
+	 * Server side of the + button: promotes when the player may (owner or creative), the offer is still valid and the
+	 * cost is paid (NpcPromotionCost.promoteBy). Returns whether it promoted.
 	 */
 	public static boolean tryPromote(NpcBase npc, Player player) {
-		if (npc.level().isClientSide || !isOwner(npc, player) || !isPromotionOffered(npc)) {
-			return false;
-		}
-		promote(npc);
-		return true;
+		return !npc.level().isClientSide && NpcPromotionCost.promoteBy(npc, player) == NpcPromotionCost.Refusal.NONE;
 	}
 
 	/*

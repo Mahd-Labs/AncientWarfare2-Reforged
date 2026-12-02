@@ -48,7 +48,8 @@ public class ContainerBase extends AbstractContainerMenu {
 	/*
 	 * stands in on the client when the real container could not be built there (the block or entity it needs
 	 * is not known to the client yet, a stale held item). 1.12 then simply opened nothing; 1.21 disconnects a client
-	 * whose menu factory returns nothing. The screen for a placeholder closes itself at once.
+	 * whose menu factory returns nothing. The screen for a placeholder closes itself at once; the server's updates for
+	 * its window are ignored until then.
 	 */
 	private boolean placeholder = false;
 
@@ -60,6 +61,32 @@ public class ContainerBase extends AbstractContainerMenu {
 
 	public final boolean isPlaceholder() {
 		return placeholder;
+	}
+
+	/*
+	 * The server built the real container and sends its contents, slots and data for this window id. A placeholder has no
+	 * slots or data slots, and a client packet that throws disconnects the player: they are ignored until the screen has
+	 * closed itself (which tells the server to close its side).
+	 */
+	@Override
+	public void initializeContents(int stateId, java.util.List<ItemStack> items, ItemStack carried) {
+		if (!placeholder) {
+			super.initializeContents(stateId, items, carried);
+		}
+	}
+
+	@Override
+	public void setItem(int slotId, int stateId, ItemStack stack) {
+		if (!placeholder) {
+			super.setItem(slotId, stateId, stack);
+		}
+	}
+
+	@Override
+	public void setData(int id, int data) {
+		if (!placeholder) {
+			super.setData(id, data);
+		}
 	}
 
 	/*
@@ -218,6 +245,24 @@ public class ContainerBase extends AbstractContainerMenu {
 	 */
 	public boolean areSlotsHidden() {
 		return slotsHidden;
+	}
+
+	/* true while this slot is off the screen: all slots while removeSlots() is in effect, or what a container hides itself */
+	public boolean isSlotHidden(net.minecraft.world.inventory.Slot slot) {
+		return slotsHidden;
+	}
+
+	/* the slot hit test at a slot position (x, y in panel space): true when a hidden slot sits exactly there */
+	public boolean isSlotHiddenAt(int x, int y) {
+		if (slotsHidden) {
+			return true;
+		}
+		for (net.minecraft.world.inventory.Slot slot : slots) {
+			if (slot.x == x && slot.y == y && isSlotHidden(slot)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public ItemStack transferStackInSlot(Player player, int slotClickedIndex) {

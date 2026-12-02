@@ -63,6 +63,8 @@ public class ArmourySettings {
 	public boolean takesWorn = false;
 	/* upgrades: served NPCs swap a held item for a stocked one that scores strictly higher (durability aside) */
 	public boolean upgrades = false;
+	/* special arrows (tipped, spectral, other mods' arrows) for archers' off hands; off: plain arrows only. Off in saves without it */
+	public boolean handOutSpecial = false;
 	public int wornAt = DEFAULT_WORN_AT;
 	private final Map<String, ClassRow> rows = new LinkedHashMap<>();
 
@@ -95,6 +97,7 @@ public class ArmourySettings {
 		tag.putBoolean("handOutRenamed", handOutRenamed);
 		tag.putBoolean("takesWorn", takesWorn);
 		tag.putBoolean("upgrades", upgrades);
+		tag.putBoolean("handOutSpecial", handOutSpecial);
 		tag.putInt("wornAt", wornAt);
 		CompoundTag classes = new CompoundTag();
 		rows.forEach((name, row) -> {
@@ -120,6 +123,7 @@ public class ArmourySettings {
 		handOutRenamed = !tag.contains("handOutRenamed") || tag.getBoolean("handOutRenamed");
 		takesWorn = tag.getBoolean("takesWorn");
 		upgrades = tag.getBoolean("upgrades");
+		handOutSpecial = tag.getBoolean("handOutSpecial");
 		wornAt = tag.contains("wornAt") ? clampWornAt(tag.getInt("wornAt")) : DEFAULT_WORN_AT;
 		CompoundTag classes = tag.getCompound("classes");
 		rows.forEach((name, row) -> {

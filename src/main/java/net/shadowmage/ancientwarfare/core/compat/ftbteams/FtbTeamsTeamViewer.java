@@ -32,6 +32,11 @@ public class FtbTeamsTeamViewer implements ITeamViewer {
 		/* the id of the player's party, null when the player is in none */
 		@Nullable
 		UUID partyId(UUID player);
+
+		/* every member of the player's party (offline ones too), the player included; empty when in none */
+		default Set<UUID> partyMembers(UUID player) {
+			return Set.of();
+		}
 	}
 
 	private final Lookup lookup;
@@ -77,6 +82,15 @@ public class FtbTeamsTeamViewer implements ITeamViewer {
 		}
 		UUID party = lookup.partyId(playerId);
 		return party == null ? Collections.emptySet() : Collections.singleton(ResourceLocation.fromNamespaceAndPath("ftbteams", party.toString()));
+	}
+
+	/* the party's members; allies are not members */
+	@Override
+	public Set<UUID> getTeamMembers(Level world, UUID player, String playerName) {
+		if (player == null || NO_ID.equals(player) || !lookup.ready()) {
+			return Collections.emptySet();
+		}
+		return lookup.partyMembers(player);
 	}
 
 	/* parties change without an event to us; standings look again regularly */

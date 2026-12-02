@@ -86,18 +86,54 @@ public class TileProtectionFlag extends TileFlag {
 			return;
 		}
 
-		Optional<StructureEntry> structure = StructureMap.get(level).getStructureAt(level, worldPosition);
+		//the structure whose box holds the flag comes first: an ordinary structure lying under or over a capital's
+		//footprint keeps its own flag and conquest. Only a flag in no structure's box falls to a capital with its hall
+		//(its whole capital area: catacombs below the town box, towers above)
+		Optional<StructureEntry> structure = StructureMap.get(level).getStructureAt(level, worldPosition)
+				.or(() -> net.shadowmage.ancientwarfare.structure.util.CapitalClaim.capitalEntryAt(level, worldPosition)
+						.filter(e -> e.getCapitalHallPos() != null));
 		if (!structure.isPresent()) {
 			return;
 		}
 
 		StructureEntry st = structure.get();
+		if (net.shadowmage.ancientwarfare.structure.town.CapitalTable.row(st.getName()).isPresent() && st.getCapitalHallPos() != null) {
+			//a flag inside a faction capital with its hall: the capital is claimed at the hall; the flag follows that claim
+			//(a capital town whose hall is not placed yet keeps the flag rules of any structure)
+			net.shadowmage.ancientwarfare.npc.xmod.IStructureHooks.CapitalInfo capital = net.shadowmage.ancientwarfare.structure.StructureHooks.capitalInfo(level, st);
+			if (capital.owner().isEmpty()) {
+				player.displayClientMessage(Component.translatable("guistrings.capital.claim_first"), true);
+				return;
+			}
+			if (!net.shadowmage.ancientwarfare.npc.block.BlockTownHall.sameSide(level, capital, player)) {
+				player.displayClientMessage(Component.translatable("guistrings.capital.taken", capital.ownerName()), true);
+				return;
+			}
+			setOwner(player, player.getGameProfile());
+			level.playSound(null, worldPosition, AWStructureSounds.PROTECTION_FLAG_CLAIM.get(), SoundSource.BLOCKS, 1, 1);
+			setChanged();
+			BlockTools.notifyBlockUpdate(this);
+			return;
+		}
 		if (ConquerHelper.checkBBConquered(player, st.getBB())) {
 			turnOffSoundBlocks(st);
 			setOwner(player, player.getGameProfile());
 			st.setConquered();
-			player.displayClientMessage(Component.translatable("gui.ancientwarfarestructure.structure_conquered", st.getName()), true);
+			net.shadowmage.ancientwarfare.npc.gamedata.ScoutReport.claimed(level); //town hall structure lists drop it at once
+			String key = net.shadowmage.ancientwarfare.npc.gamedata.PopulationCap.claimKey(level, st.getBB().min.getX(), st.getBB().min.getY(), st.getBB().min.getZ(), st.getName());
+			//already conquered by someone else: the flag is still theirs, but the chat line says it doesn't count, so
+			//no "You have conquered" on the action bar to contradict it
+			boolean takenByOther = player instanceof net.minecraft.server.level.ServerPlayer sp
+					&& net.shadowmage.ancientwarfare.npc.gamedata.PopulationCap.takenByOther(sp, key, st.getValue());
+			if (!takenByOther) {
+				player.displayClientMessage(Component.translatable("gui.ancientwarfarestructure.structure_conquered", st.getName()), true);
+			}
 			level.playSound(null, worldPosition, AWStructureSounds.PROTECTION_FLAG_CLAIM.get(), SoundSource.BLOCKS, 1, 1);
+			if (player instanceof net.minecraft.server.level.ServerPlayer claimer) {
+				//the population cap: the conquest counts once per structure entry, for the claimer and nearby teammates
+				net.shadowmage.ancientwarfare.npc.gamedata.PopulationCap.recordClaim(claimer, key,
+						st.getValue(), st.getName(), net.shadowmage.ancientwarfare.structure.util.ConquestFaction.of(st.getName()), st.getBB().getAABB());
+			}
 		}
 		setChanged();
 		BlockTools.notifyBlockUpdate(this);
@@ -114,6 +150,11 @@ public class TileProtectionFlag extends TileFlag {
 	private void setOwner(Player player, GameProfile playerProfile) {
 		owner = new Owner(player);
 		this.playerProfile = playerProfile;
+	}
+
+	/* who claimed the flag; Owner.EMPTY while unclaimed */
+	public Owner getOwner() {
+		return owner;
 	}
 
 	public boolean isPlayerOwned() {

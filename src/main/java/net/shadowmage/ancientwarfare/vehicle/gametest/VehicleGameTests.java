@@ -314,6 +314,9 @@ public class VehicleGameTests {
 	/*
 	 * Loads ammo, fires once at the default aim and hands every impact to the check once "shots" missiles have landed.
 	 */
+	/* the longest fireTest waits for its lane to become entity-ticking; the fire tests' timeouts leave room for it */
+	private static final int LANE_WAIT_TICKS = 600;
+
 	private static void fireTest(GameTestHelper helper, IVehicleType type, IAmmo ammo, int ammoCount, int shots, double expectedRange, Consumer<Shot> check) {
 		AWVehicleStatics.generalSettings.adjustMissilesForAccuracy = false;
 		Lane lane = new Lane(helper, (int) (expectedRange / 16) + 2);
@@ -325,7 +328,16 @@ public class VehicleGameTests {
 		load(vehicle, ammo, ammoCount);
 		Tracker tracker = new Tracker(lane, vehicle);
 		int[] state = {0};
+		int[] waited = {0};
 		run(helper, lane, () -> {
+			//fire only once the weapon's chunk is entity-ticking: a lane's chunks can still be loading first in a batch,
+			//and the weapon then never ticks (the same wait as the missile margin tests); a lane that never ticks fails here
+			if (state[0] == 0 && !lane.level.isPositionEntityTicking(vehicle.blockPosition())) {
+				if (++waited[0] > LANE_WAIT_TICKS) {
+					fail(type.getConfigName() + ": lane never became entity-ticking after " + LANE_WAIT_TICKS + " ticks, pos " + vehicle.blockPosition());
+				}
+				return;
+			}
 			if (state[0] == 0) {
 				if (vehicle.ammoHelper.getCurrentAmmoType() != ammo) {
 					fail("ammo " + ammo.getRegistryName() + " was not selected after loading, current: " + vehicle.ammoHelper.getCurrentAmmoType());
@@ -482,37 +494,37 @@ public class VehicleGameTests {
 	/* ------------------------------------------------ weapons ------------------------------------------------ */
 
 	/* 1.12: stone shot 10 kg, v 37, pitch 20, start 0.68 behind / 2.07 above the stand -> 96.0 blocks, 55 ticks */
-	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 800)
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 1400)
 	public static void catapultStandFiresStoneShot(GameTestHelper helper) {
 		fireTest(helper, VehicleRegistry.CATAPULT_STAND_FIXED, AmmoRegistry.ammoStoneShot10, 3, 1, 96.0D, VehicleGameTests::expectBrokenGround);
 	}
 
 	/* 1.12: v 32, pitch 20, turret height 0.4 -> 73.6 blocks */
-	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 800)
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 1400)
 	public static void catapultStandTurretFiresStoneShot(GameTestHelper helper) {
 		fireTest(helper, VehicleRegistry.CATAPULT_STAND_TURRET, AmmoRegistry.ammoStoneShot10, 3, 1, 73.6D, VehicleGameTests::expectBrokenGround);
 	}
 
 	/* 1.12: bolt, v 45, pitch 15 (max), start 1.125 above the stand -> 109.3 blocks; the bolt is persistent */
-	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 800)
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 1400)
 	public static void ballistaStandFiresBolt(GameTestHelper helper) {
 		fireTest(helper, VehicleRegistry.BALLISTA_STAND_FIXED, AmmoRegistry.ammoBallistaBolt, 3, 1, 109.3D, VehicleGameTests::expectStuckInGround);
 	}
 
 	/* 1.12: v 42, pitch 15 -> 95.9 blocks */
-	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 800)
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 1400)
 	public static void ballistaStandTurretFiresBolt(GameTestHelper helper) {
 		fireTest(helper, VehicleRegistry.BALLISTA_STAND_TURRET, AmmoRegistry.ammoBallistaBolt, 3, 1, 95.9D, VehicleGameTests::expectStuckInGround);
 	}
 
 	/* 1.12: iron shot 5 kg, v 42, pitch 15, start 0.72 above the stand -> 94.5 blocks (11 ticks fuse before the shot) */
-	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 800)
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 1400)
 	public static void cannonStandFiresIronShot(GameTestHelper helper) {
 		fireTest(helper, VehicleRegistry.CANNON_STAND_FIXED, AmmoRegistry.ammoIronShot5, 3, 1, 94.5D, VehicleGameTests::expectBrokenGround);
 	}
 
 	/* 1.12: v 40, pitch 15, start 0.84 above the stand -> 86.4 blocks */
-	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 800)
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 1400)
 	public static void cannonStandTurretFiresIronShot(GameTestHelper helper) {
 		fireTest(helper, VehicleRegistry.CANNON_STAND_TURRET, AmmoRegistry.ammoIronShot5, 3, 1, 86.4D, VehicleGameTests::expectBrokenGround);
 	}
@@ -556,7 +568,7 @@ public class VehicleGameTests {
 	}
 
 	/* flame shot: same flight as the stone shot; AmmoFlameShot.igniteBlock puts fire on the ground at the impact */
-	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 800)
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 1400)
 	public static void catapultFlameShotSetsFire(GameTestHelper helper) {
 		fireTest(helper, VehicleRegistry.CATAPULT_STAND_FIXED, AmmoRegistry.ammoFireShot10, 2, 1, 96.0D, shot -> {
 			expectStraight(shot);
@@ -570,7 +582,7 @@ public class VehicleGameTests {
 	 * high explosive shot 10 kg: AmmoExplosiveShot.explode -> explosion of power 7 * 10 / 45 = 1.56 at the impact
 	 * (0.2 above the ground), which blows a hole into the grass of the flat world
 	 */
-	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 800)
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 1400)
 	public static void catapultExplosiveShotExplodes(GameTestHelper helper) {
 		fireTest(helper, VehicleRegistry.CATAPULT_STAND_FIXED, AmmoRegistry.ammoHE10, 2, 1, 96.0D, shot -> {
 			expectStraight(shot);
@@ -1042,6 +1054,7 @@ public class VehicleGameTests {
 		}
 		vehicle.ammoHelper.updateAmmoCounts();
 		java.util.Set<MissileBase> seen = new java.util.HashSet<>();
+		List<String> sightings = new java.util.ArrayList<>();
 		int[] counts = {0, 0};
 		int[] ticks = {0};
 		boolean[] started = {false};
@@ -1058,21 +1071,35 @@ public class VehicleGameTests {
 			for (MissileBase missile : lane.missiles()) {
 				if (seen.add(missile)) {
 					counts[missile.ammoType == AmmoRegistry.ammoRocket ? 0 : 1]++;
+					//where each counted missile came from, for the failure messages below
+					sightings.add(String.format(java.util.Locale.ROOT, "%s at tick %d, launcher %s, at %.1f %.1f %.1f",
+							missile.ammoType == null ? "no ammo type" : missile.ammoType.getRegistryName(), t,
+							missile.launcher == vehicle ? "this hwacha" : missile.launcher == null ? "none" : "other " + missile.launcher.getId(),
+							missile.getX(), missile.getY(), missile.getZ()));
 				}
 			}
 			if (started[0] && !vehicle.firingHelper.isInFiringSequence() && t > 60 || t > 600) {
 				if (counts[1] > 0) {
-					fail("the barrage went on with another rocket type: " + counts[0] + " plain and " + counts[1] + " other rockets from one trigger pull");
+					fail("the barrage went on with another rocket type: " + counts[0] + " plain and " + counts[1] + " other rockets from one trigger pull" + ammoFallbackState(vehicle, sightings));
 				}
 				if (counts[0] != 1) {
-					fail("the barrage fired " + counts[0] + " plain rockets, 1 was loaded");
+					fail("the barrage fired " + counts[0] + " plain rockets, 1 was loaded" + ammoFallbackState(vehicle, sightings));
 				}
 				if (vehicle.ammoHelper.getCurrentAmmoType() != AmmoRegistry.ammoHwachaRocketFlame) {
-					fail("after the barrage the flame rockets are not selected");
+					fail("after the barrage the flame rockets are not selected" + ammoFallbackState(vehicle, sightings));
 				}
 				done(helper, lane);
 			}
 		});
+	}
+
+	//the weapon's ammo state and the missiles seen, appended to a failure message of the barrage test above
+	private static String ammoFallbackState(VehicleBase vehicle, List<String> sightings) {
+		IAmmo selected = vehicle.ammoHelper.getCurrentAmmoType();
+		return "; selected " + (selected == null ? "none" : selected.getRegistryName()) + " with count " + vehicle.ammoHelper.getCurrentAmmoCount()
+				+ " (plain " + vehicle.ammoHelper.getCountOf(AmmoRegistry.ammoRocket) + ", flame " + vehicle.ammoHelper.getCountOf(AmmoRegistry.ammoHwachaRocketFlame)
+				+ "), ammo_fallback " + AWVehicleStatics.improvements.ammoFallback + ", in firing sequence " + vehicle.firingHelper.isInFiringSequence()
+				+ "; missiles counted: " + (sightings.isEmpty() ? "none" : String.join("; ", sightings));
 	}
 
 	/*

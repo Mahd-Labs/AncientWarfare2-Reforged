@@ -15,11 +15,14 @@ public class ContainerNpcPlayerOwnedTrade extends ContainerNpcBase<NpcTrader> {
 
 	private InteractionHand hand;
 	public POTradeList tradeList;
+	/* server: the trader's list this screen shows; a trade runs only while the trader still has this list */
+	private POTradeList shownList;
 	public final IItemHandler storage;
 
 	public ContainerNpcPlayerOwnedTrade(Player player, int x, int y, int z) {
 		super(player, x);
 		this.tradeList = entity.getTradeList();
+		this.shownList = tradeList;
 		this.entity.startTrade(player);
 
 		addPlayerSlots(48, 164, 0); //the dark set: under the strip at 140, hotbar at 218
@@ -27,11 +30,9 @@ public class ContainerNpcPlayerOwnedTrade extends ContainerNpcBase<NpcTrader> {
 		storage = hand != null ? InventoryTools.getItemHandlerFrom(entity.getItemInHand(hand)).orElse(null) : null;
 		if (storage != null) {
 			for (int i = 0; i < storage.getSlots(); i++) {
-				/*
-				 * add backpack items to slots in container so that they are synchronized to client side inventory/container
-                 * --will be used to validate trades on client-side
-                 */
-				addSlotToContainer(new SlotItemHandler(storage, i, 100000, 100000));
+				//the trader's stock, synced to the client so the screen can show what is in stock; never taken or filled
+				//through the screen (no pickup, place, throw or swap): only a trade moves it
+				addSlotToContainer(new StockSlot(storage, i));
 			}
 		}
 	}
@@ -48,10 +49,28 @@ public class ContainerNpcPlayerOwnedTrade extends ContainerNpcBase<NpcTrader> {
 	@Override
 	public void handlePacketData(CompoundTag tag) {
 		if (tag.contains("tradeData")) {
-			tradeList = new POTradeList();
-			tradeList.deserializeNBT(tag.getCompound("tradeData"));
+			//the trades travel from the server to the client only; the server trades by the trader's own list
+			if (player.level().isClientSide) {
+				tradeList = new POTradeList();
+				tradeList.deserializeNBT(tag.getCompound("tradeData"));
+			}
 		} else if (tag.contains("doTrade")) {
-			tradeList.performTrade(player, storage, tag.getInt("doTrade"));
+			int index = tag.getInt("doTrade");
+			if (player.level().isClientSide) {
+				if (tradeList != null && index >= 0 && index < tradeList.size()) {
+					tradeList.performTrade(player, storage, index);
+				}
+			} else {
+				POTradeList trades = entity.getTradeList();
+				if (trades != shownList) {
+					//the trader's orders changed since this screen got its trades: trade nothing and show the new ones
+					shownList = trades;
+					tradeList = trades;
+					sendInitData();
+				} else if (trades != null && index >= 0 && index < trades.size()) {
+					trades.performTrade(player, storage, index);
+				}
+			}
 		}
 		refreshGui();
 	}
@@ -60,6 +79,22 @@ public class ContainerNpcPlayerOwnedTrade extends ContainerNpcBase<NpcTrader> {
 	public void onContainerClosed(Player player) {
 		this.entity.closeTrade();
 		super.onContainerClosed(player);
+	}
+
+	private static final class StockSlot extends SlotItemHandler {
+		StockSlot(IItemHandler handler, int index) {
+			super(handler, index, 100000, 100000);
+		}
+
+		@Override
+		public boolean mayPickup(Player player) {
+			return false;
+		}
+
+		@Override
+		public boolean mayPlace(net.minecraft.world.item.ItemStack stack) {
+			return false;
+		}
 	}
 
 	public void doTrade(int tradeIndex) {

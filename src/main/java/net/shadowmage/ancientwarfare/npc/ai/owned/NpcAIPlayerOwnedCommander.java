@@ -11,14 +11,15 @@ import java.util.List;
 
 public class NpcAIPlayerOwnedCommander extends NpcAI<NpcBase> {
 	private int lastExecuted = -1;
-	protected MobEffectInstance effect = new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20);//apply 1 second strength potion, times 1.3 damage
+	protected MobEffectInstance effect = new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20);//1 second of Strength I: +3 attack damage (flat)
 
 	public NpcAIPlayerOwnedCommander(NpcBase npc) {
 		super(npc);
 	}
 
-	protected boolean canBeCommanded(NpcBase npc) {
-		return npc.hasCommandPermissions(npc.getOwner());
+	// only NPCs this commander's owner may command (not every owner's NPC in range)
+	protected boolean canBeCommanded(NpcBase candidate) {
+		return candidate.hasCommandPermissions(npc.getOwner());
 	}
 
 	@Override

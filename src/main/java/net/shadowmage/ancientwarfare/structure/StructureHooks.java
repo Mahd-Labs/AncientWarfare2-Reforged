@@ -50,6 +50,13 @@ public final class StructureHooks implements IStructureHooks {
 	}
 
 	@Override
+	public boolean structureGenerationOn() {
+		return net.shadowmage.ancientwarfare.structure.config.AWStructureStatics.enableWorldGen
+				&& (net.shadowmage.ancientwarfare.structure.config.AWStructureStatics.enableStructureGeneration
+				|| net.shadowmage.ancientwarfare.structure.config.AWStructureStatics.enableTownGeneration);
+	}
+
+	@Override
 	public boolean shouldPreventSpawnAtPos(Level level, BlockPos pos) {
 		if (level.isClientSide) {
 			return false;
@@ -61,6 +68,77 @@ public final class StructureHooks implements IStructureHooks {
 	@Override
 	public Optional<IStructureEntry> getStructureAt(Level level, BlockPos pos) {
 		return StructureMap.get(level).getStructureAt(level, pos).map(Entry::new);
+	}
+
+	@Override
+	public java.util.List<StructureInfo> structuresNear(Level level, int x, int z, int chunkRadius) {
+		java.util.List<StructureInfo> ret = new java.util.ArrayList<>();
+		for (StructureEntry e : StructureMap.get(level).getEntriesNear(level, x, z, chunkRadius, true, new java.util.LinkedHashSet<>())) {
+			ret.add(info(e));
+		}
+		return ret;
+	}
+
+	@Override
+	public Optional<StructureInfo> structureInfoAt(Level level, BlockPos pos) {
+		return StructureMap.get(level).getStructureAt(level, pos).map(StructureHooks::info);
+	}
+
+	@Override
+	public boolean flagOwnerCommands(Level level, BlockPos flagPos, java.util.UUID player, String playerName) {
+		return WorldTools.getTile(level, flagPos, TileProtectionFlag.class)
+				.map(t -> t.getOwner().playerHasCommandPermissions(level, player, playerName)).orElse(false);
+	}
+
+	@Override
+	public boolean anyFlagCommands(Level level, BlockPos min, BlockPos max, java.util.UUID player, String playerName) {
+		for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++) {
+			for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) {
+				net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+				if (chunk == null) {
+					continue;
+				}
+				for (net.minecraft.world.level.block.entity.BlockEntity te : chunk.getBlockEntities().values()) {
+					BlockPos p = te.getBlockPos();
+					if (te instanceof TileProtectionFlag flag && flag.isPlayerOwned() && p.getX() >= min.getX() && p.getX() <= max.getX()
+							&& p.getY() >= min.getY() && p.getY() <= max.getY() && p.getZ() >= min.getZ() && p.getZ() <= max.getZ()
+							&& flag.getOwner().playerHasCommandPermissions(level, player, playerName)) {
+						return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	@Override
+	public String recruitKindOf(String town) {
+		return net.shadowmage.ancientwarfare.structure.town.CapitalTable.row(town).map(net.shadowmage.ancientwarfare.structure.town.CapitalTable.Row::path).orElse("");
+	}
+
+	@Override
+	public Optional<CapitalInfo> capitalAt(Level level, BlockPos pos) {
+		if (level.isClientSide) {
+			return Optional.empty();
+		}
+		return net.shadowmage.ancientwarfare.structure.util.CapitalClaim.capitalEntryAt(level, pos).map(e -> capitalInfo(level, e));
+	}
+
+	@Override
+	public ClaimResult claimCapital(net.minecraft.server.level.ServerPlayer player, BlockPos hallPos) {
+		return net.shadowmage.ancientwarfare.structure.util.CapitalClaim.tryClaim(player, hallPos);
+	}
+
+	/* min and max are the capital area (CapitalArea); the key is made from the entry's own box */
+	public static CapitalInfo capitalInfo(Level level, StructureEntry e) {
+		BlockPos min = e.getBB().min;
+		net.shadowmage.ancientwarfare.structure.template.build.StructureBB area = net.shadowmage.ancientwarfare.structure.util.CapitalArea.box(level, e);
+		return new CapitalInfo(e.getName(), net.shadowmage.ancientwarfare.npc.gamedata.PopulationCap.claimKey(level, min.getX(), min.getY(), min.getZ(), e.getName()),
+				e.getValue(), area.min, area.max, Optional.ofNullable(e.getCapitalOwner()), e.getCapitalOwnerName(), Optional.ofNullable(e.getCapitalHallPos()));
+	}
+
+	private static StructureInfo info(StructureEntry e) {
+		return new StructureInfo(e.getName(), e.getValue(), e.getProtectionFlagPos(), e.getConquered(), e.getBB().min, e.getBB().max);
 	}
 
 	@Override

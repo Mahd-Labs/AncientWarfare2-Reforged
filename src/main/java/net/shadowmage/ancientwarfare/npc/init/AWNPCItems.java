@@ -54,6 +54,8 @@ public class AWNPCItems {
 
 	private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(AncientWarfareNPC.MOD_ID);
 	private static final List<DeferredItem<? extends Item>> ALL_ITEMS = new ArrayList<>();
+	/* only what the thrown satchel charge looks like: no use, no dispenser behaviour, no recipe, not in the creative tab */
+	public static final DeferredItem<Item> SATCHEL_CHARGE = ITEMS.register("satchel_charge", () -> new Item(new Item.Properties()));
 	public static List<DeferredItem<? extends Item>> allItems() {
 		return Collections.unmodifiableList(ALL_ITEMS);
 	}

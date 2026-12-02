@@ -2,7 +2,7 @@
 
 An unofficial port of the Minecraft mod Ancient Warfare 2 (2.7.0 for Minecraft 1.12.2, by Shadowmage, P3pp3rF1y and
 contributors) to Minecraft 1.21.1 on NeoForge. It is not made or endorsed by the original authors. Status:
-2.0.0-beta.1, the first beta of the 2.0 redesign; 1.0.1 is the stable release. Keep backups of worlds you care about.
+2.0.0-beta.2, the second beta of the 2.0 redesign, and 1.0.1 is the stable release. Keep backups of worlds you care about.
 
 ## 2.0 beta: a redesigned progression
 
@@ -19,9 +19,12 @@ The 2.0 line changes how the mod progresses, so that working NPCs come first:
 - **Shorter, smarter waits** when NPCs can't reach the armoury, a worksite or a bed, and the look-at panel says what
   an NPC is waiting for.
 - **FTB Teams (new, untested):** party members are teammates, mutual allies are friends.
+- **New in beta 2:** a population cap that conquering structures raises, capital halls in the walled faction towns,
+  capital recruits with their own abilities, and town hall tabs that list your NPCs and nearby unclaimed structures.
 - **A world opened in the beta cannot go back to 1.0.x.** Back it up first.
 
-What changed, known gaps and new config keys: [docs/RELEASE-NOTES-2.0.0-beta.1.md](docs/RELEASE-NOTES-2.0.0-beta.1.md).
+What changed in beta 2, known gaps and new config keys: [docs/RELEASE-NOTES-2.0.0-beta.2.md](docs/RELEASE-NOTES-2.0.0-beta.2.md).
+The first beta's notes: [docs/RELEASE-NOTES-2.0.0-beta.1.md](docs/RELEASE-NOTES-2.0.0-beta.1.md).
 
 ## Why this port
 

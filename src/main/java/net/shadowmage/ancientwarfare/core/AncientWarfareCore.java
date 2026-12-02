@@ -135,6 +135,7 @@ public final class AncientWarfareCore {
 			AWCoreItems.load();
 			RegistryLoader.load();
 			CompatLoader.registerCompat(new net.shadowmage.ancientwarfare.core.compat.ftbteams.FtbTeamsCompat());
+			CompatLoader.registerCompat(new net.shadowmage.ancientwarfare.npc.compat.arsnouveau.ArsNouveauCompat());
 			CompatLoader.init();
 			AWCoreLoot.init();
 		});

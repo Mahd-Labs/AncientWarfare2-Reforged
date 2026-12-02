@@ -40,7 +40,7 @@ public class RangeAttackHelper {
 		double d3 = Math.sqrt(d0 * d0 + d2 * d2);
 		entityarrow.shoot(d0, d1 + d3 * 0.20000000298023224D, d2, speedFactor, inaccuracy);
 
-		entityarrow.setBaseDamage(force * 2.0D + attacker.getRandom().nextGaussian() * 0.25D);
+		entityarrow.setBaseDamage((force * 2.0D + attacker.getRandom().nextGaussian() * 0.25D) * NpcRecruits.ranged(attacker));
 
 		attacker.playSound(SoundEvents.ARROW_SHOOT, 1.0F, 1.0F / (attacker.getRandom().nextFloat() * 0.4F + 0.8F));
 		attacker.level().addFreshEntity(entityarrow);

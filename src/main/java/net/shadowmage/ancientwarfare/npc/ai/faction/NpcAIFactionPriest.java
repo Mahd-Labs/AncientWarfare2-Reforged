@@ -15,6 +15,12 @@ public class NpcAIFactionPriest extends NpcAIMedicBase<NpcFaction> {
 		return true;
 	}
 
+	/* faction priests heal by touch only, as in 1.12 (the tier reach is for the player's medics) */
+	@Override
+	protected double extraReach() {
+		return 0;
+	}
+
 	@Override
 	protected float getAmountToHealEachTry() {
 		return npc.getAdditionalAttributeValue(AdditionalAttributes.HEAL_PER_TRY).orElse(0f);

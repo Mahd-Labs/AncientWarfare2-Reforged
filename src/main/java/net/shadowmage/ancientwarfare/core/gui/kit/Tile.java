@@ -38,6 +38,8 @@ public class Tile extends AbstractWidget implements StripSource {
 	private boolean iconOnly;
 	private BooleanSupplier selected = () -> false;
 	private Supplier<Component> greyedReason = () -> null;
+	/* an optional second line under a greyed reason: what to do about it (null: none) */
+	private Supplier<Component> greyedLine2 = () -> null;
 	private Supplier<StripText> strip = () -> null;
 	private final IntConsumer onPress;
 	private boolean rightClicks;
@@ -77,6 +79,11 @@ public class Tile extends AbstractWidget implements StripSource {
 	}
 
 	/* the reason this tile is greyed now, or null when it is not */
+	public Tile greyed(Supplier<Component> reason, Supplier<Component> line2) {
+		this.greyedLine2 = line2;
+		return greyed(reason);
+	}
+
 	public Tile greyed(Supplier<Component> reason) {
 		this.greyedReason = reason;
 		return this;
@@ -196,8 +203,8 @@ public class Tile extends AbstractWidget implements StripSource {
 	public StripText stripText(double mouseX, double mouseY) {
 		Component reason = greyedReason.get();
 		if (reason != null) {
-			//greyed: the reason alone; the normal line 2 is about a click that will not happen
-			return StripText.refused(reason, null);
+			//greyed: the reason, and what to do about it when the tile says; the normal line 2 is about a click that will not happen
+			return StripText.refused(reason, greyedLine2.get());
 		}
 		return strip.get();
 	}

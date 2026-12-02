@@ -50,6 +50,8 @@ public class AWCoreStatics extends ModConfiguration {
 	public static boolean fireBlockBreakEvents = true;
 	public static boolean includeResearchInChests = true;
 	public static double energyPerWorkUnit = 50D;
+	/* with ServerCore installed: our NPCs, vehicles and missiles carry its "exclude_ear" tag (full ticks away from players) */
+	public static boolean serverCoreFullTicks = true;
 
 	private static final Set<String> disabledRecipeItems = new HashSet<>();
 
@@ -57,6 +59,7 @@ public class AWCoreStatics extends ModConfiguration {
 	private ModConfigSpec.BooleanValue fireBlockBreakEventsValue;
 	private ModConfigSpec.BooleanValue includeResearchInChestsValue;
 	private ModConfigSpec.DoubleValue energyPerWorkUnitValue;
+	private ModConfigSpec.BooleanValue serverCoreFullTicksValue;
 	private ModConfigSpec.DoubleValue energyPerResearchUnitValue;
 	private ModConfigSpec.BooleanValue enableResearchResourceUseValue;
 	private ModConfigSpec.ConfigValue<List<? extends String>> disabledRecipeItemsValue;
@@ -75,6 +78,7 @@ public class AWCoreStatics extends ModConfiguration {
 		fireBlockBreakEventsValue = config.comment("Fire Block Break Events If set to false, block-break-events will not be posted for _any_ operations\n" + "effectively negating any block-protection mods/mechanims in place on the server.\n" + "If left at true, block-break events will be posted for any automation or vehicles\n" + "which are changing blocks in the world.  Most will use a reference to their owners-name\n" + "for permissions systems.").define("fire_block_break_events", fireBlockBreakEvents);
 		includeResearchInChestsValue = config.comment("Include Research In Dungeon Loot Chests\n" + "If set to true, Research Note items will be added to dungeon-chest loot tables.\n" + "If set to false, no research will be added.\n" + "This is the global setting.  Individual research may be toggled in the Research\n" + "section of the config file.").define("include_research_in_chests", includeResearchInChests);
 		energyPerWorkUnitValue = config.comment("Energy Per Work Unit\nDefault = 50\n" + "How much Torque energy is generated per worker work tick.\n" + "This is the base number and is further adjusted per worker by worker effectiveness.\n" + "Setting to 0 or below effectively disables  workers.").defineInRange("energy_per_work_unit", energyPerWorkUnit, -Double.MAX_VALUE, Double.MAX_VALUE);
+		serverCoreFullTicksValue = config.comment("Full ticks under ServerCore\nDefault=true\n" + "Only matters when the mod ServerCore is installed. Its activation range lets an entity with no player within 16 blocks\n" + "tick only once a second, so NPCs, siege vehicles and their missiles would walk, work, aim and fly 20 times slower out of sight.\n" + "With this on, each of them gets ServerCore's own \"exclude_ear\" tag when it is created or loaded, which keeps it at full ticks.\n" + "With this off, the tag is taken off them when they are next loaded (after a chunk reload or a restart).").define("servercore_full_ticks", serverCoreFullTicks);
 		config.pop();
 
 		config.push(researchSettings);
@@ -102,6 +106,7 @@ public class AWCoreStatics extends ModConfiguration {
 		fireBlockBreakEvents = fireBlockBreakEventsValue.get();
 		includeResearchInChests = includeResearchInChestsValue.get();
 		energyPerWorkUnit = energyPerWorkUnitValue.get();
+		serverCoreFullTicks = serverCoreFullTicksValue.get();
 		energyPerResearchUnit = energyPerResearchUnitValue.get();
 		enableResearchResourceUse = enableResearchResourceUseValue.get();
 		disabledRecipeItems.clear();

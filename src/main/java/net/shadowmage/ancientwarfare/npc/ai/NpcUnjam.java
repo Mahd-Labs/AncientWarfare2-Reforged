@@ -25,6 +25,17 @@ public final class NpcUnjam {
 
 	private NpcUnjam() {}
 
+	/*
+	 * The goal is doing its job without walking (a medic healing its patient from a distance): that counts as progress,
+	 * so the no-progress window starts again and the next walk of the same goal does not begin with a step aside.
+	 */
+	static void progressInPlace(NpcBase npc, Object goal) {
+		NpcBase.UnjamState s = npc.getUnjamState();
+		if (s.goal == goal) {
+			s.windowStart = npc.tickCount;
+		}
+	}
+
 	/* returns true while the NPC is stepping aside (the caller does not path this tick) */
 	static boolean update(NpcBase npc, Object goal, double x, double y, double z) {
 		NpcBase.UnjamState s = npc.getUnjamState();

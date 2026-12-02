@@ -68,6 +68,8 @@ public final class TownTemplate {
 	private List<TownWallEntry> walls = new ArrayList<>();
 
 	private TownStructureEntry lamp;//
+	/* the entries removed by validateStructureEntries because no template of their name is loaded (and the lamp's) */
+	private final List<String> missingAtLoad = new ArrayList<>();
 	private List<TownStructureEntry> uniqueStructureEntries = new ArrayList<>();
 	private List<TownStructureEntry> mainStructureEntries = new ArrayList<>();
 	private List<TownStructureEntry> houseStructureEntries = new ArrayList<>();
@@ -320,6 +322,10 @@ public final class TownTemplate {
 		throw new IllegalArgumentException("Getting random wall from empty list of walls. Such list shouldn't have been loaded at all.");
 	}
 
+	public final List<String> getMissingAtLoad() {
+		return missingAtLoad;
+	}
+
 	public final void validateStructureEntries() {
 		validateStructureList(uniqueStructureEntries);
 		validateStructureList(mainStructureEntries);
@@ -329,6 +335,7 @@ public final class TownTemplate {
 		Optional<TownStructureEntry> e = getLamp();
 		if (e.isPresent() && !StructureTemplateManager.getTemplate(e.get().templateName).isPresent()) {
 			AncientWarfareStructure.LOG.debug("Error loading lamp template: {}", e.get().templateName);
+			missingAtLoad.add(e.get().templateName);
 		}
 		wallTotalWeights = validateWallList(walls, wallTotalWeights);
 		cornersTotalWeight = validateWallList(cornerWalls, cornersTotalWeight);
@@ -343,6 +350,7 @@ public final class TownTemplate {
 		while (it.hasNext() && (e = it.next()) != null) {
 			if (!StructureTemplateManager.getTemplate(e.templateName).isPresent()) {
 				AncientWarfareStructure.LOG.debug("Error loading structure template: {} for town: {}", e.templateName, townTypeName); //1.12: error; the pack names structures of 1.12 mods
+				missingAtLoad.add(e.templateName);
 				it.remove();
 			}
 		}
@@ -354,6 +362,7 @@ public final class TownTemplate {
 		while (it.hasNext() && (e = it.next()) != null) {
 			if (!StructureTemplateManager.getTemplate(e.templateName).isPresent()) {
 				AncientWarfareStructure.LOG.debug("Error loading structure template: {} for town: {}", e.templateName, townTypeName); //1.12: error; the pack names structures of 1.12 mods
+				missingAtLoad.add(e.templateName);
 				it.remove();
 				originalWeight -= e.weight;
 			}
@@ -432,6 +441,10 @@ public final class TownTemplate {
 			this.min = min;
 		}
 
+		public String getTemplateName() {
+			return templateName;
+		}
+
 		@Override
 		public String toString() {
 			return "[Town Structure: " + templateName + " :: " + min + "]";
@@ -449,6 +462,10 @@ public final class TownTemplate {
 			this.typeName = type;
 			this.id = id;
 			this.weight = weight;
+		}
+
+		public String getTemplateName() {
+			return templateName;
 		}
 
 		@Override

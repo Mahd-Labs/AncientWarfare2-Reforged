@@ -167,6 +167,11 @@ public class PacketGameTests {
 		samples.add(new PacketTeamMembershipUpdate(team, "AwTestOwner", PacketTeamMembershipUpdate.Action.REMOVE));
 		samples.add(new PacketTeamStandingUpdate(team, "bandit", -25));
 		samples.add(new PacketTeamStandingsUpdate(team, new FactionEntry()));
+		samples.add(new net.shadowmage.ancientwarfare.npc.borders.PacketTownBordersRequest());
+		samples.add(new net.shadowmage.ancientwarfare.npc.borders.PacketTownBorders(java.util.List.of()));
+		samples.add(new net.shadowmage.ancientwarfare.npc.borders.PacketTownBorders(java.util.List.of(
+				net.shadowmage.ancientwarfare.npc.borders.TownBorders.Border.ofRange(pos, 100, net.shadowmage.ancientwarfare.npc.borders.BorderKind.HALL),
+				net.shadowmage.ancientwarfare.npc.borders.TownBorders.Border.ofRange(pos.offset(-300, 5, 7), 1000, net.shadowmage.ancientwarfare.npc.borders.BorderKind.HALL))));
 
 		Set<Class<?>> covered = new HashSet<>();
 		List<String> problems = new ArrayList<>();

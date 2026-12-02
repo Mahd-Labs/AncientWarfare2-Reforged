@@ -153,7 +153,7 @@ public class ItemCommandBaton extends ItemBaseNPC implements IItemKeyInterface, 
 			BatonMode mode = getMode(stack);
 			HitResult hit = RayTraceUtils.getPlayerTarget(player, range, 0);
 			BatonCommands.TargetKind kind = BatonCommands.kindOf(hit);
-			String reason = BatonCommands.greyReason(mode, kind, BatonCommands.isWorksite(player.level(), hit), selectedCount(stack));
+			String reason = BatonCommands.greyReason(mode, kind, BatonCommands.isWorksite(player.level(), hit), selectedCount(stack), hit);
 			CommandType c = BatonCommands.commandFor(mode, kind);
 			if (reason != null || c == null) {
 				//Z says why it does nothing (it used to stay silent)
@@ -377,6 +377,7 @@ public class ItemCommandBaton extends ItemBaseNPC implements IItemKeyInterface, 
 		 * then those that act anywhere, Clear command last. Batons store the mode by name, so the order is free to change.
 		 */
 		ATTACK("attack", "guistrings.npc.baton.attack"),
+		HEAL("heal", "guistrings.npc.baton.heal"),
 		MOVE("move", "guistrings.npc.baton.move"),
 		SET_HOME("setHome", "guistrings.npc.baton.set_home"),
 		SET_UPKEEP("setUpkeep", "guistrings.npc.baton.set_upkeep"),

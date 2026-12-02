@@ -73,6 +73,25 @@ public class NpcFactionTrader extends NpcFaction {
 		trader = null;
 	}
 
+	/* the player trading with this trader now, or null */
+	@javax.annotation.Nullable
+	public Player getCustomer() {
+		return trader;
+	}
+
+	/*
+	 * the stored customer no longer trades here: dead, removed or logged out, in another level, or without this
+	 * trader's screen open. A guard: the screen's close normally clears the customer already (also on logout,
+	 * where removing the player closes its menu).
+	 */
+	private boolean customerGone() {
+		if (!trader.isAlive() || trader.level() != level()
+				|| trader instanceof net.minecraft.server.level.ServerPlayer sp && sp.hasDisconnected()) {
+			return true;
+		}
+		return !(trader.containerMenu instanceof net.shadowmage.ancientwarfare.core.container.ContainerEntityBase<?> open && open.entity == this);
+	}
+
 	@Override
 	public void tick() {
 		super.tick();
@@ -88,9 +107,16 @@ public class NpcFactionTrader extends NpcFaction {
 	protected boolean processInteract(Player player, InteractionHand hand) {
 		boolean baton = !player.getItemInHand(hand).isEmpty() && player.getItemInHand(hand).getItem() instanceof ItemCommandBaton;
 		if (!baton && isAlive()) {
-			if (!player.level().isClientSide && trader == null) {
-				startTrade(player);
-				NetworkHandler.INSTANCE.openGui(player, NetworkHandler.GUI_NPC_FACTION_TRADE_VIEW, getId(), 0, 0);
+			if (!player.level().isClientSide) {
+				if (trader != null && customerGone()) {
+					closeTrade();
+				}
+				if (trader == null) {
+					startTrade(player);
+					NetworkHandler.INSTANCE.openGui(player, NetworkHandler.GUI_NPC_FACTION_TRADE_VIEW, getId(), 0, 0);
+				} else {
+					player.displayClientMessage(net.minecraft.network.chat.Component.translatable("guistrings.trader.busy"), true);
+				}
 			}
 			return true;
 		}

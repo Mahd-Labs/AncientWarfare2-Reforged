@@ -14,6 +14,11 @@ public interface ITeamViewer {
 
 	Set<ResourceLocation> getPlayerTeamNames(Level world, UUID playerId, String playerName);
 
+	/* every member of the player's team(s) in this viewer, the player included; empty when in none. Server side only. */
+	default Set<UUID> getTeamMembers(Level world, UUID player, String playerName) {
+		return Set.of();
+	}
+
 	default boolean needsRegularMembershipRecheck() {
 		return true;
 	}

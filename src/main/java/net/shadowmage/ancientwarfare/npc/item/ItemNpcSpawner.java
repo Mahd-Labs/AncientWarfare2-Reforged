@@ -50,6 +50,15 @@ public class ItemNpcSpawner extends ItemBaseNPC {
 		if (getNpcDisplayNameFromTag(stack).isPresent()) {
 			tooltip.add(Component.translatable(getDescriptionId(stack)));
 		}
+		//a recruit: its profile and the capital that trains it
+		String kind = getRecruitKind(stack);
+		if (!kind.isEmpty()) {
+			tooltip.add(net.shadowmage.ancientwarfare.npc.gamedata.RecruitLines.profile(kind).withStyle(net.minecraft.ChatFormatting.GRAY));
+			tooltip.addAll(abilityLines(kind));
+			String faction = net.shadowmage.ancientwarfare.npc.gamedata.RecruitLines.factionOf(kind);
+			tooltip.add(Component.translatable("item.ancientwarfare.npc_spawner.recruit", Component.translatable("guistrings.npc.path_capital." + faction))
+					.withStyle(net.minecraft.ChatFormatting.GRAY));
+		}
 		tooltip.add(Component.translatable("guistrings.npc.spawner.right_click_to_place"));
 		//a bare Combat NPC or Worker (no class): it becomes what it is handed
 		String type = getNpcType(stack);
@@ -58,8 +67,36 @@ public class ItemNpcSpawner extends ItemBaseNPC {
 		}
 	}
 
+	/* a recruit kind's ability name and what it does (the ability it has now, e.g. with an optional mod), grey; none for "" */
+	public static List<Component> abilityLines(String kind) {
+		String word = net.shadowmage.ancientwarfare.npc.recruit.RecruitAbilities.forKind(kind)
+				.map(net.shadowmage.ancientwarfare.npc.recruit.RecruitAbility::id).orElse("");
+		if (word.isEmpty()) {
+			return List.of();
+		}
+		return List.of(Component.translatable("item.ancientwarfare.npc_spawner.ability", Component.translatable("guistrings.recruit.ability." + word))
+						.withStyle(net.minecraft.ChatFormatting.GRAY),
+				Component.translatable("guistrings.recruit.ability." + word + ".desc").withStyle(net.minecraft.ChatFormatting.GRAY));
+	}
+
+	/*
+	 * The recruit kind in the stored NPC data, when it fits the spawner's class (as NpcRecruits.fits for a placed NPC: a
+	 * player-owned combat NPC of the kind's class); "" otherwise.
+	 */
+	public static String getRecruitKind(ItemStack stack) {
+		if (!ItemTools.hasTag(stack) || !ItemTools.getTag(stack).contains(NPC_STORED_DATA_TAG) || getFaction(stack).isPresent()) {
+			return "";
+		}
+		String kind = net.shadowmage.ancientwarfare.npc.entity.NpcRecruits.parse(ItemTools.getTag(stack).getCompound(NPC_STORED_DATA_TAG).getString("recruitKind"));
+		return !kind.isEmpty() && "combat".equals(getNpcType(stack)) && net.shadowmage.ancientwarfare.npc.entity.NpcRecruits.baseClass(kind).equals(getNpcSubtype(stack)) ? kind : "";
+	}
+
 	@Override
 	public String getDescriptionId(ItemStack stack) {
+		String kind = getRecruitKind(stack);
+		if (!kind.isEmpty()) {
+			return "entity.ancientwarfarenpc.recruit." + kind + ".name";
+		}
 		String npcName = getNpcType(stack);
 		if (npcName != null) {
 			npcName = npcName.replace("faction.", "");
@@ -99,6 +136,9 @@ public class ItemNpcSpawner extends ItemBaseNPC {
 			return new InteractionResultHolder<>(InteractionResult.PASS, stack);
 		}
 		NpcBase npc = createNpcFromItem(player.level(), stack);
+		if (npc != null && net.shadowmage.ancientwarfare.npc.gamedata.PopulationCap.refusesPlacement(player, npc)) {
+			return new InteractionResultHolder<>(InteractionResult.FAIL, stack); //over the population cap: the item is kept
+		}
 		if (npc != null) {
 			if (npc instanceof NpcPlayerOwned) {
 				npc.setOwner(player);

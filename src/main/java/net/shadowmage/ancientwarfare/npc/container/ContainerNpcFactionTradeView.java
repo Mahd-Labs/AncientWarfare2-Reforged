@@ -34,8 +34,12 @@ public class ContainerNpcFactionTradeView extends ContainerNpcBase<NpcFactionTra
 	@Override
 	public void handlePacketData(CompoundTag tag) {
 		if (tag.contains(TRADE_DATA_TAG)) {
-			tradeList.deserializeNBT(tag.getCompound(TRADE_DATA_TAG));
-		} else if (tag.contains(DO_TRADE_TAG) && tradeList.performTrade(player, tag.getInt(DO_TRADE_TAG))) {
+			//the trades travel from the server to the client only: on the server this list is the trader's own
+			if (player.level().isClientSide) {
+				tradeList.deserializeNBT(tag.getCompound(TRADE_DATA_TAG));
+			}
+		} else if (tag.contains(DO_TRADE_TAG) && tag.getInt(DO_TRADE_TAG) >= 0 && tag.getInt(DO_TRADE_TAG) < tradeList.size()
+				&& tradeList.performTrade(player, tag.getInt(DO_TRADE_TAG))) {
 			FactionTracker.INSTANCE.adjustStandingFor(entity.level(), player.getName().getString(), entity.getFaction(), FactionRegistry.getFaction(entity.getFaction()).getStandingSettings().getStandingChange(StandingChanges.TRADE));
 		}
 		refreshGui();

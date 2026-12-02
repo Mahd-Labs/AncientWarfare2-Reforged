@@ -29,7 +29,7 @@ equip your NPCs. Compared with 1.0.x (`2.7.0-reforged.1.0.1`). The jar is `2.7.0
 - **Most recipes moved to the ordinary crafting table** (101 of the 214 former research recipes). Siege vehicles,
   vehicle parts and most ammunition (113 recipes) still use the engineering station, without research, for now.
 - **Cheaper start:** the worker spawner costs one gold instead of two. The food bundle takes any four foods
-  (duplicates are fine), except raw meat and raw fish.
+  (duplicates are fine), except raw meat, raw fish, foods that can poison you and the ominous bottle.
 
 ### NPC classes and arrows
 

@@ -318,6 +318,9 @@ public class StructureBuilder implements IStructureBuilder {
 		if (pos.getY() <= world.getMinBuildHeight() || pos.getY() >= world.getMaxBuildHeight()) { //1.12: y <= 0 || y >= world.getHeight()
 			return false;
 		}
+		if (unbreakable(pos)) {
+			return false; //a block no player can break (bedrock, a capital hall) is not replaced by a template
+		}
 
 		BlockState adjustedState = state;
 		if (template.getValidationSettings().isBlockSwap()) {
@@ -359,8 +362,13 @@ public class StructureBuilder implements IStructureBuilder {
 		return !isFinished;
 	}
 
+	/* the block at pos can't be broken by a player (destroy speed below 0) */
+	private boolean unbreakable(BlockPos pos) {
+		return world.getBlockState(pos).getDestroySpeed(world, pos) < 0;
+	}
+
 	private void placeAir() {
-		if (!template.getValidationSettings().isPreserveBlocks()) {
+		if (!template.getValidationSettings().isPreserveBlocks() && !unbreakable(destination)) {
 			world.removeBlock(destination, false);
 		}
 	}

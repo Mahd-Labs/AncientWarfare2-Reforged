@@ -24,7 +24,6 @@ biomeWhiteList=true
 biomeList=minecraft:swampland,spookybiomes:ghostly_forest,spookybiomes:seeping_forest,biomesoplenty:dead_forest,environs:wasteland_spikes,biomesoplenty:dead_swamp,environs:wasteland_eroded,environs:dry_oak_forest,auxbiomes:wasteland
 dimensionWhiteList=true
 dimensionList=0
-lamp=0
 territoryName=undead
 biomeReplacement=
 :endheader

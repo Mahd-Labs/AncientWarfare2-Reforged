@@ -83,7 +83,7 @@ public class NoFriendlyFirePotion extends ThrownPotion {
 		}
 	}
 
-	private boolean canApplyToEntity(LivingEntity entitylivingbase) {
+	protected boolean canApplyToEntity(LivingEntity entitylivingbase) {
 		Entity thrower = getOwner();
 		return entitylivingbase.isAffectedByPotions() && (!(thrower instanceof NpcBase) || ((NpcBase) thrower).isHostileTowards(entitylivingbase));
 	}

@@ -66,7 +66,7 @@ public final class GlanceClient {
 	/* the target is nearer than NEAR blocks: the panel moves to the screen's right edge so it does not cover it */
 	private static final double NEAR = 4D;
 	private static boolean near;
-	private static final int NEAR_WIDTH = 140;
+	private static final int NEAR_WIDTH = 160;
 
 	private GlanceClient() {}
 

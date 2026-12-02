@@ -365,10 +365,14 @@ public final class ArmouryRules {
 
 	/*
 	 * The special arrow kind an archer takes: the one with the highest count stored (rare kinds are kept for the
-	 * player), from the warehouse's gear list; named ones only with Hand out renamed on. null: none.
+	 * player), from the warehouse's gear list; named ones only with Hand out renamed on. null: none, also always while the
+	 * Special arrows switch is off (then no trip starts for an off hand and none is filled; arrows already held stay).
 	 */
 	@Nullable
 	public static ItemStack specialArrow(ArmourySettings settings, TileWarehouseBase warehouse) {
+		if (!settings.handOutSpecial) {
+			return null;
+		}
 		ItemStack best = null;
 		int bestCount = 0;
 		for (Map.Entry<ItemHashEntry, ItemStack> e : warehouse.gearEntries().entrySet()) {

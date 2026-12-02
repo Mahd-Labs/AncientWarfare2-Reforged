@@ -39,3 +39,6 @@ run/
 repo/
 !**/src/**/repo/
 __pycache__/
+
+### Local jars for optional dev runs (build.gradle ars_dir, servercore_dir) ###
+optional-mods/

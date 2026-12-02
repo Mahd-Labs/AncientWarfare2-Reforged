@@ -141,7 +141,6 @@ NoggTownGenHorseTrader:2
 NoggTownGenLumberjacks:2
 NoggTownGenWatermill:1
 NoggTownGenWindmill:1
-NoggTownGenRuinedHouse:1
 NoggTownGenAppleOrchardRustic:1
 TownGenBirchTreeVillagePond:1
 NoggTownGenHouse1:1
@@ -151,5 +150,5 @@ NoggTownGenHouse4:1
 NoggTownGenHouse5:1
 NoggTownGenArborist:3
 GuildTownGenFreelancerCamp:3
-SmingolTownGenLargeInvasionForce:1
+NoggTownGenSmingolLargeInvasionForce:1
 :endExteriorStructures

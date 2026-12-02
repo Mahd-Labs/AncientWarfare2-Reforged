@@ -95,10 +95,24 @@ public class NpcTrader extends NpcPlayerOwned {
 			return tryCommand(player);
 		} else//non-owner
 		{
+			if (player.isCreative() && player.isShiftKeyDown()) {
+				//a creative player who is not the owner or on its team: a sneak click opens the NPC screen to promote for
+				//free (nothing else there works for them); a plain click trades, as for everyone else
+				net.shadowmage.ancientwarfare.npc.container.ContainerNpcInventory.openedToPromote(() -> {
+					openGUI(player);
+					return null;
+				});
+				return true;
+			}
 			if (trader != null && !trader.isAlive()) {
 				closeTrade();
 			}
-			if (getFoodRemaining() > 0 && trader == null) {
+			if (getFoodRemaining() <= 0) {
+				//no trade, as before, but the player is told why instead of seeing nothing happen
+				player.displayClientMessage(net.minecraft.network.chat.Component.translatable("guistrings.trader.hungry"), true);
+			} else if (trader != null) {
+				player.displayClientMessage(net.minecraft.network.chat.Component.translatable("guistrings.trader.busy"), true);
+			} else {
 				startTrade(player);
 				openAltGui(player);
 			}
@@ -112,6 +126,12 @@ public class NpcTrader extends NpcPlayerOwned {
 
 	public void closeTrade() {
 		trader = null;
+	}
+
+	/* the player trading with this trader now, or null */
+	@javax.annotation.Nullable
+	public Player getCustomer() {
+		return trader;
 	}
 
 	@Override

@@ -16,17 +16,20 @@ public class FactionDefinition {
 	private int color;
 	private final Set<String> hostileTowards;
 	private final Set<String> targetList;
+	/* whether the faction's targets name the shipped "hostile" list: only then does the server's extra_hostile_mobs apply */
+	private final boolean usesHostileList;
 	private Map<String, CompoundTag> themedBlocksTags = new HashMap<>();
 	private StandingSettings standingSettings;
 
-	FactionDefinition(StandingSettings standingSettings, Set<String> hostileTowards, Set<String> targetList) {
+	FactionDefinition(StandingSettings standingSettings, Set<String> hostileTowards, Set<String> targetList, boolean usesHostileList) {
 		this.standingSettings = standingSettings;
 		this.hostileTowards = hostileTowards;
 		this.targetList = targetList;
+		this.usesHostileList = usesHostileList;
 	}
 
-	private FactionDefinition(String name, int color, StandingSettings standingSettings, Set<String> hostileTowards, Set<String> targetList, Map<String, CompoundTag> themedBlocksTags) {
-		this(standingSettings, hostileTowards, targetList);
+	private FactionDefinition(String name, int color, StandingSettings standingSettings, Set<String> hostileTowards, Set<String> targetList, boolean usesHostileList, Map<String, CompoundTag> themedBlocksTags) {
+		this(standingSettings, hostileTowards, targetList, usesHostileList);
 		this.name = name;
 		this.color = color;
 		this.themedBlocksTags = themedBlocksTags;
@@ -45,16 +48,24 @@ public class FactionDefinition {
 	}
 
 	public CopyBuilder copy(String name, int color) {
-		return new CopyBuilder(name, color, standingSettings.copy(), new HashSet<>(hostileTowards), new HashSet<>(targetList), new HashMap<>(themedBlocksTags));
+		return new CopyBuilder(name, color, standingSettings.copy(), new HashSet<>(hostileTowards), new HashSet<>(targetList), usesHostileList, new HashMap<>(themedBlocksTags));
 	}
 
 	public StandingSettings getStandingSettings() {
 		return standingSettings;
 	}
 
+	public boolean usesHostileList() {
+		return usesHostileList;
+	}
+
 	public boolean isTarget(Entity entity) {
+		if (TargetOverrides.ignored(entity)) {
+			return false; //the server's ignored_mobs beat every list
+		}
 		//noinspection ConstantConditions
-		return net.shadowmage.ancientwarfare.core.entity.AWEntityRegistry.idListContains(targetList, BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())); //old ids too
+		return net.shadowmage.ancientwarfare.core.entity.AWEntityRegistry.idListContains(targetList, BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())) //old ids too
+				|| usesHostileList && TargetOverrides.extraHostile(entity);
 	}
 
 	public Map<String, CompoundTag> getThemedBlocksTags() {
@@ -112,10 +123,12 @@ public class FactionDefinition {
 		private final int color;
 		private final Set<String> hostileTowards;
 		private Set<String> targetList;
+		private boolean usesHostileList;
 		private Map<String, CompoundTag> themedBlocksTags;
 		private final StandingSettings standingSettings;
 
-		private CopyBuilder(String name, int color, StandingSettings standingSettings, Set<String> hostileTowards, Set<String> targetList, Map<String, CompoundTag> themedBlocksTags) {
+		private CopyBuilder(String name, int color, StandingSettings standingSettings, Set<String> hostileTowards, Set<String> targetList, boolean usesHostileList, Map<String, CompoundTag> themedBlocksTags) {
+			this.usesHostileList = usesHostileList;
 			this.name = name;
 			this.color = color;
 			this.standingSettings = standingSettings;
@@ -136,8 +149,9 @@ public class FactionDefinition {
 			hostileTowards.remove(faction);
 		}
 
-		void overrideTargetList(Set<String> targetList) {
+		void overrideTargetList(Set<String> targetList, boolean usesHostileList) {
 			this.targetList = targetList;
+			this.usesHostileList = usesHostileList;
 		}
 
 		void overrideThemedBlocksTags(Map<String, CompoundTag> themedBlocksTags) {
@@ -145,7 +159,7 @@ public class FactionDefinition {
 		}
 
 		public FactionDefinition build() {
-			return new FactionDefinition(name, color, standingSettings, hostileTowards, targetList, themedBlocksTags);
+			return new FactionDefinition(name, color, standingSettings, hostileTowards, targetList, usesHostileList, themedBlocksTags);
 		}
 	}
 }

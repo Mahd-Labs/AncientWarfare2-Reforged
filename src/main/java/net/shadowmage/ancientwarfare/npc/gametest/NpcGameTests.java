@@ -642,11 +642,9 @@ public class NpcGameTests {
 		//that (a courier that ran to the east wall stood in a chunk that did not tick yet, 1 battery in 24)
 		BlockPos lo = helper.absolutePos(new BlockPos(x0 - 44 - 40, 0, z0 - 46 - 40));
 		BlockPos hi = helper.absolutePos(new BlockPos(x0 + 80 + 40, 0, z0 + lanes * spacing + 44 + 40));
-		for (int cx = Math.min(lo.getX(), hi.getX()) >> 4; cx <= Math.max(lo.getX(), hi.getX()) >> 4; cx++) {
-			for (int cz = Math.min(lo.getZ(), hi.getZ()) >> 4; cz <= Math.max(lo.getZ(), hi.getZ()) >> 4; cz++) {
-				level.setChunkForced(cx, cz, true);
-			}
-		}
+		//released below: only the chunks this scene forced itself
+		net.shadowmage.ancientwarfare.gametest.OwnForcedChunks forced = new net.shadowmage.ancientwarfare.gametest.OwnForcedChunks(level);
+		forced.forceArea(lo, hi);
 		//the chunks are loaded here, at once (the server thread waits for their generation): the GameTest server runs its
 		//ticks as fast as it can, so waiting for the generation threads in ticks used up the whole timeout when they were
 		//slow (with Epic Fight, 1 run in 2: "did not succeed or fail within 3600 ticks" before the scene was built)
@@ -655,13 +653,7 @@ public class NpcGameTests {
 				level.getChunk(cx, cz);
 			}
 		}
-		Runnable release = () -> {
-			for (int cx = Math.min(lo.getX(), hi.getX()) >> 4; cx <= Math.max(lo.getX(), hi.getX()) >> 4; cx++) {
-				for (int cz = Math.min(lo.getZ(), hi.getZ()) >> 4; cz <= Math.max(lo.getZ(), hi.getZ()) >> 4; cz++) {
-					level.setChunkForced(cx, cz, false);
-				}
-			}
-		};
+		Runnable release = forced::releaseAll;
 		NpcCourier[] couriers = new NpcCourier[lanes];
 		BlockPos[] halls = new BlockPos[lanes];
 		Zombie[] threats = new Zombie[lanes];
@@ -1790,11 +1782,11 @@ public class NpcGameTests {
 			check(helper, ItemCommandBaton.getModeOf(held) == BatonMode.MOVE, "no baton in hand: no change");
 
 			//one list, one order
-			List<BatonMode> order = List.of(BatonMode.ATTACK, BatonMode.MOVE, BatonMode.SET_HOME, BatonMode.SET_UPKEEP, BatonMode.ASSIGN_WORKSITE,
+			List<BatonMode> order = List.of(BatonMode.ATTACK, BatonMode.HEAL, BatonMode.MOVE, BatonMode.SET_HOME, BatonMode.SET_UPKEEP, BatonMode.ASSIGN_WORKSITE,
 					BatonMode.FOLLOW_ME, BatonMode.STOP_FOLLOWING, BatonMode.CLEAR_HOME, BatonMode.CLEAR_UPKEEP, BatonMode.CLEAR_WORKSITE, BatonMode.CLEAR_COMMAND);
 			check(helper, List.of(BatonMode.values()).equals(order), "the mode order: " + List.of(BatonMode.values()));
 			for (BatonMode mode : order) {
-				check(helper, BatonCommands.needsAim(mode) == (order.indexOf(mode) < 5), mode + ": aim modes first");
+				check(helper, BatonCommands.needsAim(mode) == (order.indexOf(mode) < 6), mode + ": aim modes first");
 			}
 			check(helper, BatonMode.CLEAR_COMMAND.next() == BatonMode.ATTACK && BatonMode.ATTACK.previous() == BatonMode.CLEAR_COMMAND, "scrolling wraps");
 			check(helper, BatonMode.fromName("clear") == BatonMode.CLEAR_COMMAND && BatonMode.fromName("followMe") == BatonMode.FOLLOW_ME
@@ -2279,14 +2271,14 @@ public class NpcGameTests {
 			NpcWorker npc = owned(helper, "worker", "miner", 4, 4);
 			npc.setOwner(player);
 			java.util.function.Function<Component, String> key = c -> c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t ? t.getKey() : "";
-			check(helper, key.apply(net.shadowmage.ancientwarfare.npc.glance.GlanceLines.build(npc, player, false).lines().get(0)).equals("glance.npc.title"), "before a promotion: the plain title");
+			check(helper, key.apply(net.shadowmage.ancientwarfare.npc.glance.GlanceLines.build(npc, player, false).lines().get(0)).equals("glance.npc.title_plain"), "before a promotion: the plain title (no custom name: the job name once)");
 			npc.getLevelingStats().setLevel(npc.getLevelingStats().getMaxLevel());
 			int before = npc.getLevelingStats().getLevel();
 			net.shadowmage.ancientwarfare.npc.entity.NpcTiers.promote(npc);
 			Component title = net.shadowmage.ancientwarfare.npc.glance.GlanceLines.build(npc, player, false).lines().get(0);
-			check(helper, key.apply(title).equals("glance.npc.title_kept"), "after a promotion: the title with the kept levels, got " + key.apply(title));
+			check(helper, key.apply(title).equals("glance.npc.title_kept_plain"), "after a promotion: the title with the kept levels, got " + key.apply(title));
 			Object[] args = ((net.minecraft.network.chat.contents.TranslatableContents) title.getContents()).getArgs();
-			check(helper, args[2].equals(0) && args[4].equals(npc.getLevelingStats().getBankedLevel()) && npc.getLevelingStats().getBankedLevel() >= before,
+			check(helper, args[1].equals(0) && args[3].equals(npc.getLevelingStats().getBankedLevel()) && npc.getLevelingStats().getBankedLevel() >= before,
 					"level 0 and the kept levels (" + before + " before promotion): args " + java.util.Arrays.toString(args));
 			helper.succeed();
 		}
@@ -2441,6 +2433,8 @@ public class NpcGameTests {
 					case CLEAR_WORKSITE -> CommandType.CLEAR_WORKSITE;
 					case FOLLOW_ME -> CommandType.FOLLOW_ME;
 					case STOP_FOLLOWING -> CommandType.STOP_FOLLOWING;
+					//a mode added later (medics only): it runs at a creature
+					case HEAL -> kind == TargetKind.ENTITY ? CommandType.HEAL : null;
 				};
 				check(helper, BatonCommands.commandFor(mode, kind) == old, mode + " on " + kind + ": " + BatonCommands.commandFor(mode, kind) + ", the Z switch sent " + old);
 				for (boolean worksite : new boolean[] {false, true}) {
@@ -2777,10 +2771,10 @@ public class NpcGameTests {
 
 	/*
 	 * Improvement over 1.12 (config improvements.medic_heal_scales): a medic heals 0.5 per try at tier 1 level 0, and
-	 * more with level and tier exactly as damage grows (1 + level x npc_level_damage_multiplier, tier step); off: 0.5.
+	 * more with level exactly as damage grows (1 + level x npc_level_damage_multiplier); the tier adds no amount; off: 0.5.
 	 */
 	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 100)
-	public static void improvementMedicHealScalesWithLevelAndTier(GameTestHelper helper) {
+	public static void improvementMedicHealScalesWithLevelNotTier(GameTestHelper helper) {
 		floor(helper);
 		NpcCombat medic = owned(helper, "combat", "medic", 8, 8);
 		medic.setNoAi(true);
@@ -2792,7 +2786,7 @@ public class NpcGameTests {
 			medic.setTier(4);
 			medic.getLevelingStats().setLevel(10);
 			int level = medic.getLevelingStats().getEffectiveLevel();
-			double expected = 0.5 * (1 + level * AWNPCStatics.npcLevelDamageMultiplier) * net.shadowmage.ancientwarfare.npc.entity.NpcTiers.getStepMultiplier(4);
+			double expected = 0.5 * (1 + level * AWNPCStatics.npcLevelDamageMultiplier);
 			float scaled = net.shadowmage.ancientwarfare.npc.ai.NpcAIMedicBase.healPerTry(medic);
 			check(helper, Math.abs(scaled - expected) < 1e-3 && scaled > base, "tier 4 level " + level + " heals " + scaled + " per try (expected " + expected + ")");
 			AWNPCStatics.improvedMedicHealScales = false;
@@ -2811,7 +2805,7 @@ public class NpcGameTests {
 	 * The soldier is healed and the medic does not leave. With the switch off the medic runs to the zombie (checked once
 	 * with the default turned off).
 	 */
-	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, timeoutTicks = 400)
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = "npc_long_walk", timeoutTicks = 400) //the stone to z 22 inside its own area
 	public static void improvementMedicStaysWithTheWounded(GameTestHelper helper) {
 		floor(helper);
 		for (int x = 6; x <= 10; x++) {

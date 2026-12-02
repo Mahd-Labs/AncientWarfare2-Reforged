@@ -369,6 +369,15 @@ public class GuiArmoury extends GuiContainerBase<ContainerArmoury> {
 				.selected(() -> settings().upgrades)
 				.strip(() -> StripText.of(Component.translatable(settings().upgrades ? "guistrings.armoury.s.upgrade_on" : "guistrings.armoury.s.upgrade_off"),
 						Component.translatable(settings().upgrades ? "guistrings.armoury.s.upgrade2" : "guistrings.armoury.s.hand2"))), 8, 114);
+		//Special arrows (in the Hand-out section): off = plain arrows only
+		add(settingsWidgets, new Tile(176, 14, Component.empty(), b -> {
+			CompoundTag t = change("special");
+			t.putBoolean("value", !settings().handOutSpecial);
+			send(t);
+		}).text(() -> Component.translatable(settings().handOutSpecial ? "guistrings.armoury.special_on" : "guistrings.armoury.special_off"))
+				.selected(() -> settings().handOutSpecial)
+				.strip(() -> StripText.of(Component.translatable(settings().handOutSpecial ? "guistrings.armoury.s.special_on" : "guistrings.armoury.s.special_off"),
+						Component.translatable("guistrings.armoury.s.hand2"))), 8, 130);
 		//worn gear: Takes worn gear and Worn at (greyed while it takes none)
 		add(settingsWidgets, new Tile(176, 14, Component.empty(), b -> {
 			CompoundTag t = change("takesWorn");
@@ -389,7 +398,7 @@ public class GuiArmoury extends GuiContainerBase<ContainerArmoury> {
 	}
 
 	/* the Worn gear heading's y (its rows follow) */
-	private static final int WORN_Y = 134;
+	private static final int WORN_Y = 150;
 	private Stepper wornAt;
 
 	/* show one view: a tab, or (filter != null) that class's filter view in its place */

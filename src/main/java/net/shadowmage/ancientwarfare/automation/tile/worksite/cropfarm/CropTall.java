@@ -35,6 +35,12 @@ public class CropTall extends CropDefault {
 		return ret;
 	}
 
+	//the configured height is the whole plant; nothing above it is harvested with it
+	@Override
+	protected List<BlockPos> getPlantAbove(Level level, BlockPos pos, BlockState state) {
+		return java.util.Collections.emptyList();
+	}
+
 	@Override
 	protected boolean breakCrop(Level level, BlockPos pos, BlockState state) {
 		return applyToCrop(level, pos, (p, s) -> super.breakCrop(level, p, s));

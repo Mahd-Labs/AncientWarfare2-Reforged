@@ -23,8 +23,12 @@ public class OwnedNpcDefault extends NpcDefault {
 	}
 
 	public boolean isTarget(Entity entity) {
+		if (TargetOverrides.ignored(entity)) {
+			return false; //the server's ignored_mobs beat every list
+		}
 		//noinspection ConstantConditions
-		return net.shadowmage.ancientwarfare.core.entity.AWEntityRegistry.idListContains(targetList, BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())); //old ids too
+		return net.shadowmage.ancientwarfare.core.entity.AWEntityRegistry.idListContains(targetList, BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())) //old ids too
+				|| TargetOverrides.extraHostile(entity);
 	}
 
 	@Override

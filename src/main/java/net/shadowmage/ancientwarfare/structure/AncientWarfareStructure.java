@@ -95,6 +95,7 @@ public final class AncientWarfareStructure {
 		NeoForge.EVENT_BUS.addListener(AncientWarfareStructure::registerCommands);
 		//1.12: only registered when enable_world_generation was set at startup; the handler checks the option itself now (the config loads later)
 		NeoForge.EVENT_BUS.register(WorldGenTickHandler.INSTANCE);
+		NeoForge.EVENT_BUS.addListener(net.shadowmage.ancientwarfare.structure.event.CapitalEvents::onPlayerTick);
 		NeoForge.EVENT_BUS.register(net.shadowmage.ancientwarfare.structure.template.build.StructurePlacementQueue.INSTANCE);
 		NeoForge.EVENT_BUS.addListener(AncientWarfareStructure::serverAboutToStart);
 		NeoForge.EVENT_BUS.addListener(AncientWarfareStructure::serverStop);
@@ -168,6 +169,7 @@ public final class AncientWarfareStructure {
 	 * biome registry exists once a server is there)
 	 */
 	private static void serverAboutToStart(ServerAboutToStartEvent evt) {
+		StructureTemplateManager.onServerAboutToStart();
 		WorldGenStructureManager.INSTANCE.rebuild();
 	}
 
@@ -194,6 +196,7 @@ public final class AncientWarfareStructure {
 		WorldGenTickHandler.INSTANCE.clear();
 		WorldGenStructureManager.INSTANCE.clearCachedTemplates();
 		TerritoryManager.clearTerritoryCache();
+		net.shadowmage.ancientwarfare.structure.util.CapitalClaim.clearPresses();
 	}
 
 	/*
@@ -201,5 +204,6 @@ public final class AncientWarfareStructure {
 	 */
 	private static void registerCommands(RegisterCommandsEvent evt) {
 		new CommandStructure().register(evt.getDispatcher());
+		new net.shadowmage.ancientwarfare.structure.command.CommandCapital().register(evt.getDispatcher());
 	}
 }

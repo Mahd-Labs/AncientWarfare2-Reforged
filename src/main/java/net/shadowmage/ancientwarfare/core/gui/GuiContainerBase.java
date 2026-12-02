@@ -39,8 +39,9 @@ import java.util.Locale;
  *            input event. ActivationEvent.key is now a GLFW key code (GLFW.GLFW_KEY_*) instead of an LWJGL2
  *            Keyboard code. Typed characters arrive as a separate KEY_DOWN event with key == GLFW_KEY_UNKNOWN (-1)
  *            and ch set; key presses arrive with ch == 0. ActivationEvent.mw keeps the LWJGL2 scale (120 per notch).
- *  slots:    slot positions are final in 1.21.1. While ContainerBase.areSlotsHidden() is true the slots (and their
- *            backgrounds) are not drawn and cannot be hovered or clicked (1.12 moved them off screen).
+ *  slots:    slot positions are final in 1.21.1. A slot for which ContainerBase.isSlotHidden is true (every slot while
+ *            areSlotsHidden() is true) is not drawn, nor its background, and cannot be hovered or clicked (1.12 moved
+ *            them off screen).
  */
 public abstract class GuiContainerBase<T extends ContainerBase> extends AbstractContainerScreen<ContainerBase> implements IContainerGuiCallback, ITooltipRenderer, IWidgetSelection {
 
@@ -298,6 +299,20 @@ public abstract class GuiContainerBase<T extends ContainerBase> extends Abstract
 		return true;
 	}
 
+	/*
+	 * Vanilla's container screen keeps every drag for its slots and never hands it to the widget that took the click
+	 * (a scroll bar's thumb). A left click a widget took sets "dragging" (ContainerEventHandler.mouseClicked) and the
+	 * slot code was skipped for that click, so that drag goes to the widget; a drag that started on a slot does not
+	 * have the flag and stays vanilla's (spreading items).
+	 */
+	@Override
+	public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+		if (button == 0 && isDragging() && getFocused() != null && getFocused().mouseDragged(mouseX, mouseY, button, dragX, dragY)) {
+			return true;
+		}
+		return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+	}
+
 	@Override
 	public void mouseMoved(double mouseX, double mouseY) {
 		super.mouseMoved(mouseX, mouseY);
@@ -492,8 +507,8 @@ public abstract class GuiContainerBase<T extends ContainerBase> extends Abstract
 		} else if (backgroundTexture != null) {
 			RenderTools.renderQuarteredTexture(graphics, backgroundTexture, 256, 256, 0, 0, 256, 240, panelX, panelY, imageWidth, imageHeight);
 		}
-		if (!menu.areSlotsHidden()) {
-			for (Slot slot : this.menu.slots) {
+		for (Slot slot : this.menu.slots) {
+			if (!menu.isSlotHidden(slot)) {
 				Theme.blit(graphics, Theme.Sprite.SLOT, slot.x - 1 + leftPos, slot.y - 1 + topPos, 18, 18);
 			}
 		}
@@ -501,7 +516,7 @@ public abstract class GuiContainerBase<T extends ContainerBase> extends Abstract
 
 	@Override
 	protected void renderSlot(GuiGraphics graphics, Slot slot) {
-		if (!menu.areSlotsHidden()) {
+		if (!menu.isSlotHidden(slot)) {
 			super.renderSlot(graphics, slot);
 		}
 	}
@@ -511,7 +526,7 @@ public abstract class GuiContainerBase<T extends ContainerBase> extends Abstract
 	 */
 	@Override
 	protected boolean isHovering(int x, int y, int width, int height, double mouseX, double mouseY) {
-		return !menu.areSlotsHidden() && super.isHovering(x, y, width, height, mouseX, mouseY);
+		return !menu.isSlotHiddenAt(x, y) && super.isHovering(x, y, width, height, mouseX, mouseY);
 	}
 
 	@Override

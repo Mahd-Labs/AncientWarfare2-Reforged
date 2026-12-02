@@ -21,6 +21,22 @@ public class TargetRegistry {
 	private static final String INCLUDE = "include";
 	private static final String EXCLUDE = "exclude";
 	static Map<String, Set<String>> targetLists = new HashMap<>();
+	/* the shipped list of mobs that NPCs attack on sight */
+	public static final String HOSTILE_LIST = "hostile";
+
+	/* whether the json's "targets" block names the given list in its "lists" */
+	public static boolean namesList(JsonObject json, String listName) {
+		if (!json.has(TARGETS)) {
+			return false;
+		}
+		JsonObject targets = GsonHelper.getAsJsonObject(json, TARGETS);
+		return targets.has(LISTS) && JsonHelper.setFromJson(targets.get(LISTS), e -> GsonHelper.convertToString(e, "")).contains(listName);
+	}
+
+	/* the ids of a loaded list (empty when there is no such list) */
+	public static Set<String> list(String listName) {
+		return java.util.Collections.unmodifiableSet(targetLists.getOrDefault(listName, Set.of()));
+	}
 
 	public static Optional<Set<String>> parseTargets(JsonObject json) {
 		if (!json.has(TARGETS)) {

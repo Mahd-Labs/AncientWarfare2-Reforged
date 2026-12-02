@@ -179,6 +179,7 @@ public class VehicleBase extends Entity implements IEntityWithComplexSpawn, IMis
 		 */
 		this.setVehicleType(VehicleRegistry.CATAPULT_STAND_FIXED, 0);
 		this.setInitialHealth();
+		net.shadowmage.ancientwarfare.core.compat.servercore.ServerCoreFullTicks.onCreated(this);
 	}
 
 	public VehicleBase(Level level) {
@@ -841,6 +842,7 @@ public class VehicleBase extends Entity implements IEntityWithComplexSpawn, IMis
 
 	@Override
 	protected void readAdditionalSaveData(CompoundTag tag) {
+		net.shadowmage.ancientwarfare.core.compat.servercore.ServerCoreFullTicks.onLoad(this);
 		IVehicleType vehType = VehicleType.getVehicleType(tag.getInt("vehType"));
 		if (vehType == null) {
 			/* port: a type that is not part of the reduced module (or was disabled); 1.12 crashed here */

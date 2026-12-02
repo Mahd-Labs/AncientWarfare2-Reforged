@@ -25,16 +25,16 @@ public class TownGeneratorWalls {
 		int minY = gen.wallsBounds.min.getY();
 
 		//construct NW corner
-		getCornerSection(rng, template).ifPresent(corner -> constructTemplate(world, corner, net.minecraft.core.Direction.SOUTH, new BlockPos(minX, minY, minZ)));
+		getCornerSection(rng, template).ifPresent(corner -> constructTemplate(world, gen, corner, net.minecraft.core.Direction.SOUTH, new BlockPos(minX, minY, minZ)));
 
 		//construct NE corner
-		getCornerSection(rng, template).ifPresent(corner -> constructTemplate(world, corner, net.minecraft.core.Direction.WEST, new BlockPos(maxX, minY, minZ)));
+		getCornerSection(rng, template).ifPresent(corner -> constructTemplate(world, gen, corner, net.minecraft.core.Direction.WEST, new BlockPos(maxX, minY, minZ)));
 
 		//construct SE corner
-		getCornerSection(rng, template).ifPresent(corner -> constructTemplate(world, corner, net.minecraft.core.Direction.NORTH, new BlockPos(maxX, minY, maxZ)));
+		getCornerSection(rng, template).ifPresent(corner -> constructTemplate(world, gen, corner, net.minecraft.core.Direction.NORTH, new BlockPos(maxX, minY, maxZ)));
 
 		//construct SW corner
-		getCornerSection(rng, template).ifPresent(corner -> constructTemplate(world, corner, net.minecraft.core.Direction.EAST, new BlockPos(minX, minY, maxZ)));
+		getCornerSection(rng, template).ifPresent(corner -> constructTemplate(world, gen, corner, net.minecraft.core.Direction.EAST, new BlockPos(minX, minY, maxZ)));
 
 		if (template.getWallStyle() > 1)//has wall sections
 		{
@@ -43,25 +43,25 @@ public class TownGeneratorWalls {
 			//construct N wall
 			for (int i = 1; i < chunkWidth - 1; i++) {
 				int x = minX + 16 * i;
-				getWallSection(rng, template, i, chunkWidth).ifPresent(wall -> constructTemplate(world, wall, net.minecraft.core.Direction.SOUTH, new BlockPos(x, minY, minZ)));
+				getWallSection(rng, template, i, chunkWidth).ifPresent(wall -> constructTemplate(world, gen, wall, net.minecraft.core.Direction.SOUTH, new BlockPos(x, minY, minZ)));
 			}
 
 			//construct E wall
 			for (int i = 1; i < chunkLength - 1; i++) {
 				int z = minZ + 16 * i;
-				getWallSection(rng, template, i, chunkLength).ifPresent(wall -> constructTemplate(world, wall, net.minecraft.core.Direction.WEST, new BlockPos(maxX, minY, z)));
+				getWallSection(rng, template, i, chunkLength).ifPresent(wall -> constructTemplate(world, gen, wall, net.minecraft.core.Direction.WEST, new BlockPos(maxX, minY, z)));
 			}
 
 			//construct S wall
 			for (int i = 1; i < chunkWidth - 1; i++) {
 				int x = maxX - 16 * i;
-				getWallSection(rng, template, i, chunkWidth).ifPresent(wall -> constructTemplate(world, wall, net.minecraft.core.Direction.NORTH, new BlockPos(x, minY, maxZ)));
+				getWallSection(rng, template, i, chunkWidth).ifPresent(wall -> constructTemplate(world, gen, wall, net.minecraft.core.Direction.NORTH, new BlockPos(x, minY, maxZ)));
 			}
 
 			//construct W wall
 			for (int i = 1; i < chunkLength - 1; i++) {
 				int z = maxZ - 16 * i;
-				getWallSection(rng, template, i, chunkLength).ifPresent(wall -> constructTemplate(world, wall, net.minecraft.core.Direction.EAST, new BlockPos(minX, minY, z)));
+				getWallSection(rng, template, i, chunkLength).ifPresent(wall -> constructTemplate(world, gen, wall, net.minecraft.core.Direction.EAST, new BlockPos(minX, minY, z)));
 			}
 		}
 	}
@@ -106,7 +106,8 @@ public class TownGeneratorWalls {
 		return StructureTemplateManager.getTemplate(template.getRandomWeightedCorner(rng));
 	}
 
-	private static void constructTemplate(Level world, StructureTemplate template, net.minecraft.core.Direction face, BlockPos pos) {
+	private static void constructTemplate(Level world, TownGenerator gen, StructureTemplate template, net.minecraft.core.Direction face, BlockPos pos) {
+		gen.wallPieces.add(template.name);
 		WorldGenTickHandler.INSTANCE.addStructureForGeneration(new StructureBuilder(world, template, face, pos.relative(face.getCounterClockWise(), 15 - template.getOffset().getX())));
 	}
 

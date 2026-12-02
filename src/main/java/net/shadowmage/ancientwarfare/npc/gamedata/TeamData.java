@@ -159,11 +159,14 @@ public class TeamData extends AWSavedData {
 		}
 
 		if (playerTeamsLookup.containsKey(playerName)) {
+			//collect first: removeTeamMember takes the team out of this same set (removing while iterating threw at login)
+			Set<ResourceLocation> stale = new HashSet<>();
 			for (Team team : playerTeamsLookup.get(playerName)) {
 				if (!teamNames.contains(team.getName())) {
-					removeTeamMember(team.getName(), playerName, player.level().getGameTime());
+					stale.add(team.getName());
 				}
 			}
+			stale.forEach(teamName -> removeTeamMember(teamName, playerName, player.level().getGameTime()));
 		}
 	}
 

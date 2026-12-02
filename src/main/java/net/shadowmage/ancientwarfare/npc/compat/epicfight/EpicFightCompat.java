@@ -48,7 +48,7 @@ public final class EpicFightCompat {
 		ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 		ENABLED_VALUE = builder.comment("Epic Fight animations for combat NPCs\nDefault=false\n"
 						+ "Needs Epic Fight installed on the server and on every client; without Epic Fight this key does nothing.\n"
-						+ "When true, melee soldiers and commanders (player-owned and faction) attack with Epic Fight's animations;\n"
+						+ "When true, NPCs that fight in melee (player-owned soldiers, commanders and medics; faction soldiers and leaders)\nattack with Epic Fight's animations; "
 						+ "their targeting, orders, guard, patrol, follow, food and levels stay Ancient Warfare's. Archers, mounted NPCs,\n"
 						+ "siege engineers and non-combat NPCs are not changed. Takes effect for NPCs created or loaded after the change\n"
 						+ "(rejoin or reload the world). Off by default: not yet watched in a game.")

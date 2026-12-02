@@ -1,6 +1,7 @@
 package net.shadowmage.ancientwarfare.structure.gametest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -66,41 +67,59 @@ public class BudgetedPlacementGameTests {
 		StructureBB bbBudgeted = budgetedBuilder.getBoundingBox();
 		BlockPos shift = bbBudgeted.min.subtract(bbInstant.min);
 
-		instant.instantConstruction();
-		Snapshot expected = Snapshot.of(level, bbInstant);
-		check(helper, expected.blockEntities > 0 && expected.entities.values().stream().mapToInt(Integer::intValue).sum() > 0, "the template built no block entities or no entities: " + expected.blockEntities + " / " + expected.entities);
-
+		//both copies lie partly outside the test area: their chunks are forced and both builds wait until every one of them
+		//is entity-ticking (an entity placed into a chunk that is not is not found by the entity search afterwards). Only
+		//the chunks this test forced are let go at the end: a chunk's forced mark is one flag, shared with other tests
+		List<ChunkPos> chunks = chunksOf(bbInstant, bbBudgeted);
+		List<ChunkPos> forcedHere = new ArrayList<>();
+		chunks.forEach(c -> {
+			if (level.setChunkForced(c.x, c.z, true)) {
+				forcedHere.add(c);
+			}
+		});
+		Snapshot[] expected = {null};
 		BudgetedBuild budgeted = new BudgetedBuild(budgetedBuilder, null, null, false);
 		AtomicBoolean compared = new AtomicBoolean();
 		helper.onEachTick(() -> {
 			if (compared.get()) {
 				return;
 			}
+			if (expected[0] == null) {
+				if (!chunks.stream().allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition()))) {
+					return;
+				}
+				instant.instantConstruction();
+				expected[0] = Snapshot.of(level, bbInstant);
+				check(helper, expected[0].blockEntities > 0 && expected[0].entities.values().stream().mapToInt(Integer::intValue).sum() > 0,
+						"the template built no block entities or no entities: " + expected[0].blockEntities + " / " + expected[0].entities);
+			}
 			if (!budgeted.work(System.nanoTime() + 1000000L, false)) {
 				return;
 			}
 			compared.set(true);
+			Snapshot expected0 = expected[0];
 			try {
 				check(helper, !budgeted.isFailed(), "the budgeted build failed");
 				check(helper, budgeted.getPlacingTicks() >= 3, "the budgeted build took only " + budgeted.getPlacingTicks() + " ticks; the test needs several");
 				Snapshot actual = Snapshot.of(level, bbBudgeted);
-				for (Map.Entry<BlockPos, String> e : expected.states.entrySet()) {
+				for (Map.Entry<BlockPos, String> e : expected0.states.entrySet()) {
 					String other = actual.states.get(e.getKey());
 					check(helper, e.getValue().equals(other), "block at offset " + e.getKey() + ": instant " + e.getValue() + ", budgeted " + other);
 				}
-				check(helper, expected.states.size() == actual.states.size(), "different number of positions");
-				check(helper, expected.blockEntities == actual.blockEntities, "block entities: instant " + expected.blockEntities + ", budgeted " + actual.blockEntities);
-				for (Map.Entry<BlockPos, String> e : expected.tileData.entrySet()) {
+				check(helper, expected0.states.size() == actual.states.size(), "different number of positions");
+				check(helper, expected0.blockEntities == actual.blockEntities, "block entities: instant " + expected0.blockEntities + ", budgeted " + actual.blockEntities);
+				for (Map.Entry<BlockPos, String> e : expected0.tileData.entrySet()) {
 					String other = actual.tileData.get(e.getKey());
 					check(helper, e.getValue().equals(other), "block entity at offset " + e.getKey() + ": instant " + e.getValue() + ", budgeted " + other);
 				}
-				check(helper, expected.entities.equals(actual.entities), "entities: instant " + expected.entities + ", budgeted " + actual.entities);
+				check(helper, expected0.entities.equals(actual.entities), "entities: instant " + expected0.entities + ", budgeted " + actual.entities);
 				AncientWarfare.LOG.info("improvementBudgetedPlacementMatchesInstantBuild: {} built in {} ticks with 1 ms per tick (longest slice {} ms), {} positions, {} block entities, entities {}", PACK_TEMPLATE, budgeted.getPlacingTicks(), budgeted.getLongestSliceNanos() / 1000000, actual.states.size(), actual.blockEntities, actual.entities);
 				helper.succeed();
 			}
 			finally {
 				clear(level, bbInstant);
 				clear(level, bbBudgeted);
+				forcedHere.forEach(c -> level.setChunkForced(c.x, c.z, false));
 			}
 		});
 	}
@@ -153,6 +172,19 @@ public class BudgetedPlacementGameTests {
 			}
 		}
 		return n;
+	}
+
+	/* the chunks these boxes touch */
+	private static List<ChunkPos> chunksOf(StructureBB... boxes) {
+		java.util.LinkedHashSet<ChunkPos> out = new java.util.LinkedHashSet<>();
+		for (StructureBB bb : boxes) {
+			for (int x = bb.min.getX() >> 4; x <= bb.max.getX() >> 4; x++) {
+				for (int z = bb.min.getZ() >> 4; z <= bb.max.getZ() >> 4; z++) {
+					out.add(new ChunkPos(x, z));
+				}
+			}
+		}
+		return new ArrayList<>(out);
 	}
 
 	private static void clear(ServerLevel level, StructureBB bb) {

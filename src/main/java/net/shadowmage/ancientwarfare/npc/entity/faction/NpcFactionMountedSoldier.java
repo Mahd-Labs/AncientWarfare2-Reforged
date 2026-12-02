@@ -61,4 +61,9 @@ public class NpcFactionMountedSoldier extends NpcFactionMounted {
 			meleeAI.setAttackReachFromWeapon(getMainHandItem());
 		}
 	}
+
+	@Override
+	public NpcAIAttackMeleeLongRange meleeAttackGoal() {
+		return meleeAI;
+	}
 }

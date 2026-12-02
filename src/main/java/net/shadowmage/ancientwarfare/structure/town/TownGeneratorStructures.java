@@ -46,6 +46,7 @@ class TownGeneratorStructures {
 				gen.template.getLamp().ifPresent(lamp -> TownGeneratorStructures.generateLamps(blocks, lamp, gen));
 				WorldStructureGenerator.sprinkleSnow(gen.world, gen.maximalBounds, 0);
 				gen.generateVillagers();
+				CapitalHallPlacer.placeForTown(gen);
 			}
 
 			@Override
@@ -346,6 +347,7 @@ class TownGeneratorStructures {
 		BlockPos buildKey = bb.getRLCorner(face, BlockPos.ZERO).relative(face.getClockWise(), template.getOffset().getX()).relative(face.getOpposite(), template.getOffset().getZ()).above(gen.townBounds.min.getY() - template.getOffset().getY());
 		bb.add(0, -template.getOffset().getY(), 0);
 		gen.structureDoors.add(buildKey);
+		gen.placedPieces.add(new TownGenerator.PlacedPiece(template.name, bb, (face.get2DDataValue() + 2) % 4, template.getSize(), new BlockPos(buildKey.getX(), gen.townBounds.min.getY(), buildKey.getZ()), face, gen.uniqueTemplatesToGenerate.contains(template)));
 		WorldGenTickHandler.INSTANCE.addStructureForGeneration(new StructureBuilder(gen.world, template, face, buildKey, bb));
 	}
 

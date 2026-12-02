@@ -37,6 +37,13 @@ import java.util.function.Supplier;
  * - registerGui (client screens) lives in NetworkHandlerClient so that this class never touches client classes.
  */
 public final class NetworkHandler {
+	/*
+	 * The network version: a client and a server with different versions are refused at connect (NeoForge checks it)
+	 * instead of failing to read each other's packets. Raise it whenever a packet's format changes.
+	 * 2: 2.0.0-beta.2 (the town borders packet changed).
+	 * 3: an NPC's synced data has one more entry (its recruit kind), which moves the ids of the entries after it.
+	 */
+	public static final String PROTOCOL_VERSION = "3";
 
 	public static final NetworkHandler INSTANCE = new NetworkHandler();
 
@@ -88,6 +95,8 @@ public final class NetworkHandler {
 	public static final int PACKET_GLANCE_REQUEST = 40;//UI prototype (ui-explore)
 	public static final int PACKET_GLANCE = 41;//UI prototype (ui-explore)
 	public static final int PACKET_BATON_MODE = 42;//the command wheel sets the baton's mode
+	public static final int PACKET_TOWN_BORDERS_REQUEST = 43;//town borders: the client asks which it may see
+	public static final int PACKET_TOWN_BORDERS = 44;//town borders: the answer
 	// ids 100+ are free for packets that did not exist in 1.12 (port additions)
 
 	public static final int GUI_CRAFTING = 0;
@@ -156,6 +165,7 @@ public final class NetworkHandler {
 	public static final int GUI_NPC_FACTION_SPELLCASTER_WIZARDRY = 62;
 	public static final int GUI_WORKSITE_WORKERS = 63;
 	public static final int GUI_WAREHOUSE_PORT = 65;
+	public static final int GUI_NPC_CAPITAL_VIEW = 66;
 	public static final int GUI_ARMOURY = 64;
 	// ids 100+ are free for GUIs that did not exist in 1.12 (port additions)
 
@@ -196,7 +206,7 @@ public final class NetworkHandler {
 
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	private void registerPayloads(RegisterPayloadHandlersEvent event) {
-		PayloadRegistrar registrar = event.registrar("1");
+		PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
 		PacketBase.frozen = true;
 		for (PacketBase.Registration reg : PacketBase.packetTypes.values()) {
 			switch (reg.direction) {
@@ -298,6 +308,8 @@ public final class NetworkHandler {
 	private ContainerBase createContainer(MenuType<?> type, int windowId, int id, Player player, int x, int y, int z, boolean client) {
 		ContainerFactory factory = containerFactories.get(id);
 		if (factory == null) {
+			AncientWarfare.LOG.warn("Ancient Warfare GUI {} at {} {} {} could not open on {}: no container is registered for that id",
+					id, x, y, z, client ? "this client" : "the server");
 			return client ? ContainerBase.createPlaceholder(player, type, windowId) : null;
 		}
 		PENDING.set(new PendingMenu(type, windowId));
@@ -305,11 +317,16 @@ public final class NetworkHandler {
 			return factory.create(player, x, y, z);
 		}
 		catch (Exception e) {
-			AncientWarfare.LOG.error("Error instantiating GUI container {} on {}: ", id, client ? "client" : "server", e);
 			if (client) {
+				//one line: the block or entity is not on this client (yet); the placeholder's screen closes itself, no disconnect
+				AncientWarfare.LOG.warn("Ancient Warfare GUI {} at {} {} {} (entity GUIs: the first number is the entity id) could not open on this client: {}",
+						id, x, y, z, e.toString());
+				//the same with the stack, at debug level: a real fault in a container's constructor stays findable
+				AncientWarfare.LOG.debug("Ancient Warfare GUI {} at {} {} {} could not open on this client", id, x, y, z, e);
 				PENDING.remove();
-				return ContainerBase.createPlaceholder(player, type, windowId); //no disconnect, the screen closes itself
+				return ContainerBase.createPlaceholder(player, type, windowId);
 			}
+			AncientWarfare.LOG.error("Error instantiating GUI container {} on server: ", id, e);
 			return null;
 		}
 		finally {

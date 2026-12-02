@@ -52,6 +52,11 @@ public class NpcDefaultsRegistry {
 		return ownedNpcDefaults.get(npc.getNpcType());
 	}
 
+	/* the defaults of an owned NPC type (as getNpcType), or null */
+	public static OwnedNpcDefault getOwnedNpcDefault(String npcType) {
+		return ownedNpcDefaults.get(npcType);
+	}
+
 	private static final String FACTION_NPC_PREFIX = "faction.";
 
 	public static class OwnedNpcDefaultsParser extends NpcDefaultsParserBase {

@@ -148,7 +148,8 @@ public final class ArcherAmmo {
 		arrow.shoot(d0, d1 + d3 * 0.20000000298023224D, d2, speedFactor, inaccuracy);
 		//today's force * 2, times the arrow's own base damage / 2 (vanilla arrows: 2, so unchanged; heavier modded ones keep their extra)
 		double own = source == Source.FREE ? 2.0D : arrow.getBaseDamage();
-		arrow.setBaseDamage(force * 2.0D * own / 2.0D + npc.getRandom().nextGaussian() * 0.25D);
+		//a recruit kind's ranged factor (Wizard), 1 for every other NPC
+		arrow.setBaseDamage((force * 2.0D * own / 2.0D + npc.getRandom().nextGaussian() * 0.25D) * NpcRecruits.ranged(npc));
 		npc.playSound(SoundEvents.ARROW_SHOOT, 1.0F, 1.0F / (npc.getRandom().nextFloat() * 0.4F + 0.8F));
 		npc.level().addFreshEntity(arrow);
 		//used up, and the bow wears by one (arrow shots only)

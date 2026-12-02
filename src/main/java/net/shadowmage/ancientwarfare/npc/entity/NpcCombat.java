@@ -53,6 +53,10 @@ public class NpcCombat extends NpcPlayerOwned implements RangedAttackMob {
 	private int quiver;
 	/* the delay the ranged goal sets after the last shot (35 for a real arrow, the config's for a free one) */
 	private int lastShotDelay = ArcherAmmo.ARROW_SHOT_DELAY;
+	/* a capital recruit's ability: the goal, its counters (not saved) and the home range goal Charge reads */
+	private final net.shadowmage.ancientwarfare.npc.ai.owned.NpcAIRecruitAbility abilityAI;
+	private final net.shadowmage.ancientwarfare.npc.recruit.RecruitAbilityState abilityState = new net.shadowmage.ancientwarfare.npc.recruit.RecruitAbilityState();
+	private final NpcAIMoveHome moveHomeAI;
 
 	@SuppressWarnings("squid:S4738")
 	public NpcCombat(EntityType<? extends NpcCombat> type, Level par1World) {
@@ -93,7 +97,10 @@ public class NpcCombat extends NpcPlayerOwned implements RangedAttackMob {
 		goalSelector.addGoal(8, new NpcAIDistressResponse(this));
 		goalSelector.addGoal(9, patrolAI);
 
-		goalSelector.addGoal(10, new NpcAIMoveHome(this, 50F, 5F, 20F, 5F));
+		goalSelector.addGoal(10, moveHomeAI = new NpcAIMoveHome(this, 50F, 5F, 20F, 5F));
+		//a recruit's ability: beside the melee and ranged goals, with no flags (it blocks nothing, nothing blocks it)
+		goalSelector.addGoal(net.shadowmage.ancientwarfare.npc.ai.owned.NpcAIRecruitAbility.PRIORITY,
+				abilityAI = new net.shadowmage.ancientwarfare.npc.ai.owned.NpcAIRecruitAbility(this));
 
 		//post-100 -- used by delayed shared tasks (look at random stuff, wander)
 		goalSelector.addGoal(101, new InteractGoal(this, Player.class, 3.0F, 1.0F));
@@ -147,6 +154,51 @@ public class NpcCombat extends NpcPlayerOwned implements RangedAttackMob {
 		}
 	}
 
+	public net.shadowmage.ancientwarfare.npc.recruit.RecruitAbilityState recruitAbilityState() {
+		return abilityState;
+	}
+
+	public net.shadowmage.ancientwarfare.npc.ai.owned.NpcAIRecruitAbility recruitAbilityGoal() {
+		return abilityAI;
+	}
+
+	/* the target is within the range the home goal keeps this NPC in (day or night); no home: anywhere */
+	public boolean withinHomeRange(Entity target) {
+		if (!hasRestriction()) {
+			return true;
+		}
+		net.minecraft.core.BlockPos c = getRestrictCenter();
+		double range = moveHomeAI.homeRange();
+		return target.distanceToSqr(c.getX() + 0.5D, c.getY(), c.getZ() + 0.5D) <= range * range;
+	}
+
+	@Override
+	public NpcAIAttackMeleeLongRange meleeAttackGoal() {
+		return isBow(getMainHandItem().getItem()) ? null : meleeAI;
+	}
+
+	@Override
+	public void aiStep() {
+		super.aiStep();
+		if (!level().isClientSide) {
+			if (abilityState.cooldown > 0) {
+				abilityState.cooldown--;
+			}
+			net.shadowmage.ancientwarfare.npc.recruit.ChargeAbility.tick(this);
+		}
+	}
+
+	@Override
+	public boolean doHurtTarget(Entity target) {
+		return net.shadowmage.ancientwarfare.npc.recruit.ChargeAbility.swing(this, target, super::doHurtTarget);
+	}
+
+	@Override
+	public void die(net.minecraft.world.damagesource.DamageSource source) {
+		net.shadowmage.ancientwarfare.npc.recruit.ChargeAbility.end(this);
+		super.die(source);
+	}
+
 	@Override
 	protected boolean canAttackFlying() {
 		return isBow(getMainHandItem().getItem());
@@ -179,9 +231,63 @@ public class NpcCombat extends NpcPlayerOwned implements RangedAttackMob {
 		return "combat";
 	}
 
+	/*
+	 * A medic's "Heals all" switch (its screen): off (the default, also for medics saved before it existed) it heals
+	 * players and NPCs only; on it also heals the other creatures it is not hostile towards (animals, pets, golems).
+	 */
+	private static final String HEALS_ALL_TAG = "healsAll";
+	private boolean healsAll = false;
+	/* the target of a baton Heal order (not saved: a reload ends it); it is healed whatever the switch says */
+	@javax.annotation.Nullable
+	private LivingEntity forcedHealTarget;
+
+	public boolean healsAll() {
+		return healsAll;
+	}
+
+	public void setHealsAll(boolean value) {
+		healsAll = value;
+	}
+
+	public boolean isMedic() {
+		return "medic".equals(getNpcSubType());
+	}
+
+	/* a baton Heal order: only a medic, and only at a living thing it is not hostile towards (hurt or not) */
+	public boolean mayForceHeal(@javax.annotation.Nullable Entity target) {
+		return isMedic() && target instanceof LivingEntity living && living.isAlive() && !isHostileTowards(living);
+	}
+
+	@Override
+	protected boolean takeHealOrder(@javax.annotation.Nullable Entity target) {
+		if (!mayForceHeal(target)) {
+			return false;
+		}
+		forcedHealTarget = (LivingEntity) target;
+		return true;
+	}
+
+	@Override
+	protected void forgetHealOrder() {
+		forcedHealTarget = null;
+	}
+
+	/* the Heal order's target while it still needs healing here; an order that is done (full health, dead, gone, another
+	   dimension) ends */
+	@javax.annotation.Nullable
+	public LivingEntity forcedHealTarget() {
+		LivingEntity t = forcedHealTarget;
+		if (t != null && (!t.isAlive() || t.isRemoved() || t.level() != level() || t.getHealth() >= t.getMaxHealth())) {
+			forcedHealTarget = null;
+			return null;
+		}
+		return t;
+	}
+
 	@Override
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
+		healsAll = tag.getBoolean(HEALS_ALL_TAG); //absent: off
 		onWeaponInventoryChanged();
 		onOffhandInventoryChanged();
 		if (tag.contains(PATROL_AI_TAG)) {
@@ -193,6 +299,7 @@ public class NpcCombat extends NpcPlayerOwned implements RangedAttackMob {
 	@Override
 	public void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
+		tag.putBoolean(HEALS_ALL_TAG, healsAll);
 		tag.put(PATROL_AI_TAG, patrolAI.writeToNBT(new CompoundTag()));
 		if (quiver > 0) {
 			tag.putInt(QUIVER_TAG, quiver);
@@ -206,12 +313,14 @@ public class NpcCombat extends NpcPlayerOwned implements RangedAttackMob {
 		if (quiver > 0) {
 			tag.putInt(QUIVER_TAG, quiver);
 		}
+		tag.putBoolean(HEALS_ALL_TAG, healsAll); //a repack keeps a medic's Heals all switch
 	}
 
 	@Override
 	public void readAdditionalItemData(CompoundTag tag) {
 		super.readAdditionalItemData(tag);
 		quiver = Math.max(0, tag.getInt(QUIVER_TAG));
+		healsAll = tag.getBoolean(HEALS_ALL_TAG); //absent (an item from before the switch): off
 	}
 
 	public int getQuiver() {

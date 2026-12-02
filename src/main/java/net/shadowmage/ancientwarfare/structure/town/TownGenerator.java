@@ -44,6 +44,23 @@ public class TownGenerator {
 	final List<StructureTemplate> cosmeticTemplatesToGenerate = new ArrayList<>();//weighted list
 	final List<StructureTemplate> exteriorTemplatesToGenerate = new ArrayList<>();//weighted list
 	final List<BlockPos> structureDoors = new ArrayList<>();//list of all positions for generated doors.  used during lamp-post generation to not generate directly in front of a door
+	/* every structure queued for this town, in queue order: what the capital hall placement looks up */
+	public final List<PlacedPiece> placedPieces = new ArrayList<>();
+	/* every wall and corner section queued for this town, by template name, in queue order (a pattern spot whose id names no wall stays empty and is not listed) */
+	public final List<String> wallPieces = new ArrayList<>();
+
+	/*
+	 * A structure queued for the town: template name, its box and turns exactly as the StructureBuilder gets them,
+	 * the template size, its door (the column of its build key, as in structureDoors, at the town's ground level:
+	 * a build key lies below ground when the template has a cellar), the face it was built towards and whether it
+	 * was the town's unique building.
+	 */
+	public record PlacedPiece(String template, StructureBB bb, int turns, net.minecraft.core.Vec3i size, BlockPos door, net.minecraft.core.Direction face, boolean unique) {}
+
+	/* the centre of the town area at the town's ground level */
+	public BlockPos townCentre() {
+		return new BlockPos(townBounds.getCenterX(), townBounds.min.getY(), townBounds.getCenterZ());
+	}
 
 	//public for the GameTests (budgeted town preparation)
 	public TownGenerator(Level world, TownBoundingArea area, TownTemplate template) {
@@ -99,6 +116,15 @@ public class TownGenerator {
 		changeBiome(exteriorBounds);
 		TownGeneratorBorders.generateBorders(world, exteriorBounds);
 		TownGeneratorBorders.levelTownArea(world, exteriorBounds);
+	}
+
+	/* the wall's length in 16-block sections along x and along z, as generateWalls counts them */
+	public int getWallChunkWidth() {
+		return (wallsBounds.max.getX() - wallsBounds.min.getX() + 1) / 16;
+	}
+
+	public int getWallChunkLength() {
+		return (wallsBounds.max.getZ() - wallsBounds.min.getZ() + 1) / 16;
 	}
 
 	public StructureBB getMaximalBounds() {

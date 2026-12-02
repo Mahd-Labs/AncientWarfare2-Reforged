@@ -103,12 +103,8 @@ public class NpcWorker extends NpcPlayerOwned implements IWorker {
 
 	/* whether pos lies outside the range of this worker's town hall (unknown town hall: false) */
 	public boolean isOutsideTownHallRange(BlockPos pos) {
-		BlockPos townHall = getTownHallPosition().orElse(null);
-		if (townHall == null) {
-			return false;
-		}
-		int range = getTownHall().map(net.shadowmage.ancientwarfare.npc.tile.TileTownHall::getRange).orElse(Integer.MAX_VALUE);
-		return Math.abs(pos.getX() - townHall.getX()) > range || Math.abs(pos.getZ() - townHall.getZ()) > range || Math.abs(pos.getY() - townHall.getY()) > range / 2;
+		//a hall that is not loaded counts as reaching everything, as before
+		return getTownHall().map(h -> !h.inArea(pos)).orElse(false);
 	}
 
 	public void clearAssignedWorksite() {
@@ -126,12 +122,16 @@ public class NpcWorker extends NpcPlayerOwned implements IWorker {
 	public int unreachableWorkTargetUntil;
 	/* not saved: give-ups in a row at unreachableWorkTarget (the wait grows: 600, 1200, 2400 ticks) */
 	public int unreachableWorkStrikes;
+	/* not saved: the site assigned by the player that it gets no closer to (it keeps trying; the look-at panel and the
+	 * worksite's status say it can't get there); null when it is not stuck */
+	public BlockPos assignedCantReach;
 
 	/* a new order or work list: a worksite given up as unreachable is tried again at once */
 	@Override
 	protected void forgetWorkWaits() {
 		unreachableWorkTarget = null;
 		unreachableWorkStrikes = 0;
+		assignedCantReach = null;
 	}
 	private NpcAIPlayerOwnedWork workAI;
 

@@ -93,7 +93,9 @@ public final class AncientWarfareNPC {
 
 		NeoForge.EVENT_BUS.register(net.shadowmage.ancientwarfare.npc.event.EventHandler.INSTANCE);
 		NeoForge.EVENT_BUS.register(FactionTracker.INSTANCE);
+		NeoForge.EVENT_BUS.register(net.shadowmage.ancientwarfare.npc.event.PopulationEvents.INSTANCE);
 		NeoForge.EVENT_BUS.addListener(AncientWarfareNPC::registerCommands);
+		NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> net.shadowmage.ancientwarfare.npc.borders.TownBorders.clear());
 		NeoForge.EVENT_BUS.addListener(net.shadowmage.ancientwarfare.npc.ai.owned.NpcAIPlayerOwnedFetchGear::onEquipmentChange);
 		NeoForge.EVENT_BUS.addListener(AncientWarfareNPC::worldLoaded);
 
@@ -104,12 +106,18 @@ public final class AncientWarfareNPC {
 				open instanceof net.shadowmage.ancientwarfare.core.container.ContainerEntityBase<?> c
 				&& c.entity instanceof net.shadowmage.ancientwarfare.npc.entity.NpcBase npc
 				&& (player.isCreative() || npc.hasCommandPermissions(player.getUUID(), player.getGameProfile().getName()));
-		NetworkHandler.allowClientOpen(NetworkHandler.GUI_NPC_INVENTORY, commandsNpc);
+		//a creative player who is not a player-owned NPC's owner or on its team opens its screen only by a click on it (to
+		//promote): it switches neither to its other screens (tunes, trades, creative controls) nor back to the inventory
+		java.util.function.BiPredicate<net.minecraft.world.entity.player.Player, net.shadowmage.ancientwarfare.core.container.ContainerBase> notAStranger = (player, open) ->
+				!(open instanceof net.shadowmage.ancientwarfare.core.container.ContainerEntityBase<?> c
+						&& c.entity instanceof net.shadowmage.ancientwarfare.npc.entity.NpcPlayerOwned owned
+						&& !owned.hasCommandPermissions(player.getUUID(), player.getGameProfile().getName()));
+		NetworkHandler.allowClientOpen(NetworkHandler.GUI_NPC_INVENTORY, commandsNpc.and(notAStranger));
 		//the "alt" screens the NPC inventory switches to (NpcBard, NpcTrader, NpcFactionBard.openAltGui)
-		NetworkHandler.allowClientOpen(NetworkHandler.GUI_NPC_BARD, commandsNpc);
-		NetworkHandler.allowClientOpen(NetworkHandler.GUI_NPC_PLAYER_OWNED_TRADE, commandsNpc);
+		NetworkHandler.allowClientOpen(NetworkHandler.GUI_NPC_BARD, commandsNpc.and(notAStranger));
+		NetworkHandler.allowClientOpen(NetworkHandler.GUI_NPC_PLAYER_OWNED_TRADE, commandsNpc.and(notAStranger));
 		NetworkHandler.allowClientOpen(NetworkHandler.GUI_NPC_FACTION_BARD, commandsNpc);
-		NetworkHandler.allowClientOpen(NetworkHandler.GUI_NPC_CREATIVE, (player, open) -> player.isCreative());
+		NetworkHandler.allowClientOpen(NetworkHandler.GUI_NPC_CREATIVE, (player, open) -> player.isCreative() && notAStranger.test(player, open));
 		NetworkHandler.allowClientOpen(NetworkHandler.GUI_NPC_FACTION_TRADE_SETUP, (player, open) -> player.isCreative());
 		NetworkHandler.registerContainer(NetworkHandler.GUI_NPC_WORK_ORDER, ContainerWorkOrder::new);
 		NetworkHandler.registerContainer(NetworkHandler.GUI_NPC_UPKEEP_ORDER, ContainerUpkeepOrder::new);
@@ -118,6 +126,7 @@ public final class AncientWarfareNPC {
 		NetworkHandler.registerContainer(NetworkHandler.GUI_NPC_FACTION_TRADE_VIEW, ContainerNpcFactionTradeView::new);
 		NetworkHandler.registerContainer(NetworkHandler.GUI_NPC_ROUTING_ORDER, ContainerRoutingOrder::new);
 		NetworkHandler.registerContainer(NetworkHandler.GUI_NPC_TOWN_HALL, ContainerTownHall::new);
+		NetworkHandler.registerContainer(NetworkHandler.GUI_NPC_CAPITAL_VIEW, net.shadowmage.ancientwarfare.npc.container.ContainerCapitalView::new);
 		NetworkHandler.registerContainer(NetworkHandler.GUI_NPC_BARD, ContainerNpcBard::new);
 		NetworkHandler.registerContainer(NetworkHandler.GUI_NPC_CREATIVE, ContainerNpcCreativeControls::new);
 		NetworkHandler.registerContainer(NetworkHandler.GUI_NPC_TRADE_ORDER, ContainerTradeOrder::new);
@@ -135,6 +144,8 @@ public final class AncientWarfareNPC {
 		PacketBase.registerPacketType(NetworkHandler.PACKET_NPC_COMMAND, PacketNpcCommand.class, PacketNpcCommand::new, net.shadowmage.ancientwarfare.core.network.PacketBase.Direction.TO_SERVER);
 		//UI prototype (ui-explore): the look-at panel
 		PacketBase.registerPacketType(NetworkHandler.PACKET_BATON_MODE, net.shadowmage.ancientwarfare.npc.network.PacketBatonMode.class, net.shadowmage.ancientwarfare.npc.network.PacketBatonMode::new, net.shadowmage.ancientwarfare.core.network.PacketBase.Direction.TO_SERVER);
+		PacketBase.registerPacketType(NetworkHandler.PACKET_TOWN_BORDERS_REQUEST, net.shadowmage.ancientwarfare.npc.borders.PacketTownBordersRequest.class, net.shadowmage.ancientwarfare.npc.borders.PacketTownBordersRequest::new, net.shadowmage.ancientwarfare.core.network.PacketBase.Direction.TO_SERVER);
+		PacketBase.registerPacketType(NetworkHandler.PACKET_TOWN_BORDERS, net.shadowmage.ancientwarfare.npc.borders.PacketTownBorders.class, net.shadowmage.ancientwarfare.npc.borders.PacketTownBorders::new, net.shadowmage.ancientwarfare.core.network.PacketBase.Direction.TO_CLIENT);
 		PacketBase.registerPacketType(NetworkHandler.PACKET_GLANCE_REQUEST, net.shadowmage.ancientwarfare.npc.glance.PacketGlanceRequest.class, net.shadowmage.ancientwarfare.npc.glance.PacketGlanceRequest::new, net.shadowmage.ancientwarfare.core.network.PacketBase.Direction.TO_SERVER);
 		PacketBase.registerPacketType(NetworkHandler.PACKET_GLANCE, net.shadowmage.ancientwarfare.npc.glance.PacketGlance.class, net.shadowmage.ancientwarfare.npc.glance.PacketGlance::new, net.shadowmage.ancientwarfare.core.network.PacketBase.Direction.TO_CLIENT);
 		PacketBase.registerPacketType(NetworkHandler.PACKET_FACTION_UPDATE, PacketFactionUpdate.class, PacketFactionUpdate::new, net.shadowmage.ancientwarfare.core.network.PacketBase.Direction.TO_CLIENT);
@@ -161,6 +172,7 @@ public final class AncientWarfareNPC {
 			NpcSkinManager.loadSkins();
 			AWNPCEntities.loadNpcSubtypeEquipment();
 			AWNPCItems.addFactionBlocks();
+			net.shadowmage.ancientwarfare.npc.recruit.RecruitAbilities.registerBuiltIns();
 		});
 	}
 
@@ -169,6 +181,8 @@ public final class AncientWarfareNPC {
 		new CommandTeams().register(evt.getDispatcher());
 		new CommandDebugAI().register(evt.getDispatcher());
 		new net.shadowmage.ancientwarfare.npc.command.CommandNpcTier().register(evt.getDispatcher());
+		new net.shadowmage.ancientwarfare.npc.command.CommandConquest().register(evt.getDispatcher());
+		new net.shadowmage.ancientwarfare.npc.command.CommandRecruit().register(evt.getDispatcher());
 		if (!net.neoforged.fml.loading.FMLEnvironment.production) {
 			//the picture demo command (/awglance) is for development runs only, not in the released game
 			net.shadowmage.ancientwarfare.npc.glance.CommandGlanceDemo.register(evt.getDispatcher());

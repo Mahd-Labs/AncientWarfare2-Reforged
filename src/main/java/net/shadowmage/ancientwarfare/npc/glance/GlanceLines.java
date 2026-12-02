@@ -118,20 +118,38 @@ public final class GlanceLines {
 		return Result.of(List.of());
 	}
 
-	private static Result npcLines(NpcPlayerOwned npc, ServerPlayer viewer, boolean detail) {
-		List<Component> lines = new ArrayList<>();
-		Component job = Component.translatable("entity.ancientwarfarenpc." + npc.getNpcFullType() + ".name");
-		Component name = npc.hasCustomName() && npc.getCustomName() != null ? npc.getCustomName() : job;
-		boolean mine = npc.hasCommandPermissions(viewer.getUUID(), viewer.getName().getString());
-		if (!mine) {
-			lines.add(Component.translatable("glance.npc.title_stranger", name, job));
-			return Result.of(lines);
+	/*
+	 * The panel's first line: the job name (a recruit's kind, else the class), with the custom name in front when it has
+	 * one (the *_plain keys print the job name once); level, kept levels and tier for its owner.
+	 */
+	public static Component titleLine(NpcPlayerOwned npc, ServerPlayer viewer) {
+		Component job = Component.translatable(npc.getJobNameKey());
+		boolean named = npc.hasCustomName() && npc.getCustomName() != null;
+		String plain = named ? "" : "_plain";
+		Object[] lead = named ? new Object[]{npc.getCustomName(), job} : new Object[]{job};
+		if (!npc.hasCommandPermissions(viewer.getUUID(), viewer.getName().getString())) {
+			return Component.translatable("glance.npc.title_stranger" + plain, lead);
 		}
 		//after a promotion the kept levels are shown, so Lv 0 does not read as lost levels
 		int banked = npc.getLevelingStats().getBankedLevel();
-		lines.add(banked > 0
-				? Component.translatable("glance.npc.title_kept", name, job, npc.getLevelingStats().getLevel(), npc.getLevelingStats().getMaxLevel(), banked, npc.getTier())
-				: Component.translatable("glance.npc.title", name, job, npc.getLevelingStats().getLevel(), npc.getLevelingStats().getMaxLevel(), npc.getTier()));
+		return banked > 0
+				? Component.translatable("glance.npc.title_kept" + plain, concat(lead, npc.getLevelingStats().getLevel(), npc.getLevelingStats().getMaxLevel(), banked, npc.getTier()))
+				: Component.translatable("glance.npc.title" + plain, concat(lead, npc.getLevelingStats().getLevel(), npc.getLevelingStats().getMaxLevel(), npc.getTier()));
+	}
+
+	private static Object[] concat(Object[] lead, Object... rest) {
+		Object[] all = java.util.Arrays.copyOf(lead, lead.length + rest.length);
+		System.arraycopy(rest, 0, all, lead.length, rest.length);
+		return all;
+	}
+
+	private static Result npcLines(NpcPlayerOwned npc, ServerPlayer viewer, boolean detail) {
+		List<Component> lines = new ArrayList<>();
+		lines.add(titleLine(npc, viewer));
+		boolean mine = npc.hasCommandPermissions(viewer.getUUID(), viewer.getName().getString());
+		if (!mine) {
+			return Result.of(lines);
+		}
 		//what it is doing
 		int tasks = npc.getAITasks();
 		NpcWorker worker = npc instanceof NpcWorker w ? w : null;
@@ -156,7 +174,9 @@ public final class GlanceLines {
 			case "glance.npc.following" -> lines.add(Component.translatable(doing, npc.getFollowingEntity().getName()));
 			case "glance.npc.combat.fighting" -> lines.add(Component.translatable(doing, npc.getTarget().getName()));
 			case "glance.npc.combat.away", "glance.npc.combat.returning" -> lines.add(Component.translatable(doing, (int) Math.sqrt(npc.getDistanceSq(npc.getRestrictCenter()))));
-			case "glance.npc.working" -> lines.add(Component.translatable(doing, worker.autoWorkTarget != null && npc.level().isLoaded(worker.autoWorkTarget) ? Component.translatable(npc.level().getBlockState(worker.autoWorkTarget).getBlock().getDescriptionId()) : Component.translatable("glance.site.order")));
+			case "glance.npc.working" -> lines.add(worker != null && worker.assignedCantReach != null && worker.assignedCantReach.equals(worker.autoWorkTarget)
+					? Component.translatable("glance.npc.cant_reach_assigned", npc.level().isLoaded(worker.assignedCantReach) ? Component.translatable(npc.level().getBlockState(worker.assignedCantReach).getBlock().getDescriptionId()) : Component.translatable("glance.site.far"))
+					: Component.translatable(doing, worker.autoWorkTarget != null && npc.level().isLoaded(worker.autoWorkTarget) ? Component.translatable(npc.level().getBlockState(worker.autoWorkTarget).getBlock().getDescriptionId()) : Component.translatable("glance.site.order")));
 			case "glance.npc.site_idle" -> lines.add(Component.translatable(doing, siteName, statusValue(siteStatus, null, assignedSite.map(IWorkSite::getWorkType).orElse(null))));
 			default -> lines.add(Component.translatable(doing));
 		}
@@ -184,7 +204,7 @@ public final class GlanceLines {
 			} else if (assigned != null) {
 				lines.add(Component.translatable("glance.npc.works_at", siteName, (int) Math.sqrt(npc.distanceToSqr(assigned.getX() + 0.5, assigned.getY(), assigned.getZ() + 0.5))));
 			}
-			if (NpcTiers.isPromotionOffered(npc) && NpcTiers.isOwner(npc, viewer)) {
+			if (NpcTiers.isPromotionOffered(npc) && NpcTiers.isOwner(npc, viewer) && net.shadowmage.ancientwarfare.npc.entity.NpcPromotionCost.quote(npc, viewer).payable()) {
 				lines.add(Component.translatable("glance.npc.promote"));
 			}
 		}

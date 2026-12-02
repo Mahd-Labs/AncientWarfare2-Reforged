@@ -44,6 +44,7 @@ public class AWStructureStatics extends ModConfiguration {
 	public static String townTemplateExtension = "awt";
 	public static boolean enableWorldGen = true;
 	public static boolean enableTownGeneration = true;
+	public static boolean capitalHallsEnabled = true;
 	public static boolean enableStructureGeneration = true;
 	public static boolean loadDefaultPack = true;
 	public static float randomGenerationChance = 0.075f;
@@ -83,6 +84,7 @@ public class AWStructureStatics extends ModConfiguration {
 	private ModConfigSpec.ConfigValue<String> templateExtensionValue;
 	private ModConfigSpec.BooleanValue enableStructureGenerationValue;
 	private ModConfigSpec.BooleanValue enableTownGenerationValue;
+	private ModConfigSpec.BooleanValue capitalHallsEnabledValue;
 	private ModConfigSpec.BooleanValue loadDefaultPackValue;
 	private ModConfigSpec.DoubleValue randomGenerationChanceValue;
 	private ModConfigSpec.DoubleValue chunkClusterValueValue;
@@ -150,6 +152,7 @@ public class AWStructureStatics extends ModConfiguration {
 		gateDoubleIronMaxHealthValue = integer("gate_double_iron_max_health", gateDoubleIronMaxHealth, "Default=" + gateDoubleIronMaxHealth + "\n" + "Determines the max health of double slide iron gates.");
 		drawbridgeMaxHealthValue = integer("drawbridge_max_health", drawbridgeMaxHealth, "Default=" + drawbridgeMaxHealth + "\n" + "Determines the max health of drawbridges.");
 		collectWorldGenStatisticsValue = config.comment("If true worldgen statistics are collected.").define("collect_worldgen_statistics", collectWorldGenStatistics);
+		capitalHallsEnabledValue = config.comment("Default=" + capitalHallsEnabled + "\n" + "Walled faction towns (the capitals) get a capital hall: when the town generates, and in towns generated before\n" + "(placed at the town centre when a player first walks in).\n" + "If disabled, no capital hall is placed; halls already standing stay.").define("capital_halls_enabled", capitalHallsEnabled);
 		config.pop();
 
 		config.push("improvements");
@@ -185,6 +188,7 @@ public class AWStructureStatics extends ModConfiguration {
 		templateExtension = templateExtensionValue.get();
 		enableStructureGeneration = enableStructureGenerationValue.get();
 		enableTownGeneration = enableTownGenerationValue.get();
+		capitalHallsEnabled = capitalHallsEnabledValue.get();
 		loadDefaultPack = loadDefaultPackValue.get();
 		randomGenerationChance = (float) (double) randomGenerationChanceValue.get();
 		chunkClusterValue = (float) (double) chunkClusterValueValue.get();

@@ -116,6 +116,7 @@ public class NpcLevelingStats {
 	/* tier groundwork: health and attack damage again for the current level, after the tier changed */
 	void refreshTierStats() {
 		onBaseLevelGained(level);
+		NpcRecruits.applyModifiers(npc); //the recruit kind's armour and speed
 	}
 
 	/* experience needed for the next level of the current type, -1 at the highest level */
@@ -154,7 +155,7 @@ public class NpcLevelingStats {
 					health = NpcDefaultsRegistry.getOwnedNpcDefault((NpcPlayerOwned) npc).getBaseHealth() + newLevel;
 				}
 				health += bankedBaseLevel; //base + effective general level
-				npc.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health * NpcTiers.getStepMultiplier(npc.getTier()));
+				npc.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health * NpcTiers.getStepMultiplier(npc.getTier()) * NpcRecruits.health(npc));
 			}
 			npc.updateDamageFromLevel();
 		}

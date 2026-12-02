@@ -24,6 +24,7 @@ public final class GameTestSupport {
 	 * -Daw.gametest.world=natural keeps the vanilla cycles; =rain starts with rain (to see which tests need dry weather).
 	 */
 	public static void init() {
+		GameTestStallGuard.init(); //a test that never starts fails the run instead of hanging it
 		net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent event) -> {
 			if (!(event.getServer() instanceof net.minecraft.gametest.framework.GameTestServer)) {
 				return;

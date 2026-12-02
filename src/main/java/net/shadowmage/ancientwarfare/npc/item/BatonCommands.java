@@ -41,6 +41,7 @@ public final class BatonCommands {
 			case CLEAR_WORKSITE -> CommandType.CLEAR_WORKSITE;
 			case FOLLOW_ME -> CommandType.FOLLOW_ME;
 			case STOP_FOLLOWING -> CommandType.STOP_FOLLOWING;
+			case HEAL -> target == TargetKind.ENTITY ? CommandType.HEAL : null;
 		};
 	}
 
@@ -56,7 +57,7 @@ public final class BatonCommands {
 	/* the modes whose command uses what the player aims at (the wheel's top half); the others act anywhere */
 	public static boolean needsAim(BatonMode mode) {
 		return switch (mode) {
-			case ATTACK, MOVE, SET_HOME, SET_UPKEEP, ASSIGN_WORKSITE -> true;
+			case ATTACK, HEAL, MOVE, SET_HOME, SET_UPKEEP, ASSIGN_WORKSITE -> true;
 			default -> false;
 		};
 	}
@@ -78,7 +79,7 @@ public final class BatonCommands {
 		java.util.List<net.shadowmage.ancientwarfare.core.network.PacketBase> packets = new java.util.ArrayList<>();
 		if (pickRuns) {
 			TargetKind kind = kindOf(hit);
-			if (greyReason(mode, kind, targetIsWorksite, selected) != null) {
+			if (greyReason(mode, kind, targetIsWorksite, selected, hit) != null) {
 				return null;
 			}
 			CommandType c = commandFor(mode, kind);
@@ -93,6 +94,52 @@ public final class BatonCommands {
 		return packets;
 	}
 
+	/* who of the selection a Heal order reaches: the medics; the other NPCs are left out (the preview names them) */
+	public record HealSplit(int medics, java.util.List<net.shadowmage.ancientwarfare.npc.entity.NpcBase> leftOut) {}
+
+	public static HealSplit healSplit(java.util.List<? extends net.minecraft.world.entity.Entity> selected) {
+		int medics = 0;
+		java.util.List<net.shadowmage.ancientwarfare.npc.entity.NpcBase> leftOut = new java.util.ArrayList<>();
+		for (net.minecraft.world.entity.Entity e : selected) {
+			if (e instanceof net.shadowmage.ancientwarfare.npc.entity.NpcCombat m && m.isMedic()) {
+				medics++;
+			} else if (e instanceof net.shadowmage.ancientwarfare.npc.entity.NpcBase npc) {
+				leftOut.add(npc);
+			}
+		}
+		return new HealSplit(medics, leftOut);
+	}
+
+	public static final String AIM_HEAL = "guistrings.npc.baton.screen.grey.aim_heal";
+
+	/*
+	 * Heal aimed at a creature: the client greys what it can tell is hostile (something that isn't alive, a monster);
+	 * the server checks each medic's own hostility test and refuses the rest.
+	 */
+	@Nullable
+	public static String healGreyReason(@Nullable HitResult hit) {
+		if (!(hit instanceof EntityHitResult e) || !(e.getEntity() instanceof net.minecraft.world.entity.LivingEntity living) || !living.isAlive()
+				|| living instanceof net.minecraft.world.entity.monster.Enemy) {
+			return AIM_HEAL;
+		}
+		return null;
+	}
+
+	/* shown instead of a preview when a Guard would order no NPC: the one aimed at is the only one selected */
+	public static final String GUARD_SELF = "guistrings.npc.baton.guard_self";
+
+	/*
+	 * How many selected NPCs the previews say a command reaches. A Guard aimed at an NPC that is itself selected leaves
+	 * that NPC out (the server refuses it: an NPC cannot guard itself), so it counts the others only; 0 means the Guard
+	 * would order nobody and GUARD_SELF is shown. Every other command counts the whole selection.
+	 */
+	public static int previewCount(BatonMode mode, TargetKind target, int selectedCount, boolean targetSelected) {
+		if (targetSelected && commandFor(mode, target) == CommandType.GUARD) {
+			return Math.max(0, selectedCount - 1);
+		}
+		return selectedCount;
+	}
+
 	/*
 	 * the command screen's greying rule: null when the button can be used, else the reason's translation key.
 	 * targetIsWorksite: the aimed-at block's block entity is a worksite (the client can see that).
@@ -105,6 +152,7 @@ public final class BatonCommands {
 		if (commandFor(mode, target) == null) {
 			return switch (mode) {
 				case SET_HOME, SET_UPKEEP, ASSIGN_WORKSITE -> target == TargetKind.NONE ? "guistrings.npc.baton.screen.grey.aim_block" : "guistrings.npc.baton.screen.grey.block_only";
+				case HEAL -> AIM_HEAL;
 				default -> "guistrings.npc.baton.screen.grey.aim_any";
 			};
 		}
@@ -112,5 +160,15 @@ public final class BatonCommands {
 			return "guistrings.npc.baton.screen.grey.aim_worksite";
 		}
 		return null;
+	}
+
+	/* the same, and Heal aimed at a creature greys what the client can tell is hostile (healGreyReason) */
+	@Nullable
+	public static String greyReason(BatonMode mode, TargetKind target, boolean targetIsWorksite, int selected, @Nullable HitResult hit) {
+		String reason = greyReason(mode, target, targetIsWorksite, selected);
+		if (reason == null && mode == BatonMode.HEAL) {
+			return healGreyReason(hit);
+		}
+		return reason;
 	}
 }

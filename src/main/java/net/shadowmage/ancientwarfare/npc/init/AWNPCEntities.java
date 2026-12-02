@@ -68,6 +68,11 @@ public class AWNPCEntities {
 	private static final String SPELLCASTER_SUBTYPE = "spellcaster";
 
 	public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, AncientWarfareNPC.MOD_ID);
+	/* the Sapper's thrown satchel charge (never saved) */
+	public static final net.neoforged.neoforge.registries.DeferredHolder<EntityType<?>, EntityType<net.shadowmage.ancientwarfare.npc.entity.SatchelCharge>> SATCHEL_CHARGE =
+			ENTITIES.register("satchel_charge", () -> EntityType.Builder.<net.shadowmage.ancientwarfare.npc.entity.SatchelCharge>of(
+					net.shadowmage.ancientwarfare.npc.entity.SatchelCharge::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10)
+					.build("satchel_charge"));
 
 	/*
 	 * Npc base type -> NpcDeclaration<br>

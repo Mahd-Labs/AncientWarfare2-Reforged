@@ -291,7 +291,11 @@ public class BlockTools {
 		return tool;
 	}
 
-	private static boolean canBreakBlock(Level world, BlockPos pos, BlockState state) {
+	/*
+	 * Not a pure check: with fire_block_break_events on it posts a BreakEvent for the mod's fake player, which other
+	 * mods may count or act on. Call it once per block that is really about to be broken.
+	 */
+	public static boolean canBreakBlock(Level world, BlockPos pos, BlockState state) {
 		if (!AWCoreStatics.fireBlockBreakEvents) {
 			return true;
 		}

@@ -159,8 +159,9 @@ public class BudgetedPreparationGameTests {
 		}
 		check(helper, equalVolumes(level, fromA, toA, shift, new ArrayList<>()), "the two terrain copies differ before the builds");
 
-		forceChunks(level, fromA, toA, true);
-		forceChunks(level, fromA.offset(shift), toA.offset(shift), true);
+		net.shadowmage.ancientwarfare.gametest.OwnForcedChunks forced = new net.shadowmage.ancientwarfare.gametest.OwnForcedChunks(level);
+		forced.forceArea(fromA, toA);
+		forced.forceArea(fromA.offset(shift), toA.offset(shift));
 		instant.instantConstruction();
 
 		BudgetedBuild budgeted = new BudgetedBuild(budgetedBuilder, null, null, false);
@@ -176,8 +177,7 @@ public class BudgetedPreparationGameTests {
 				return;
 			}
 			compared.set(true);
-			forceChunks(level, fromA, toA, false);
-			forceChunks(level, fromA.offset(shift), toA.offset(shift), false);
+			forced.releaseAll();
 			check(helper, !budgeted.isFailed(), "the budgeted build failed");
 			check(helper, budgetedBuilder.getBeforeCalls() >= 10, "preGeneration took only " + budgetedBuilder.getBeforeCalls() + " calls; the test needs it split");
 			List<String> diffs = new ArrayList<>();
@@ -245,8 +245,9 @@ public class BudgetedPreparationGameTests {
 		check(helper, equalVolumes(level, fromA, toA, shift, new ArrayList<>()), "the two terrain copies differ before the preparation");
 
 		//the steps run over many ticks: the chunks of both copies stay loaded (in the game the town's chunk ticket does that)
-		forceChunks(level, fromA, toA, true);
-		forceChunks(level, fromA.offset(shift), toA.offset(shift), true);
+		net.shadowmage.ancientwarfare.gametest.OwnForcedChunks forced = new net.shadowmage.ancientwarfare.gametest.OwnForcedChunks(level);
+		forced.forceArea(fromA, toA);
+		forced.forceArea(fromA.offset(shift), toA.offset(shift));
 		genA.prepareTerrain();
 		//control: the original twice on equal terrain gives the same result (otherwise the comparison below means nothing)
 		genC.prepareTerrain();
@@ -268,8 +269,7 @@ public class BudgetedPreparationGameTests {
 				return;
 			}
 			compared.set(true);
-			forceChunks(level, fromA, toA, false);
-			forceChunks(level, fromA.offset(shift), toA.offset(shift), false);
+			forced.releaseAll();
 			check(helper, calls.get() >= 3, "the preparation took only " + calls.get() + " calls at 1 ms; the test needs several");
 			List<String> diffs = new ArrayList<>();
 			boolean equal = equalVolumes(level, fromA, toA, shift, diffs);
@@ -423,13 +423,6 @@ public class BudgetedPreparationGameTests {
 				.setGenerated(new net.shadowmage.ancientwarfare.structure.gamedata.TownEntry(bb, false));
 	}
 
-	private static void forceChunks(ServerLevel level, BlockPos from, BlockPos to, boolean force) {
-		for (int x = from.getX() >> 4; x <= to.getX() >> 4; x++) {
-			for (int z = from.getZ() >> 4; z <= to.getZ() >> 4; z++) {
-				level.setChunkForced(x, z, force);
-			}
-		}
-	}
 
 	private static void loadChunks(ServerLevel level, BlockPos from, BlockPos to) {
 		for (int x = from.getX() >> 4; x <= to.getX() >> 4; x++) {

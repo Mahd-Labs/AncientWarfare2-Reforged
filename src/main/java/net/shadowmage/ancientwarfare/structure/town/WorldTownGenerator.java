@@ -83,6 +83,7 @@ public class WorldTownGenerator {
 		StructureBB bb = new StructureBB(new BlockPos(area.getBlockMinX(), area.getMinY(), area.getBlockMinZ()), new BlockPos(area.getBlockMaxX(), area.getMaxY(), area.getBlockMaxZ()));
 		StructureEntry entry = new StructureEntry(bb, template.getTownTypeName(), template.getClusterValue(), area.getCenterX() >> 4, area.getCenterZ() >> 4);
 		map.setGeneratedAt(world, area.getCenterX(), area.getCenterZ(), entry, false);
+		CapitalHallPlacer.townQueued(entry);
 
 		/*
 		 * add the town to generated town map, to eliminate towns generating too close to eachother

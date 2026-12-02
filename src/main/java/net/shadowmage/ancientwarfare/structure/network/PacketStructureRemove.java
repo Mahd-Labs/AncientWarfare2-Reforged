@@ -26,6 +26,6 @@ public class PacketStructureRemove extends PacketBase {
 
 	@Override
 	protected void execute() {
-		StructureTemplateManager.removeTemplate(structureName);
+		StructureTemplateManager.removeRemoteTemplate(structureName);
 	}
 }

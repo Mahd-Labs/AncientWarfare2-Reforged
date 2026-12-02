@@ -37,6 +37,40 @@ public class ScoreboardTeamViewer implements ITeamViewer {
 		return teamName == null ? Collections.emptySet() : Collections.singleton(teamName);
 	}
 
+	/*
+	 * The members of the player's vanilla team, by name (offline members included: teams are saved with the world). A
+	 * name becomes an id through the online players, then NeoForge's UsernameCache (every player that ever joined this
+	 * server; never a web lookup). A name neither knows never played here: skipped. Allied teams are not members.
+	 */
+	@Override
+	public Set<UUID> getTeamMembers(Level world, UUID player, String playerName) {
+		PlayerTeam team = world.getScoreboard().getPlayersTeam(playerName);
+		if (team == null || world.getServer() == null) {
+			return Collections.emptySet();
+		}
+		Set<UUID> ret = new java.util.LinkedHashSet<>();
+		ret.add(player);
+		java.util.Map<String, UUID> known = null;
+		for (String name : team.getPlayers()) {
+			net.minecraft.server.level.ServerPlayer online = world.getServer().getPlayerList().getPlayerByName(name);
+			if (online != null) {
+				ret.add(online.getUUID());
+				continue;
+			}
+			if (known == null) {
+				known = new java.util.HashMap<>();
+				for (java.util.Map.Entry<UUID, String> e : net.neoforged.neoforge.common.UsernameCache.getMap().entrySet()) {
+					known.put(e.getValue().toLowerCase(Locale.ROOT), e.getKey());
+				}
+			}
+			UUID id = known.get(name.toLowerCase(Locale.ROOT));
+			if (id != null) {
+				ret.add(id);
+			}
+		}
+		return ret;
+	}
+
 	@Override
 	public String getName() {
 		return "minecraft";

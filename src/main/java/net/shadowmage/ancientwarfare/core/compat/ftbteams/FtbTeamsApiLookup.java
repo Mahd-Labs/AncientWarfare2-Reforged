@@ -26,6 +26,12 @@ class FtbTeamsApiLookup implements FtbTeamsTeamViewer.Lookup {
 				.orElse(false);
 	}
 
+	@Override
+	public java.util.Set<UUID> partyMembers(UUID player) {
+		return FTBTeamsAPI.api().getManager().getTeamForPlayerID(player).filter(Team::isPartyTeam)
+				.map(team -> (java.util.Set<UUID>) new java.util.HashSet<>(team.getMembers())).orElse(java.util.Set.of());
+	}
+
 	@Nullable
 	@Override
 	public UUID partyId(UUID player) {

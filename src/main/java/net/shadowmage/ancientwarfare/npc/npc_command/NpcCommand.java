@@ -29,7 +29,9 @@ public class NpcCommand {
 		//appended (the packet sends the ordinal): assign the selected workers to a worksite, or clear it
 		ASSIGN_WORKSITE, CLEAR_WORKSITE,
 		//appended: the baton's selection follows the player, or stops
-		FOLLOW_ME, STOP_FOLLOWING;
+		FOLLOW_ME, STOP_FOLLOWING,
+		//appended: the selected medics heal the aimed-at target (not persistent: a reload ends it)
+		HEAL;
 
 		public boolean isPersistent() {
 			return (this == ATTACK || this == GUARD || this == ATTACK_AREA);
@@ -66,6 +68,10 @@ public class NpcCommand {
 		}
 		if (type == CommandType.FOLLOW_ME || type == CommandType.STOP_FOLLOWING) {
 			handleFollowCommand(player, type, targets);
+			return;
+		}
+		if (type == CommandType.HEAL) {
+			handleHealCommand(player, cmd, targets);
 			return;
 		}
 		boolean guardSelfRefused = false;
@@ -164,6 +170,36 @@ public class NpcCommand {
 			}
 		}
 		player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(type == CommandType.FOLLOW_ME ? "guistrings.npc.baton.now_following" : "guistrings.npc.baton.stopped_following", count));
+	}
+
+	/*
+	 * "Heal": the selected medics the player may command go and heal the aimed-at target, whatever their Heals all switch
+	 * says; other selected NPCs are left alone. A target a medic is hostile towards is refused, with no order. One chat line
+	 * when nothing is ordered. Returns how many medics took the order.
+	 */
+	public static int handleHealCommand(Player player, Command cmd, List<Entity> targets) {
+		List<net.shadowmage.ancientwarfare.npc.entity.NpcCombat> medics = new java.util.ArrayList<>();
+		for (Entity e : targets) {
+			if (e instanceof net.shadowmage.ancientwarfare.npc.entity.NpcCombat npc && npc.isMedic() && npc.hasCommandPermissions(player.getUUID(), player.getName().getString())) {
+				medics.add(npc);
+			}
+		}
+		if (medics.isEmpty()) {
+			player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("guistrings.npc.baton.no_medics"));
+			return 0;
+		}
+		Entity target = cmd.getEntityTarget(player.level());
+		int count = 0;
+		for (net.shadowmage.ancientwarfare.npc.entity.NpcCombat medic : medics) {
+			if (medic.mayForceHeal(target)) {
+				medic.handlePlayerCommand(cmd);
+				count++;
+			}
+		}
+		if (count == 0) {
+			player.sendSystemMessage(net.minecraft.network.chat.Component.translatable("guistrings.npc.baton.screen.grey.aim_heal"));
+		}
+		return count;
 	}
 
 	private static boolean canFollow(net.shadowmage.ancientwarfare.npc.entity.NpcBase npc) {

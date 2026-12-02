@@ -29,7 +29,8 @@ public class NpcAIMedicBase<T extends NpcBase> extends NpcAI<T> {
 	public NpcAIMedicBase(T npc) {
 		super(npc);
 		sorter = new Sorter(npc);
-		selector = entity -> entity != null && entity.isAlive() && entity.getHealth() < entity.getMaxHealth() && !NpcAIMedicBase.this.npc.isHostileTowards(entity);
+		selector = entity -> entity != null && entity.isAlive() && entity.getHealth() < entity.getMaxHealth() && !NpcAIMedicBase.this.npc.isHostileTowards(entity)
+				&& healsOnItsOwn(entity);
 		setMutexBits(MOVE | ATTACK);
 	}
 
@@ -45,6 +46,13 @@ public class NpcAIMedicBase<T extends NpcBase> extends NpcAI<T> {
 
 		if (yieldsToOtherWork()) {
 			return false;
+		}
+
+		//a baton Heal order comes first and goes anywhere: no scan range, no leader, and the Heals all switch doesn't matter
+		LivingEntity ordered = orderedPatient();
+		if (ordered != null) {
+			targetToHeal = ordered;
+			return true;
 		}
 
 		LivingEntity leader = npc.getFollowingEntity();
@@ -136,7 +144,21 @@ public class NpcAIMedicBase<T extends NpcBase> extends NpcAI<T> {
 	}
 
 	private boolean validateTarget() {
-		return targetToHeal != null && targetToHeal.isAlive() && targetToHeal.getHealth() < targetToHeal.getMaxHealth();
+		return targetToHeal != null && targetToHeal.isAlive() && targetToHeal.getHealth() < targetToHeal.getMaxHealth() && healsOnItsOwn(targetToHeal);
+	}
+
+	/*
+	 * Who an owned medic picks by itself: players and NPCs, and with its Heals all switch on also the other creatures it
+	 * is not hostile towards. Other medics (faction priests) keep picking all of them.
+	 */
+	private boolean healsOnItsOwn(LivingEntity entity) {
+		return !(npc instanceof net.shadowmage.ancientwarfare.npc.entity.NpcCombat combat) || combat.healsAll()
+				|| entity instanceof NpcBase || entity instanceof Player || entity == combat.forcedHealTarget();
+	}
+
+	@javax.annotation.Nullable
+	private LivingEntity orderedPatient() {
+		return npc instanceof net.shadowmage.ancientwarfare.npc.entity.NpcCombat combat ? combat.forcedHealTarget() : null;
 	}
 
 	protected boolean isProperSubtype() {
@@ -151,13 +173,27 @@ public class NpcAIMedicBase<T extends NpcBase> extends NpcAI<T> {
 	@Override
 	public void updateTask() {
 		double dist = npc.distanceToSqr(targetToHeal);
-		double attackDistance = (npc.getBbWidth() * npc.getBbWidth() * 2.0F * 2.0F) + (targetToHeal.getBbWidth() * targetToHeal.getBbWidth() * 2.0F * 2.0F);
-		if (dist > attackDistance) {
+		double attackDistance = touchDistanceSq(npc, targetToHeal);
+		boolean inReach = dist <= attackDistance;
+		boolean fromAfar = false;
+		double extra = extraReach();
+		if (!inReach && extra > 0) {
+			double reach = Math.sqrt(attackDistance) + extra;
+			fromAfar = dist <= reach * reach && npc.hasLineOfSight(targetToHeal);
+			inReach = fromAfar;
+		}
+		if (!inReach) {
 			npc.addAITask(TASK_MOVE);
 			moveToEntity(targetToHeal, dist);
 			healDelay = HEAL_DELAY_MAX;
 		} else {
 			npc.removeAITask(TASK_MOVE);
+			if (fromAfar) {
+				//inside its reach but not next to the patient: stand and face it
+				npc.getNavigation().stop();
+				npc.getLookControl().setLookAt(targetToHeal, 30, 30);
+				NpcUnjam.progressInPlace(npc, this);
+			}
 			healDelay--;
 			if (healDelay < 0) {
 				healDelay = HEAL_DELAY_MAX;
@@ -167,22 +203,41 @@ public class NpcAIMedicBase<T extends NpcBase> extends NpcAI<T> {
 		}
 	}
 
+	/* the 1.12 touch distance (squared, centre to centre): both widths, as for a melee hit */
+	public static double touchDistanceSq(LivingEntity medic, LivingEntity patient) {
+		return (medic.getBbWidth() * medic.getBbWidth() * 2.0F * 2.0F) + (patient.getBbWidth() * patient.getBbWidth() * 2.0F * 2.0F);
+	}
+
+	/*
+	 * Blocks a medic may heal from beyond the touch distance, the patient in sight (improvement, config
+	 * improvements.medic_heal_scales): 1 per tier above the first. Off: 0, touch only as in 1.12.
+	 */
+	protected double extraReach() {
+		return extraReach(npc);
+	}
+
+	public static double extraReach(NpcBase npc) {
+		if (!net.shadowmage.ancientwarfare.npc.config.AWNPCStatics.improvedMedicHealScales) {
+			return 0;
+		}
+		return Math.max(0, npc.getTier() - 1);
+	}
+
 	protected float getAmountToHealEachTry() {
 		return healPerTry(npc);
 	}
 
 	/*
 	 * Health per heal (one every HEAL_DELAY_MAX ticks). Improvement over 1.12 (config improvements.medic_heal_scales):
-	 * the 1.12 constant grows with level and tier the way a soldier's damage does
-	 * (NpcBase.getLeveledAttack): banked + current level, tier step.
+	 * the 1.12 constant grows with the level as a soldier's damage does (NpcBase.getLeveledAttack: banked + current
+	 * level). The tier does not raise the amount; it gives reach instead (extraReach).
 	 */
 	public static float healPerTry(NpcBase npc) {
 		if (!net.shadowmage.ancientwarfare.npc.config.AWNPCStatics.improvedMedicHealScales) {
 			return AMOUNT_TO_HEAL_EACH_TRY;
 		}
 		int level = npc.getLevelingStats().getEffectiveLevel();
-		double scale = (1 + level * net.shadowmage.ancientwarfare.npc.config.AWNPCStatics.npcLevelDamageMultiplier)
-				* net.shadowmage.ancientwarfare.npc.entity.NpcTiers.getStepMultiplier(npc.getTier());
+		double scale = 1 + level * net.shadowmage.ancientwarfare.npc.config.AWNPCStatics.npcLevelDamageMultiplier;
 		return (float) Math.max(0, AMOUNT_TO_HEAL_EACH_TRY * scale);
 	}
 

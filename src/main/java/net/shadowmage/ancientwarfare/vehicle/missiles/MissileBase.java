@@ -66,6 +66,7 @@ public class MissileBase extends Entity implements IEntityWithComplexSpawn {
 
 	public MissileBase(EntityType<? extends MissileBase> type, Level level) {
 		super(type, level);
+		net.shadowmage.ancientwarfare.core.compat.servercore.ServerCoreFullTicks.onCreated(this);
 	}
 
 	public MissileBase(Level level) {
@@ -381,6 +382,7 @@ public class MissileBase extends Entity implements IEntityWithComplexSpawn {
 
 	@Override
 	protected void readAdditionalSaveData(CompoundTag tag) {
+		net.shadowmage.ancientwarfare.core.compat.servercore.ServerCoreFullTicks.onLoad(this);
 		ResourceLocation ammoId = net.shadowmage.ancientwarfare.core.util.RegistryTools.parseOrNull(tag.getString("ammoRegistryName"));
 		this.ammoType = ammoId == null ? null : AmmoRegistry.getAmmo(ammoId);
 		this.inGround = tag.getBoolean("inGround");
