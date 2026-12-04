@@ -13,6 +13,7 @@ import net.shadowmage.ancientwarfare.structure.registry.TerritorySettingRegistry
 import net.shadowmage.ancientwarfare.structure.template.build.validation.StructureValidator;
 import net.shadowmage.ancientwarfare.structure.util.CollectionUtils;
 import net.shadowmage.ancientwarfare.structure.util.LegacyBiomes;
+import net.shadowmage.ancientwarfare.structure.util.MissingBiomeReport;
 import net.shadowmage.ancientwarfare.structure.worldgen.Territory;
 import net.shadowmage.ancientwarfare.structure.worldgen.TerritoryManager;
 import net.shadowmage.ancientwarfare.structure.worldgen.WorldGenDetailedLogHelper;
@@ -36,7 +37,8 @@ import static net.shadowmage.ancientwarfare.structure.template.build.validation.
  * Port notes: the biome registry belongs to the running server in 1.21, so the biome -> template tables cannot be
  * filled when the templates are loaded (mod setup). rebuild() fills them when a server starts (and after a template
  * reload); registerWorldGenStructure is only effective while a server runs. Biome names of the templates are
- * translated to 1.21 ids (LegacyBiomes); unknown biomes are skipped. Dimensions: the templates keep the 1.12 ints
+ * translated to 1.21 ids (LegacyBiomes); a name that does not exist is filled by kind or skipped, and reported once
+ * per rebuild (MissingBiomeReport). Dimensions: the templates keep the 1.12 ints
  * (0 overworld, -1 nether, 1 end), any other dimension matches no list entry.
  */
 public class WorldGenStructureManager {
@@ -84,7 +86,19 @@ public class WorldGenStructureManager {
 		return maxHarborReach;
 	}
 
+	/* the world-gen templates registered for a biome id (tests and reports) */
+	public Set<StructureTemplate> templatesFor(String biomeId) {
+		return java.util.Collections.unmodifiableSet(templatesByBiome.getOrDefault(biomeId, java.util.Collections.emptySet()));
+	}
+
+	public int templateCount(String biomeId) {
+		Set<StructureTemplate> set = templatesByBiome.get(biomeId);
+		return set == null ? 0 : set.size();
+	}
+
 	public void loadBiomeList() {
+		LegacyBiomes.refreshIndex();
+		MissingBiomeReport.INSTANCE.clear();
 		LegacyBiomes.getRegistry().ifPresent(registry -> registry.keySet().forEach(id -> templatesByBiome.put(id.toString(), new HashSet<>())));
 	}
 
@@ -101,6 +115,7 @@ public class WorldGenStructureManager {
 			}
 		}
 		net.shadowmage.ancientwarfare.structure.template.load.TemplateLoader.INSTANCE.registerTownTerritoryBiomes();
+		MissingBiomeReport.INSTANCE.log();
 		AncientWarfareStructure.LOG.info("World generation: {} structure templates in {} territories registered for {} biomes", templatesByTerritoryName.values().stream().mapToInt(Set::size).sum(), templatesByTerritoryName.size(), templatesByBiome.values().stream().filter(t -> !t.isEmpty()).count());
 	}
 
@@ -120,9 +135,9 @@ public class WorldGenStructureManager {
 			return; //no server yet, rebuild() registers the template when one starts
 		}
 		StructureValidator validation = template.getValidationSettings();
-		Set<String> biomes = LegacyBiomes.translate(validation.getBiomeList());
+		Set<String> biomes = LegacyBiomes.translate(validation.getBiomeList(), template.name);
 		Set<String> biomeGroupBiomes = new HashSet<>();
-		validation.getBiomeGroupList().forEach(biomeGroup -> biomeGroupBiomes.addAll(LegacyBiomes.translate(BiomeGroupRegistry.getGroupBiomes(biomeGroup))));
+		validation.getBiomeGroupList().forEach(biomeGroup -> biomeGroupBiomes.addAll(LegacyBiomes.translate(BiomeGroupRegistry.getGroupBiomes(biomeGroup), template.name)));
 
 		String territoryName = template.getValidationSettings().getPropertyValue(TERRITORY_NAME);
 		if (territoryName.isEmpty()) {

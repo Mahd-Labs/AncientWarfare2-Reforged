@@ -107,6 +107,8 @@ public final class AncientWarfareStructure {
 		PacketBase.registerPacketType(NetworkHandler.PACKET_STRUCTURE_ENTRY, PacketStructureEntry.class, PacketStructureEntry::new, net.shadowmage.ancientwarfare.core.network.PacketBase.Direction.TO_CLIENT);
 		PacketBase.registerPacketType(NetworkHandler.PACKET_SOUND_BLOCK_PLAYER_SPEC_VALUES, PacketSoundBlockPlayerSpecValues.class, PacketSoundBlockPlayerSpecValues::new, net.shadowmage.ancientwarfare.core.network.PacketBase.Direction.TO_SERVER);
 		PacketBase.registerPacketType(NetworkHandler.PACKET_HIGHLIGHT_BLOCK, PacketHighlightBlock.class, PacketHighlightBlock::new, net.shadowmage.ancientwarfare.core.network.PacketBase.Direction.TO_CLIENT);
+		PacketBase.registerOptionalClientPacketType(NetworkHandler.PACKET_LOCKED_CONTAINERS, net.shadowmage.ancientwarfare.structure.network.PacketLockedContainers.class,
+				net.shadowmage.ancientwarfare.structure.network.PacketLockedContainers::new);
 		PacketBase.registerPacketType(NetworkHandler.PACKET_SHOW_BBS, PacketShowBoundingBoxes.class, PacketShowBoundingBoxes::new, net.shadowmage.ancientwarfare.core.network.PacketBase.Direction.TO_CLIENT);
 		NetworkHandler.registerContainer(NetworkHandler.GUI_SCANNER, ContainerStructureScanner::new);
 		NetworkHandler.registerContainer(NetworkHandler.GUI_BUILDER, ContainerStructureSelection::new);
@@ -126,6 +128,8 @@ public final class AncientWarfareStructure {
 
 		RegistryLoader.registerParser(new EntitySpawnNBTRegistry.Parser());
 		RegistryLoader.registerParser(new BiomeGroupRegistry.Parser());
+		RegistryLoader.registerParser(new net.shadowmage.ancientwarfare.structure.registry.BiomeSubstitutions.Parser());
+		RegistryLoader.registerParser(new net.shadowmage.ancientwarfare.structure.registry.ContentMap.Parser());
 		RegistryLoader.registerParser(new StructureBlockRegistry.Parser());
 		RegistryLoader.registerParser(new TerritorySettingRegistry.Parser());
 
@@ -169,8 +173,12 @@ public final class AncientWarfareStructure {
 	 * biome registry exists once a server is there)
 	 */
 	private static void serverAboutToStart(ServerAboutToStartEvent evt) {
+		//first: a remote server's templates and name lists from an earlier multiplayer visit are dropped, so the bind pass
+		//below reads this game's own templates only
 		StructureTemplateManager.onServerAboutToStart();
+		net.shadowmage.ancientwarfare.structure.util.ContentBinder.bindAll();
 		WorldGenStructureManager.INSTANCE.rebuild();
+		net.shadowmage.ancientwarfare.structure.util.LegacyBiomes.markServerStart();
 	}
 
 	/*
@@ -205,5 +213,6 @@ public final class AncientWarfareStructure {
 	private static void registerCommands(RegisterCommandsEvent evt) {
 		new CommandStructure().register(evt.getDispatcher());
 		new net.shadowmage.ancientwarfare.structure.command.CommandCapital().register(evt.getDispatcher());
+		new net.shadowmage.ancientwarfare.structure.command.CommandTown().register(evt.getDispatcher());
 	}
 }

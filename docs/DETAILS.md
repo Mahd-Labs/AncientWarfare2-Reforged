@@ -20,6 +20,21 @@ armour.
 
 `CHANGELOG.md` lists the changes build by build.
 
+## Claimed structures
+
+Generated chests and containers of a structure stay locked, and its blocks are slow to dig, until a player gets in:
+
+- A structure or town without a capital hall opens for a player when every one of its protection flags is claimed by
+  him or by someone friendly with him (teammates, allies and friends). The claim of each flag is saved with the
+  structure, also while its chunk is unloaded.
+- A capital town with its hall opens for the hall holder and everyone friendly with him. Anyone else needs every flag
+  of the town. While the hall is unclaimed its chests are locked and its blocks slow to dig across the town's footprint, also where it has no flag, from 3 blocks under the town's ground to 37 above
+  it. Cellars and catacombs deeper than that and the tops of taller towers are not covered.
+- A click on a locked container says on the action bar what is missing: the capital hall, whose capital it is, or the
+  number of flags left.
+- While hostile faction NPCs of the structure are alive, its generated containers stay shut even for a player who
+  holds the flags, as before, and the action bar says which faction holds it.
+
 ## Config switches
 
 The improvement switches and the other settings are described in [CONFIG.md](CONFIG.md).
@@ -51,11 +66,14 @@ The improvement switches and the other settings are described in [CONFIG.md](CON
 ## Using 1.12 structure templates
 
 The bundled template pack loads by default (`load_default_structure_pack` in `ancientwarfare-structure.toml`).
-Your own 1.12 templates (`.aws`, town templates `.awt`) go into `config/ancientwarfare/structures/included/`; they
-are converted when loaded. Blocks and items of mods that are not installed are skipped; templates that need such
-mods are left out (the log says how many). As in the original, a template in that folder that needed fixes is
-**rewritten in place** with the fixes, so keep a copy of the originals. Templates scanned in game are saved to
-`config/ancientwarfare/structures/export/`, or straight into `included/` when the scanner is set to include them.
+Your own 1.12 templates (`.aws`, town templates `.awt`) go into `config/ancientwarfare/structures/included/`. They
+are converted when loaded, and the files are not changed. Blocks, creatures and items of mods that are not installed
+take their new name or a stand-in where `content_map.json` has one, and are left out otherwise. A template made for a
+mod that is not installed loads only when every missing part has a new name or a stand-in from another installed mod.
+`/awstructure missing templates` says which templates loaded and why each other one stayed out. A template in that
+folder with the same name as a built-in one replaces it, and the log says so. A file that cannot be read is left out
+with an error that names it. Templates scanned in game are saved to `config/ancientwarfare/structures/export/`, or
+straight into `included/` when the scanner is set to include them (a file of the same name there is overwritten).
 
 ## What to put in a problem report
 

@@ -13,7 +13,7 @@ public class StructureBuilderWorldGen extends StructureBuilder {
 
 	@Override
 	public void instantConstruction() {
-		template.getValidationSettings().preGeneration(world, buildOrigin, getBuildFace(), template, bb);
+		template.getValidationSettings().preGenerationWorldGen(world, buildOrigin, getBuildFace(), template, bb);
 		super.instantConstruction();
 		template.getValidationSettings().postGeneration(world, buildOrigin, bb, template);
 	}
@@ -29,7 +29,8 @@ public class StructureBuilderWorldGen extends StructureBuilder {
 		return template.getValidationSettings().postGenerationSteps(world, buildOrigin, bb, template);
 	}
 
-	//budgeted placement: the chunk ticket of the build also covers the trees the validator clears around the structure
+	//budgeted placement: the chunk ticket of the build also covers the trees the validator clears around the structure,
+	//the blend border (at most 8) and the slope cut (at most 5 rings at the default overhead limit, see StructureValidatorGround)
 	@Override
 	public int getChunkMargin() {
 		return Math.max(super.getChunkMargin(), 10);

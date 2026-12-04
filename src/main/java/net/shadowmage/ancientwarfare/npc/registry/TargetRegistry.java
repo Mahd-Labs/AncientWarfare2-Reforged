@@ -76,6 +76,12 @@ public class TargetRegistry {
 
 		@SuppressWarnings("squid:S2696")
 		@Override
+		public Runnable saveState() {
+			Map<String, java.util.Set<String>> lists = targetLists; //parse replaces the map
+			return () -> targetLists = lists;
+		}
+
+		@Override
 		public void parse(JsonObject json) {
 			targetLists = JsonHelper.mapFromJson(json, Map.Entry::getKey, entry -> JsonHelper.setFromJson(entry.getValue(), e -> GsonHelper.convertToString(e, "")));
 		}

@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.CactusBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -35,6 +36,38 @@ public class AWStructureStatics extends ModConfiguration {
 
 	public static Set<String> lootTableExclusions = new HashSet<>();
 
+	/*
+	 * client: how strongly the structure builder's preview is tinted and faded (0 = drawn as solid blocks, as before;
+	 * 1 = the strongest tint), so it cannot be taken for real buildings
+	 */
+	public static double previewTint = 0.7;
+	private static final ModConfigSpec.DoubleValue PREVIEW_TINT_VALUE;
+	private static final ModConfigSpec CLIENT_SPEC;
+	private static final String CLIENT_FILE_NAME = "ancientwarfare-structure-client.toml";
+
+	static {
+		ModConfigSpec.Builder client = new ModConfigSpec.Builder();
+		client.comment("Affect only client-side operations. Server admins can ignore these settings.").push("client_side_settings");
+		PREVIEW_TINT_VALUE = client.comment("Default=" + previewTint + "\n" + "How strongly the structure builder's preview is tinted blue and made see-through, so it is not taken for\n"
+				+ "real buildings. 0 = solid blocks as before, 1 = the strongest tint.").defineInRange("preview_tint", previewTint, 0.0, 1.0);
+		client.pop();
+		CLIENT_SPEC = client.build();
+	}
+
+	@Override
+	public void register(net.neoforged.bus.api.IEventBus modBus, net.neoforged.fml.ModContainer container) {
+		super.register(modBus, container);
+		container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, CLIENT_SPEC, CLIENT_FILE_NAME);
+		modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Loading evt) -> onClientConfigEvent(evt));
+		modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Reloading evt) -> onClientConfigEvent(evt));
+	}
+
+	private static void onClientConfigEvent(net.neoforged.fml.event.config.ModConfigEvent evt) {
+		if (evt.getConfig().getSpec() == CLIENT_SPEC) {
+			previewTint = PREVIEW_TINT_VALUE.get();
+		}
+	}
+
 	public AWStructureStatics(String mod) {
 		super(mod);
 	}
@@ -45,9 +78,29 @@ public class AWStructureStatics extends ModConfiguration {
 	public static boolean enableWorldGen = true;
 	public static boolean enableTownGeneration = true;
 	public static boolean capitalHallsEnabled = true;
+	public static boolean structureBiomesModFill = true;
+	public static boolean contentMappingEnabled = true;
+	public static boolean contentLootFill = true;
+	public static java.util.List<String> contentModPriority = java.util.List.of();
+	/* how much wider or taller (blocks) a creature stand-in may be than the old creature; 0 = strict */
+	public static double contentSizeMargin = 0.2;
 	public static boolean enableStructureGeneration = true;
 	public static boolean loadDefaultPack = true;
-	public static float randomGenerationChance = 0.075f;
+	public static float randomGenerationChance = 0.04f;
+	/* world generation: deepest underfill below a ground structure's footprint; deeper sites are refused, 0 = no limit */
+	public static int structureMaxUnderfillDepth = 8;
+	/* world generation: most solid terrain above a ground structure's top; higher sites are refused, 0 = the old box clear */
+	public static int structureMaxOverhead = 8;
+	/* world generation: ground structures get a smoothing border of at least 3, wider with the edge's height difference (up to 8) */
+	public static boolean structureMinBlendBorder = true;
+	/* world generation of single structures: blocks kept free between a new structure's footprint and any existing structure's box, 0 = off */
+	public static int structureMinDistance = 48;
+	/* guaranteed capitals (town.capital): the off switch, region size, build tries and the ordinary town gaps */
+	public static boolean capitalRegionsEnabled = true;
+	public static int capitalRegionSize = 128;
+	public static int capitalRegionBuildTries = 3;
+	public static int capitalGapSameFaction = 400;
+	public static int capitalGapOtherFaction = 800;
 	public static int spawnProtectionRange = 400;
 	public static int townClosestDistance = 90 * 16;
 	public static float townGenerationChance = 0.125f;
@@ -85,8 +138,22 @@ public class AWStructureStatics extends ModConfiguration {
 	private ModConfigSpec.BooleanValue enableStructureGenerationValue;
 	private ModConfigSpec.BooleanValue enableTownGenerationValue;
 	private ModConfigSpec.BooleanValue capitalHallsEnabledValue;
+	private ModConfigSpec.BooleanValue structureBiomesModFillValue;
+	private ModConfigSpec.BooleanValue contentMappingEnabledValue;
+	private ModConfigSpec.BooleanValue contentLootFillValue;
+	private ModConfigSpec.ConfigValue<java.util.List<? extends String>> contentModPriorityValue;
+	private ModConfigSpec.DoubleValue contentSizeMarginValue;
 	private ModConfigSpec.BooleanValue loadDefaultPackValue;
 	private ModConfigSpec.DoubleValue randomGenerationChanceValue;
+	private ModConfigSpec.IntValue structureMaxUnderfillDepthValue;
+	private ModConfigSpec.IntValue structureMaxOverheadValue;
+	private ModConfigSpec.BooleanValue structureMinBlendBorderValue;
+	private ModConfigSpec.IntValue structureMinDistanceValue;
+	private ModConfigSpec.BooleanValue capitalRegionsEnabledValue;
+	private ModConfigSpec.IntValue capitalRegionSizeValue;
+	private ModConfigSpec.IntValue capitalRegionBuildTriesValue;
+	private ModConfigSpec.IntValue capitalGapSameFactionValue;
+	private ModConfigSpec.IntValue capitalGapOtherFactionValue;
 	private ModConfigSpec.DoubleValue chunkClusterValueValue;
 	private ModConfigSpec.IntValue spawnProtectionRangeValue;
 	private ModConfigSpec.BooleanValue enableWorldGenValue;
@@ -137,6 +204,15 @@ public class AWStructureStatics extends ModConfiguration {
 		enableTownGenerationValue = config.comment("Default=" + enableTownGeneration + "\n" + "Enable or disable town generation entirely.\n" + "If disabled, no towns will be generated.").define("enable_town_generation", enableTownGeneration);
 		loadDefaultPackValue = config.comment("If true the default structure pack will be loaded and enabled for world-gen.").define("load_default_structure_pack", loadDefaultPack);
 		randomGenerationChanceValue = dbl("random_generation_chance", randomGenerationChance, "Default=" + randomGenerationChance + "\n" + "Accepts values between 0 and 1.\n" + "Determines the chance that a structure will be attempted to be generated in any given chunk.");
+		structureMaxUnderfillDepthValue = config.comment("Default=" + structureMaxUnderfillDepth + "\n" + "World generation only: a ground structure is not placed where the ground under a sampled column of its footprint\n" + "(a 4-block grid and the spawn column) lies more than this many blocks below the structure, so it does not stand on\n" + "a pillar or cliff of fill. Water counts from its surface, not its floor. 0 = no limit (as in 1.12).\n" + "Commands, the drafting station and the builders are not limited.").defineInRange("structure_max_underfill_depth", structureMaxUnderfillDepth, 0, 4096);
+		structureMaxOverheadValue = config.comment("Default=" + structureMaxOverhead + "\n" + "World generation only: a ground structure is not placed where sampled columns of its footprint have solid terrain\n" + "more than this many blocks above the structure's top. Above the structure the terrain is cut as a slope: clear to 3\n" + "blocks over the top, then one block higher per block outward. 0 = no limit and the old straight 50-block clear.\n" + "Commands, the drafting station and the builders are not changed.").defineInRange("structure_max_overhead", structureMaxOverhead, 0, 64);
+		structureMinBlendBorderValue = config.comment("Default=" + structureMinBlendBorder + "\n" + "World generation only: ground structures get a smoothing border of at least 3 blocks, wider with the height\n" + "difference at their edge (up to 8), so the edge steps into the terrain. A template's own larger border wins.\n" + "false = the template's border only.").define("structure_min_blend_border", structureMinBlendBorder);
+		structureMinDistanceValue = config.comment("Default=" + structureMinDistance + "\n" + "World generation of single structures only: a structure is not placed where an existing structure lies within\n" + "this many blocks of its footprint, edge to edge in x and z, at any height. Towns, capitals, the buildings of a town,\n" + "commands, the drafting station and the builders are not held to it, and the distance to a town stays the town\n" + "check's reach. 0 = off.").defineInRange("structure_min_distance", structureMinDistance, 0, 256);
+		capitalRegionsEnabledValue = config.comment("Default=" + capitalRegionsEnabled + "\n" + "Guaranteed capitals: one capital of every faction in each 3 x 3 block of capital regions. Off: no plans, no builds,\n" + "and reserved squares stop blocking structures and towns.").define("capital_regions_enabled", capitalRegionsEnabled);
+		capitalRegionSizeValue = config.comment("Default=" + capitalRegionSize + "\n" + "Guaranteed capitals: the side of a capital region in chunks. A world keeps the first value it used.").defineInRange("capital_region_size", capitalRegionSize, 96, 512);
+		capitalRegionBuildTriesValue = config.comment("Default=" + capitalRegionBuildTries + "\n" + "Guaranteed capitals: build attempts per faction and 3 x 3 block of regions before it gives up there.").defineInRange("capital_region_build_tries", capitalRegionBuildTries, 1, 10);
+		capitalGapSameFactionValue = config.comment("Default=" + capitalGapSameFaction + "\n" + "Guaranteed capitals: blocks between a region capital and an ordinary town of the same faction.").defineInRange("capital_gap_same_faction", capitalGapSameFaction, 0, 1440);
+		capitalGapOtherFactionValue = config.comment("Default=" + capitalGapOtherFaction + "\n" + "Guaranteed capitals: blocks between a region capital and an ordinary town of another faction or of none.").defineInRange("capital_gap_other_faction", capitalGapOtherFaction, 0, 1440);
 		chunkClusterValueValue = dbl("chunk_cluster_value", chunkClusterValue, "Default=" + chunkClusterValue + "\n" + "Accepts values greater than 0.\n" + "Determines how many cluster value points a chunk can hold.");
 		spawnProtectionRangeValue = integer("spawn_protection_radius", spawnProtectionRange, "Default=" + spawnProtectionRange + "\n" + "Determines the area around the central spawn coordinate that will be excluded from random structure generation.");
 		townClosestDistanceValue = integer("town_min_distance", townClosestDistance, "Default=" + townClosestDistance + "\n" + "Minimum distance between towns.");
@@ -153,6 +229,11 @@ public class AWStructureStatics extends ModConfiguration {
 		drawbridgeMaxHealthValue = integer("drawbridge_max_health", drawbridgeMaxHealth, "Default=" + drawbridgeMaxHealth + "\n" + "Determines the max health of drawbridges.");
 		collectWorldGenStatisticsValue = config.comment("If true worldgen statistics are collected.").define("collect_worldgen_statistics", collectWorldGenStatistics);
 		capitalHallsEnabledValue = config.comment("Default=" + capitalHallsEnabled + "\n" + "Walled faction towns (the capitals) get a capital hall: when the town generates, and in towns generated before\n" + "(placed at the town centre when a player first walks in).\n" + "If disabled, no capital hall is placed; halls already standing stay.").define("capital_halls_enabled", capitalHallsEnabled);
+		structureBiomesModFillValue = config.comment("Default=" + structureBiomesModFill + "\n" + "A structure template that lists vanilla biomes may also generate in biomes of other mods of the same kind\n" + "(the same category and climate biome tags, for example c:is_swamp). Vanilla biomes are never added.\n" + "Biome names that do not exist in the game are filled by kind from registry/structure/substitutions.json either way.\n" + "Read when the server starts and on /awstructure reload.").define("structure_biomes_mod_fill", structureBiomesModFill);
+		contentMappingEnabledValue = config.comment("Default=" + contentMappingEnabled + "\n" + "Blocks, items and entities of structure templates that do not exist in the game take the same mod's renamed or\n" + "successor id from registry/structure/content_map.json, when that id exists. Ids that exist are never changed.\n" + "If disabled, they are skipped as before (air, an empty stack, no entity).\n" + "Blocks and entities: read when the server starts and on /awstructure reload. Items: read when the templates load (restart).").define("content_mapping_enabled", contentMappingEnabled);
+		contentLootFillValue = config.comment("Default=" + contentLootFill + "\n" + "Chest slots of structure templates whose item is from a mod that is not installed (and has no renamed id) are\n" + "filled when the chest is placed, from one roll of a loot table: the faction table of the structure's faction\n" + "(ancientwarfare:chests/<faction>), else minecraft:chests/simple_dungeon. The roll goes through the loot modifiers\n" + "of the installed pack and can give anything of value. Survival builds leave these slots empty.\n" + "If disabled, such a slot takes a plain stand-in of the item's kind as before. Read when a chest is placed.").define("content_loot_fill", contentLootFill);
+		contentModPriorityValue = config.comment("Default=[] (a seeded pick)\n" + "Blocks of structure templates whose mod is not installed and that have no tier 1 id take a stand-in of another\n" + "current mod (tier 2) or a vanilla one (tier 3) from registry/structure/content_map.json, picked once per structure\n" + "(once per town). When several mods could fill a block, the first mod of this list that is installed wins;\n" + "with none listed, the pick is seeded from the world seed and the structure's position.\n" + "For example [\"supplementaries\", \"quark\"]. Read when a structure is placed.").defineListAllowEmpty("content_mod_priority", java.util.List.of(), () -> "", o -> o instanceof String);
+		contentSizeMarginValue = config.comment("Default=" + contentSizeMargin + "\n" + "Creatures of structure templates whose mod is not installed take a stand-in only when it is no larger than the old\n" + "creature: this many blocks wider or taller are still allowed. 0 = the strict check (never larger).\n" + "Read when the server starts and on /awstructure reload.").defineInRange("content_size_margin", contentSizeMargin, 0.0, 2.0);
 		config.pop();
 
 		config.push("improvements");
@@ -189,8 +270,22 @@ public class AWStructureStatics extends ModConfiguration {
 		enableStructureGeneration = enableStructureGenerationValue.get();
 		enableTownGeneration = enableTownGenerationValue.get();
 		capitalHallsEnabled = capitalHallsEnabledValue.get();
+		structureBiomesModFill = structureBiomesModFillValue.get();
+		contentMappingEnabled = contentMappingEnabledValue.get();
+		contentLootFill = contentLootFillValue.get();
+		contentModPriority = java.util.List.copyOf(contentModPriorityValue.get());
+		contentSizeMargin = contentSizeMarginValue.get();
 		loadDefaultPack = loadDefaultPackValue.get();
 		randomGenerationChance = (float) (double) randomGenerationChanceValue.get();
+		structureMaxUnderfillDepth = structureMaxUnderfillDepthValue.get();
+		structureMaxOverhead = structureMaxOverheadValue.get();
+		structureMinBlendBorder = structureMinBlendBorderValue.get();
+		structureMinDistance = structureMinDistanceValue.get();
+		capitalRegionsEnabled = capitalRegionsEnabledValue.get();
+		capitalRegionSize = capitalRegionSizeValue.get();
+		capitalRegionBuildTries = capitalRegionBuildTriesValue.get();
+		capitalGapSameFaction = capitalGapSameFactionValue.get();
+		capitalGapOtherFaction = capitalGapOtherFactionValue.get();
 		chunkClusterValue = (float) (double) chunkClusterValueValue.get();
 		spawnProtectionRange = spawnProtectionRangeValue.get();
 		enableWorldGen = enableWorldGenValue.get();
@@ -236,16 +331,21 @@ public class AWStructureStatics extends ModConfiguration {
 				|| state.is(BlockTags.SNOW) || state.is(BlockTags.ICE) || state.is(BlockTags.SAND) || state.getFluidState().is(FluidTags.WATER) && state.liquid();
 	}
 
+	/* a snow layer on leaves, logs or other skippable blocks (vanilla snows on tree tops) is not ground, on real ground it is */
+	public static boolean isSnowOnSkippable(BlockState state, BlockState below) {
+		return state.is(Blocks.SNOW) && isSkippable(below);
+	}
+
 	public static boolean isSkippable(BlockState state) {
 		//noinspection ConstantConditions
 		return isSkippableMaterial(state) || skippableWorldGenBlocks.contains(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
 	}
 
-	/* 1.12 Material AIR, PLANTS, VINE, LEAVES, WOOD, GOURD, CACTUS */
+	/* 1.12 Material AIR, PLANTS, VINE, LEAVES, WOOD, GOURD, CACTUS (leaves: the tag, or any LeavesBlock a mod left out of it) */
 	public static boolean isSkippableMaterial(BlockState state) {
 		Block block = state.getBlock();
 		return state.isAir() || block instanceof BushBlock || state.is(BlockTags.REPLACEABLE_BY_TREES) && !state.liquid() || state.is(BlockTags.FLOWERS) || state.is(BlockTags.SAPLINGS) || state.is(BlockTags.CROPS)
-				|| block instanceof VineBlock || state.is(BlockTags.CAVE_VINES) || state.is(BlockTags.LEAVES)
+				|| block instanceof VineBlock || state.is(BlockTags.CAVE_VINES) || state.is(BlockTags.LEAVES) || block instanceof LeavesBlock
 				|| state.is(BlockTags.LOGS) || state.is(BlockTags.PLANKS) || state.is(BlockTags.MINEABLE_WITH_AXE) && state.ignitedByLava()
 				|| state.is(Blocks.PUMPKIN) || state.is(Blocks.CARVED_PUMPKIN) || state.is(Blocks.JACK_O_LANTERN) || state.is(Blocks.MELON)
 				|| block instanceof CactusBlock || state.is(Blocks.SUGAR_CANE) || state.is(Blocks.BAMBOO);

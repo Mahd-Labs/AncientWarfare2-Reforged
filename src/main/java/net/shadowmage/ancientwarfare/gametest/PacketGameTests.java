@@ -138,6 +138,7 @@ public class PacketGameTests {
 		templateList.packetData.put("structureList", net.shadowmage.ancientwarfare.core.util.NBTHelper.getNBTStringList(names));
 		templateList.packetData.put("survivalStructures", net.shadowmage.ancientwarfare.core.util.NBTHelper.getNBTStringList(names));
 		samples.add(templateList);
+		samples.add(new net.shadowmage.ancientwarfare.structure.network.PacketLockedContainers(-3, 9, new long[] {BlockPos.asLong(-40, 64, 150), BlockPos.asLong(-33, 70, 145)}));
 		samples.add(new PacketStructureEntry("minecraft:overworld", -3, 9, new StructureEntry(new StructureBB(pos, pos.offset(20, 10, 20)), "GameTestStructure", 5, -3, 9)));
 		samples.add(new PacketStructureRemove("GameTestStructure"));
 		samples.add(new net.shadowmage.ancientwarfare.structure.network.PacketStructureRequest("GameTestStructure"));

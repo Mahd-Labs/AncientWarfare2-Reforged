@@ -98,9 +98,57 @@ public final class WorldGenTickHandler {
 		if (evt.isNewChunk() && evt.getLevel() instanceof ServerLevel) {
 			newChunkLoads++;
 		}
+		//guaranteed capitals: fresh chunks of planned squares queue their build, old ones refuse the square
+		if (evt.getLevel() instanceof ServerLevel && AWStructureStatics.enableWorldGen) {
+			net.shadowmage.ancientwarfare.structure.town.capital.CapitalBuilds.INSTANCE.chunkLoaded((ServerLevel) evt.getLevel(), evt.getChunk().getPos().x, evt.getChunk().getPos().z, evt.isNewChunk());
+		}
 		if (evt.isNewChunk() && evt.getLevel() instanceof ServerLevel && AWStructureStatics.enableWorldGen) {
 			newChunks.add(new ChunkGenerationTicket((ServerLevel) evt.getLevel(), evt.getChunk().getPos().x, evt.getChunk().getPos().z));
 		}
+	}
+
+	/* guaranteed capitals: a player's block change inside a planned square that has not started refuses that square */
+	@SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+	public void onBlockPlaced(net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent evt) {
+		if (evt.getEntity() instanceof net.minecraft.world.entity.player.Player && evt.getLevel() instanceof ServerLevel level
+				&& !net.shadowmage.ancientwarfare.structure.town.capital.CapitalBuilds.ignoredBlock(level, evt.getPos(), evt.getPlacedBlock())) {
+			net.shadowmage.ancientwarfare.structure.town.capital.CapitalBuilds.INSTANCE.playerChanged(level, evt.getPos(), "block placed");
+		}
+	}
+
+	@SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+	public void onBlockBroken(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent evt) {
+		if (evt.getLevel() instanceof ServerLevel level && !net.shadowmage.ancientwarfare.structure.town.capital.CapitalBuilds.ignoredBlock(level, evt.getPos(), evt.getState())) {
+			net.shadowmage.ancientwarfare.structure.town.capital.CapitalBuilds.INSTANCE.playerChanged(level, evt.getPos(), "block broken");
+		}
+	}
+
+	/* a bucket (filled or emptied) aimed at a block: the block and the one in front of the hit face, if either changes */
+	@SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+	public void onBucketUsed(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem evt) {
+		if (!(evt.getLevel() instanceof ServerLevel level) || !(evt.getItemStack().getItem() instanceof net.minecraft.world.item.BucketItem)) {
+			return;
+		}
+		if (evt.getEntity().pick(evt.getEntity().blockInteractionRange(), 0, true) instanceof net.minecraft.world.phys.BlockHitResult hit
+				&& hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+			net.shadowmage.ancientwarfare.structure.town.capital.CapitalBuilds.INSTANCE.bucketAimed(level, hit.getBlockPos(), hit.getBlockPos().relative(hit.getDirection()));
+		}
+	}
+
+	/* guaranteed capitals: a chunk that waited for its plan at the last server stop goes through the new-chunk steps again */
+	public void requeueNewChunk(ServerLevel level, int chunkX, int chunkZ) {
+		newChunks.add(new ChunkGenerationTicket(level, chunkX, chunkZ));
+	}
+
+	/* diagnostics (GameTests): the new-chunk queue holds the chunk */
+	public boolean isNewChunkQueued(Level level, int chunkX, int chunkZ) {
+		return newChunks.stream().anyMatch(t -> t.getWorld() == level && t.chunkX == chunkX && t.chunkZ == chunkZ);
+	}
+
+	/* guaranteed capitals: the saved plans and the reservations are made to agree when the server has started */
+	@SubscribeEvent
+	public void onServerStarted(net.neoforged.neoforge.event.server.ServerStartedEvent evt) {
+		net.shadowmage.ancientwarfare.structure.town.capital.CapitalRegions.INSTANCE.serverStarted(evt.getServer().overworld());
 	}
 
 	@SubscribeEvent
@@ -117,14 +165,21 @@ public final class WorldGenTickHandler {
 
 	@SubscribeEvent
 	public void serverTick(ServerTickEvent.Post evt) {
+		//guaranteed capitals: the key switched during the run
+		net.shadowmage.ancientwarfare.structure.town.capital.CapitalRegions.INSTANCE.watchKey(evt.getServer().overworld());
 		if (!AWStructureStatics.enableWorldGen) {
 			newChunks.clear();
 			return;
 		}
-		if (newChunks.isEmpty() && isIdle()) {
+		if (newChunks.isEmpty() && isIdle() && net.shadowmage.ancientwarfare.structure.town.capital.CapitalBuilds.INSTANCE.isIdle()
+				&& !net.shadowmage.ancientwarfare.structure.town.capital.CapitalRegions.INSTANCE.hasWork()) {
 			return;
 		}
 		long start = System.nanoTime();
+		//guaranteed capitals: the plan in progress gets its share of the tick before the new chunks are looked at
+		net.shadowmage.ancientwarfare.structure.town.capital.CapitalRegions.INSTANCE.tick();
+		//guaranteed capitals: refused squares, and the start of waiting builds (at most two at once)
+		net.shadowmage.ancientwarfare.structure.town.capital.CapitalBuilds.INSTANCE.tick();
 		processNewChunks();
 		long tChunks = System.nanoTime();
 		//Port deviation (towns): structure attempts of new chunks wait while town attempts are queued, so a
@@ -170,6 +225,12 @@ public final class WorldGenTickHandler {
 			//budgeted placement: a chunk under a structure that is still being placed (or a town whose terrain is still
 			//being prepared) waits until it is complete
 			if (!finishing && (StructurePlacementQueue.isInBuildArea(world, tk.chunkX, tk.chunkZ) || isInTownPreparation(world, tk.chunkX, tk.chunkZ))) {
+				newChunks.add(tk);
+				continue;
+			}
+			//guaranteed capitals: the plan step goes before the structure and town calls; a chunk of a super-region that
+			//is not planned yet waits until its plan and reservations are written
+			if (!net.shadowmage.ancientwarfare.structure.town.capital.CapitalRegions.INSTANCE.readyFor(world, tk.chunkX, tk.chunkZ, finishing)) {
 				newChunks.add(tk);
 				continue;
 			}
@@ -238,6 +299,8 @@ public final class WorldGenTickHandler {
 	 * drops everything that is queued (server stopped; the tickets hold levels of that server)
 	 */
 	public void clear() {
+		net.shadowmage.ancientwarfare.structure.town.capital.CapitalRegions.INSTANCE.reset();
+		net.shadowmage.ancientwarfare.structure.town.capital.CapitalBuilds.INSTANCE.reset();
 		AttemptChunkPreparation.INSTANCE.release();
 		TownEstimatePrefetch.INSTANCE.shutdown();
 		pendingTowns.clear();

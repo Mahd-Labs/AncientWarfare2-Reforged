@@ -217,17 +217,39 @@ public abstract class Ammo implements IAmmo {
 		}
 	}
 
+	/*
+	 * Friendly fire guard of an NPC crew (allow_friendly_fire off). An empty owner (faction NPCs have
+	 * Owner.EMPTY, name "") is never a friend through the owner path. Before, "" equalled "" in
+	 * ScoreboardTeamViewer.areFriendly, so a faction crew spared every faction NPC.
+	 * - faction crew and faction NPC: the faction's own hostility (NpcFaction.isHostileTowards: never its own faction,
+	 *   other factions as factions.json "hostile_towards_factions" says);
+	 * - an NPC with no owner and no faction is nobody's friend;
+	 * - faction crew and a player or a player-owned NPC: always hit, as before (the empty owner matched no player);
+	 * - player-owned crew: the owner path as before, a target without an owner (a faction NPC) is no friend.
+	 */
 	public static boolean shouldEffectEntity(Level world, Entity entity, MissileBase missile) {
 		if (!AWVehicleStatics.generalSettings.allowFriendlyFire && missile.shooterLiving instanceof NpcBase) {
 			NpcBase npc = ((NpcBase) missile.shooterLiving);
+			if (npc instanceof net.shadowmage.ancientwarfare.npc.entity.faction.NpcFaction crew && entity instanceof net.shadowmage.ancientwarfare.npc.entity.faction.NpcFaction target) {
+				return crew.isHostileTowards(target);
+			}
+			Owner shooterOwner = npc.getOwner();
+			if (isEmpty(shooterOwner)) {
+				return true;
+			}
 			if (entity instanceof NpcBase) {
 				Owner targetNpcOwner = ((NpcBase) entity).getOwner();
-				return !npc.getOwner().isOwnerOrSameTeamOrFriend(world, targetNpcOwner.getUUID(), targetNpcOwner.getName());
+				return isEmpty(targetNpcOwner) || !shooterOwner.isOwnerOrSameTeamOrFriend(world, targetNpcOwner.getUUID(), targetNpcOwner.getName());
 			} else if (entity instanceof Player) {
-				return !npc.getOwner().isOwnerOrSameTeamOrFriend(world, entity.getUUID(), entity.getName().getString());
+				return !shooterOwner.isOwnerOrSameTeamOrFriend(world, entity.getUUID(), entity.getName().getString());
 			}
 		}
 		return true;
+	}
+
+	/* no owner: Owner.EMPTY or an owner without a name (faction NPCs) */
+	private static boolean isEmpty(Owner owner) {
+		return owner == Owner.EMPTY || owner.getName().isEmpty();
 	}
 
 	protected void setBlockToLava(Level world, int x, int y, int z, int maxSearch) {

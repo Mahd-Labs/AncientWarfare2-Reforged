@@ -39,11 +39,15 @@ public class TemplateParser {
 	public final java.util.Set<String> skippedForModsNames = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
 	public Optional<FixResult<StructureTemplate>> parseTemplate(String fileName, List<String> templateLines) {
+		net.shadowmage.ancientwarfare.structure.util.ContentReport.setCurrentTemplate(fileName);
 		try {
 			return parseTemplateLines(fileName, templateLines);
 		}
 		catch (TemplateParsingException e) {
 			throw new IllegalArgumentException(e.getMessage());
+		}
+		finally {
+			net.shadowmage.ancientwarfare.structure.util.ContentReport.setCurrentTemplate(null);
 		}
 	}
 
@@ -64,6 +68,7 @@ public class TemplateParser {
 		Map<Integer, TemplateRuleEntityBase> parsedEntities = new HashMap<>();
 		FixResult.Builder<StructureTemplate> resultBuilder = new FixResult.Builder<>();
 		String[] modDependencies = new String[0];
+		List<String> absentMods = null;
 		int skippedRules = 0;
 		while (it.hasNext()) {
 			line = it.next();
@@ -86,10 +91,15 @@ public class TemplateParser {
 					}
 					if (line.startsWith("mods=")) {
 						modDependencies = StringTools.safeParseString("=", line).split(",");
-						if (!CompatUtils.areModsLoaded(modDependencies)) {
+						if (!CompatUtils.areModsLoaded(modDependencies) && !net.shadowmage.ancientwarfare.structure.config.AWStructureStatics.contentMappingEnabled) {
+							//beta 2 behaviour exactly with content mapping off: not parsed, nothing held
 							AncientWarfareStructure.LOG.debug("Template {} not loaded because it depends on mod that isn't loaded.", fileName);
 							skippedForModsNames.add(name != null ? name : fileName);
 							return Optional.empty();
+						}
+						if (!CompatUtils.areModsLoaded(modDependencies) && !net.shadowmage.ancientwarfare.structure.util.ModsTemplates.isAdmitting()) {
+							//content mapping P5: parsed on and held for the bind pass, which may admit it (ModsTemplates)
+							absentMods = Arrays.stream(modDependencies).map(String::trim).filter(m -> !CompatUtils.areModsLoaded(new String[] {m})).collect(Collectors.toList());
 						}
 					}
 					if (line.startsWith("size=")) {
@@ -193,6 +203,14 @@ public class TemplateParser {
 			}
 		}
 
+		if (absentMods != null) {
+			AncientWarfareStructure.LOG.debug("Template {} not loaded now because it depends on mods that aren't loaded ({}); held for the content bind pass.", fileName, String.join(",", absentMods));
+			skippedForModsNames.add(name != null && !name.isEmpty() ? name : fileName);
+			//held without its block grid (templateData, about 166 MB for the shipped pack): the admission check needs only the
+			//rules; an admitted template is read again from its file (ModsTemplates.admitAll)
+			net.shadowmage.ancientwarfare.structure.util.ModsTemplates.hold(constructTemplate(name, modDependencies, version, size, offset, new short[0], parsedRules, parsedEntities, validation), fileName, absentMods);
+			return Optional.empty();
+		}
 		if (skippedRules > 0) {
 			totalSkippedRules += skippedRules;
 			templatesWithSkippedRules++;

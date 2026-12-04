@@ -28,10 +28,12 @@ import net.shadowmage.ancientwarfare.structure.tile.TileAdvancedSpawner;
 import javax.annotation.Nullable;
 import java.util.List;
 
-public class BlockAdvancedSpawner extends BlockBaseStructure implements EntityBlock {
+public class BlockAdvancedSpawner extends BlockBaseStructure implements EntityBlock, LiquidProof {
 	public static final BooleanProperty TRANSPARENT = BooleanProperty.create("transparent");
 
 	public BlockAdvancedSpawner() {
+		//LiquidProof: the collision shape below is empty for the cached state checks, so 1.21 takes the block
+		//as not solid and flowing water or lava would replace it; a 1.12 ROCK block blocked liquids
 		super(Material.ROCK.props().noOcclusion().strength(2.f), "advanced_spawner");
 	}
 

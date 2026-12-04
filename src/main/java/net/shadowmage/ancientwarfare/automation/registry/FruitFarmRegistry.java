@@ -62,6 +62,11 @@ public class FruitFarmRegistry {
 		}
 
 		@Override
+		public Runnable saveState() {
+			return net.shadowmage.ancientwarfare.core.registry.RegistryRollback.save(fruits);
+		}
+
+		@Override
 		public void parse(JsonObject json) {
 			JsonArray fruits = GsonHelper.getAsJsonArray(json, "fruits");
 			for (JsonElement e : fruits) {

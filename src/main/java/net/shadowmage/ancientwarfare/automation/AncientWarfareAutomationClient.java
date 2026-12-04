@@ -133,6 +133,17 @@ public final class AncientWarfareAutomationClient {
 		modBus.addListener(AncientWarfareAutomationClient::registerRenderers);
 		modBus.addListener(AncientWarfareAutomationClient::onTextureStitched);
 		modBus.addListener(AncientWarfareAutomationClient::onModifyBakingResult);
+		modBus.addListener(AncientWarfareAutomationClient::clientSetup);
+	}
+
+	/*
+	 * Fix: the flywheel's render layer was set in onModifyBakingResult, which runs on every resource reload. Minecraft
+	 * allows render layers only while the client loads, so every later reload (changing resource packs, F3+T) threw,
+	 * the reload failed ("Resource reload failed") and the selected packs were dropped.
+	 */
+	@SuppressWarnings("deprecation")
+	private static void clientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+		event.enqueueWork(() -> ItemBlockRenderTypes.setRenderLayer(AWAutomationBlocks.FLYWHEEL_STORAGE.get(), RenderType.translucent()));
 	}
 
 	private static void initKeyBindings(RegisterKeyMappingsEvent event) {
@@ -250,7 +261,6 @@ public final class AncientWarfareAutomationClient {
 						.addKeyProperties(AutomationProperties.DYNAMIC, AutomationProperties.IS_CONTROL, AutomationProperties.WIDTH, AutomationProperties.HEIGHT)
 						.addKeyProperties(FLOAT_FORMAT, AutomationProperties.ROTATION).build(),
 				() -> FlywheelStorageRenderer.INSTANCE.getSprite(TorqueTier.LIGHT));
-		ItemBlockRenderTypes.setRenderLayer(AWAutomationBlocks.FLYWHEEL_STORAGE.get(), RenderType.translucent());
 
 		register(evt, AWAutomationBlocks.STIRLING_GENERATOR.get(), List.of(AWAutomationBlocks.STIRLING_GENERATOR_ITEM), StirlingGeneratorRenderer.INSTANCE, plain, () -> StirlingGeneratorRenderer.INSTANCE.sprite);
 		register(evt, AWAutomationBlocks.HAND_CRANKED_GENERATOR.get(), List.of(AWAutomationBlocks.HAND_CRANKED_GENERATOR_ITEM), HandCrankedGeneratorRenderer.INSTANCE, plain, () -> HandCrankedGeneratorRenderer.INSTANCE.sprite);

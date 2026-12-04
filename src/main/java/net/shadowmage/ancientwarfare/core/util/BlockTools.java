@@ -555,12 +555,17 @@ public class BlockTools {
 	private static int getTopFilledHeight(LevelChunk chunk, int x, int z, boolean skippables, int maxY) {
 		for (int y = maxY; y > chunk.getMinBuildHeight(); y--) {
 			BlockState state = chunk.getBlockState(new BlockPos(x, y, z));
-			if (state.isAir() || (skippables && skippableBlocks.test(state))) {
+			if (state.isAir() || (skippables && (skippableBlocks.test(state) || isSnowOnSkippable(chunk, state, x, y, z)))) {
 				continue;
 			}
 			return y;
 		}
 		return -1;
+	}
+
+	/* a snow layer on skippable blocks (vanilla snows on tree tops) is skipped with them, on real ground it is not */
+	private static boolean isSnowOnSkippable(LevelChunk chunk, BlockState state, int x, int y, int z) {
+		return state.is(net.minecraft.world.level.block.Blocks.SNOW) && skippableBlocks.test(chunk.getBlockState(new BlockPos(x, y - 1, z)));
 	}
 
 	private interface IRotator<T extends Comparable<T>> {

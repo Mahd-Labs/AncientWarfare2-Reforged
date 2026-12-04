@@ -89,6 +89,11 @@ public class TownTemplateManager {
 		return t.getTerritoryName().equals(territoryName) || t.getTerritoryName().isEmpty();
 	}
 
+	/* the biome (registry id, as the town search reads it) is valid for the template (biome list, white or black) */
+	public boolean isBiomeValidFor(String biome, TownTemplate t) {
+		return isBiomeValid(biome, t);
+	}
+
 	private boolean isBiomeValid(String biome, TownTemplate t) {
 		boolean contains = t.getTranslatedBiomes().contains(biome);
 		boolean wl = t.isBiomeWhiteList();

@@ -31,6 +31,8 @@ public class TileDraftingStation extends TileUpdatable implements ITickableTile,
 	private boolean isFinished;//is finished compiling resources, awaiting output-slot availability
 	private int remainingTime;//not really time, but raw item count
 	private int totalTime;//total raw-item count
+	/* content mapping P6: the stand-ins picked when the template was chosen (SurvivalContent) */
+	private CompoundTag contentPicks = new CompoundTag();
 
 	public ItemStackHandler inputSlots = new ItemStackHandler(27) {
 		@Override
@@ -115,10 +117,17 @@ public class TileDraftingStation extends TileUpdatable implements ITickableTile,
 		if (outputSlot.getStackInSlot(0).isEmpty()) {
 			ItemStack item = new ItemStack(AWStructureBlocks.STRUCTURE_BUILDER_TICKED.get());
 			ItemTools.setTagInfo(item,STRUCTURE_NAME_TAG, StringTag.valueOf(structureName));
+			if (!contentPicks.isEmpty()) {
+				ItemTools.setTagInfo(item, net.shadowmage.ancientwarfare.structure.util.SurvivalContent.TAG, contentPicks.copy());
+			}
 			outputSlot.setStackInSlot(0, item);
 			return true;
 		}
 		return false;
+	}
+
+	public CompoundTag getContentPicks() {
+		return contentPicks;
 	}
 
 	public String getCurrentTemplateName() {
@@ -148,6 +157,7 @@ public class TileDraftingStation extends TileUpdatable implements ITickableTile,
 	public void stopCurrentWork() {
 		this.structureName = null;
 		this.buildResources.clear();
+		this.contentPicks = new CompoundTag();
 		this.remainingTime = 0;
 		this.isFinished = false;
 		this.isStarted = false;
@@ -160,12 +170,15 @@ public class TileDraftingStation extends TileUpdatable implements ITickableTile,
 		}
 		this.structureName = null;
 		this.buildResources.clear();
+		this.contentPicks = new CompoundTag();
 		this.remainingTime = 0;
 		StructureTemplateManager.getTemplate(templateName).ifPresent(t -> {
 			if (t.getValidationSettings().isSurvival()) {
 				this.structureName = templateName;
 			}
 			t.getResourceList().forEach(buildResource -> buildResources.add(buildResource.copy()));
+			contentPicks = net.shadowmage.ancientwarfare.structure.util.SurvivalContent.choose(t, getLevel());
+			net.shadowmage.ancientwarfare.structure.util.SurvivalContent.resources(t, contentPicks).forEach(stack -> buildResources.add(StructureTemplate.BuildResource.consumeOnly(stack)));
 			calcTime();
 		});
 		setChanged();
@@ -194,6 +207,7 @@ public class TileDraftingStation extends TileUpdatable implements ITickableTile,
 		remainingTime = tag.getInt("remainingTime");
 		totalTime = tag.getInt("totalTime");
 		buildResources = NBTHelper.deserializeListFrom(tag, "buildResources", StructureTemplate.BuildResource::new);
+		contentPicks = tag.getCompound(net.shadowmage.ancientwarfare.structure.util.SurvivalContent.TAG);
 	}
 
 	@Override
@@ -211,6 +225,9 @@ public class TileDraftingStation extends TileUpdatable implements ITickableTile,
 		tag.putInt("remainingTime", remainingTime);
 		tag.putInt("totalTime", totalTime);
 		NBTHelper.writeSerializablesTo(tag, "buildResources", buildResources);
+		if (!contentPicks.isEmpty()) {
+			tag.put(net.shadowmage.ancientwarfare.structure.util.SurvivalContent.TAG, contentPicks);
+		}
 
 	}
 

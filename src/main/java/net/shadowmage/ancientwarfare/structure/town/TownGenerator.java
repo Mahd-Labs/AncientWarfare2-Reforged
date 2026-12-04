@@ -46,8 +46,20 @@ public class TownGenerator {
 	final List<BlockPos> structureDoors = new ArrayList<>();//list of all positions for generated doors.  used during lamp-post generation to not generate directly in front of a door
 	/* every structure queued for this town, in queue order: what the capital hall placement looks up */
 	public final List<PlacedPiece> placedPieces = new ArrayList<>();
+	/* run after the town's last generation step (TownGeneratorStructures); /awtown generate reports with it */
+	@javax.annotation.Nullable
+	public Runnable onBuilt;
 	/* every wall and corner section queued for this town, by template name, in queue order (a pattern spot whose id names no wall stays empty and is not listed) */
 	public final List<String> wallPieces = new ArrayList<>();
+	/* the content mapping origin of every structure queued for this town (walls, lamps, pieces): its centre */
+	public final List<BlockPos> queuedContentOrigins = new ArrayList<>();
+
+	/* queues one structure of the town; its content mapping picks are keyed on the town centre (one pick per town) */
+	void queuePiece(net.shadowmage.ancientwarfare.structure.template.build.StructureBuilder builder) {
+		builder.withContentOrigin(townCentre());
+		queuedContentOrigins.add(builder.contentOrigin());
+		net.shadowmage.ancientwarfare.structure.worldgen.WorldGenTickHandler.INSTANCE.addStructureForGeneration(builder);
+	}
 
 	/*
 	 * A structure queued for the town: template name, its box and turns exactly as the StructureBuilder gets them,

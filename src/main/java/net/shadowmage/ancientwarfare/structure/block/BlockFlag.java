@@ -30,7 +30,7 @@ import javax.annotation.Nullable;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-public class BlockFlag extends BlockBaseStructure {
+public class BlockFlag extends BlockBaseStructure implements net.shadowmage.ancientwarfare.structure.block.LiquidProof {
 	private static final AABB STANDING_AABB = new AABB(0.25D, 0.0D, 0.25D, 0.75D, 1.0D, 0.75D);
 	public static final IntegerProperty ROTATION = IntegerProperty.create("rotation", 0, 15);
 

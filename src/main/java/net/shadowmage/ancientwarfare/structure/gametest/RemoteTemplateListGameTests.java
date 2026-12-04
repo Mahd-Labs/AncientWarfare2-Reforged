@@ -57,8 +57,10 @@ public class RemoteTemplateListGameTests {
 			execute.setAccessible(true);
 			execute.invoke(remove);
 			keptAfterRemove = StructureTemplateManager.getLoadedTemplates().stream().anyMatch(t -> t.name.equals(kept));
-			//while connected, the client looks templates up in what that server sent, not in its own pack
-			clientSeesRemote = StructureTemplateManager.getTemplate(kept).isEmpty();
+			//a server runs in this game (the game test server), so its lookups read its own store even while a remote
+			//list is held (a server-side lookup never reads or asks the remote server). A client connected to a
+			//remote server has no server running and reads what that server sent; that path needs a real client.
+			clientSeesRemote = StructureTemplateManager.getTemplate(kept).isPresent();
 			//a single player world opened next in the same game: its server starts and registers world generation
 			StructureTemplateManager.onServerAboutToStart();
 			WorldGenStructureManager.INSTANCE.rebuild();
@@ -79,7 +81,7 @@ public class RemoteTemplateListGameTests {
 		check(helper, before > 1000, "templates before: " + before);
 		check(helper, afterList == before, "templates of this game after a server's template list: " + afterList + " of " + before);
 		check(helper, keptAfterRemove, "the server's remove packet took " + kept + " out of this game's store");
-		check(helper, clientSeesRemote, "while connected the client looked " + kept + " up in its own pack");
+		check(helper, clientSeesRemote, "with a server running, a lookup of " + kept + " did not read that server's own store");
 		check(helper, registered > 10, "territories registered by the next world's start: " + registered);
 		check(helper, StructureTemplateManager.getTemplate(kept).isPresent(), "after the next server start " + kept + " is not found");
 		helper.succeed();

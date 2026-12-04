@@ -82,7 +82,9 @@ public class PreviewRenderer {
 			VertexBuffer vertexBuffer = null;
 			try (ByteBufferBuilder bytes = new ByteBufferBuilder(RenderType.translucent().bufferSize())) {
 				BufferBuilder buffer = new BufferBuilder(bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
-				renderPreview(structure, bb, turns, buffer, dynamicRenderRules);
+				//content mapping P6: the builder item's stored stand-ins are drawn in place of air
+				net.minecraft.nbt.CompoundTag picks = net.shadowmage.ancientwarfare.core.util.ItemTools.hasTag(stack) ? net.shadowmage.ancientwarfare.core.util.ItemTools.getTag(stack).getCompound(net.shadowmage.ancientwarfare.structure.util.SurvivalContent.TAG) : null;
+				renderPreview(structure, bb, turns, buffer, dynamicRenderRules, picks);
 				MeshData mesh = buffer.build();
 				if (mesh != null) {
 					vertexBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
@@ -107,9 +109,14 @@ public class PreviewRenderer {
 			RenderType type = RenderType.translucent();
 			type.setupRenderState();
 			Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(pose.last().pose());
+			//tinted and see-through (preview_tint), so the preview is not taken for real buildings; the cached mesh is
+			//drawn as before, only the shader's colour modulator changes
+			float tint = (float) Math.max(0, Math.min(1, net.shadowmage.ancientwarfare.structure.config.AWStructureStatics.previewTint));
+			RenderSystem.setShaderColor(1F - 0.6F * tint, 1F - 0.3F * tint, 1F, 1F - 0.75F * tint);
 			vertexBuffer.bind();
 			vertexBuffer.drawWithShader(modelView, RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
 			VertexBuffer.unbind();
+			RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
 			type.clearRenderState();
 			pose.popPose();
 		}
@@ -138,7 +145,7 @@ public class PreviewRenderer {
 		return hash;
 	}
 
-	private static void renderPreview(StructureTemplate structure, StructureBB bb, int turns, BufferBuilder buffer, Map<BlockPos, TemplateRuleBlock> dynamicRenderRules) {
+	private static void renderPreview(StructureTemplate structure, StructureBB bb, int turns, BufferBuilder buffer, Map<BlockPos, TemplateRuleBlock> dynamicRenderRules, net.minecraft.nbt.CompoundTag picks) {
 		TemplateBlockAccess blockAccess = new TemplateBlockAccess(structure, bb, turns);
 		PoseStack pose = new PoseStack();
 		RandomSource random = RandomSource.create();
@@ -146,17 +153,18 @@ public class PreviewRenderer {
 			for (int x = 0; x < structure.getSize().getX(); x++) {
 				for (int z = 0; z < structure.getSize().getZ(); z++) {
 					BlockPos pos = new BlockPos(x, y, z);
-					renderPreviewAt(structure, bb, turns, buffer, dynamicRenderRules, blockAccess, pos, pose, random);
+					renderPreviewAt(structure, bb, turns, buffer, dynamicRenderRules, blockAccess, pos, pose, random, picks);
 				}
 			}
 		}
 	}
 
-	private static void renderPreviewAt(StructureTemplate structure, StructureBB bb, int turns, BufferBuilder buffer, Map<BlockPos, TemplateRuleBlock> dynamicRenderRules, TemplateBlockAccess blockAccess, BlockPos pos, PoseStack pose, RandomSource random) {
+	private static void renderPreviewAt(StructureTemplate structure, StructureBB bb, int turns, BufferBuilder buffer, Map<BlockPos, TemplateRuleBlock> dynamicRenderRules, TemplateBlockAccess blockAccess, BlockPos pos, PoseStack pose, RandomSource random, net.minecraft.nbt.CompoundTag picks) {
 		BlockPos translateTo = BlockTools.rotateInArea(pos, structure.getSize().getX(), structure.getSize().getZ(), turns).offset(bb.min);
 		structure.getRuleAt(pos).ifPresent(r -> {
 			//1.12 TemplateRuleBlock.renderRule
-			BlockState state = r.getState(turns);
+			BlockState standIn = net.shadowmage.ancientwarfare.structure.util.SurvivalContent.state(picks, r.ruleNumber, pos);
+			BlockState state = standIn != null ? BlockTools.rotateFacing(standIn, turns) : r.getState(turns);
 			if (state != null && state.getRenderShape() == RenderShape.MODEL) {
 				pose.pushPose();
 				pose.translate(translateTo.getX() - bb.min.getX(), translateTo.getY() - bb.min.getY(), translateTo.getZ() - bb.min.getZ());

@@ -142,6 +142,10 @@ public class RegistryLoader {
 				return;
 			}
 
+			if (!include.test(parser.get())) {
+				return; //a reload of other registries: this one stays as it is (the line below would say "in overrides" for every file)
+			}
+
 			if (checkDependencies && json.has("load_after")) {
 				Set<String> dependencies = JsonHelper.setFromJson(json.get("load_after"), e -> GsonHelper.convertToString(e, ""));
 				if (!areDependenciesLoaded(dependencies)) {
@@ -156,10 +160,10 @@ public class RegistryLoader {
 			}
 			loadedRegistries.put(registryName, parser.get().getName());
 
-			if (!include.test(parser.get()) || isDisabled(json) || !isModLoaded(json)) {
+			if (isDisabled(json) || !isModLoaded(json)) {
 				return;
 			}
-			parser.get().parse(json);
+			parseOrRollBack(parser.get(), json, file, registryName);
 		}
 		catch (JsonParseException e) {
 			AncientWarfare.LOG.error("Parsing error loading registry {}", registryName, e);
@@ -176,6 +180,40 @@ public class RegistryLoader {
 			//mod loading; the rest of this file is skipped like for a parse error
 			AncientWarfare.LOG.error("Error loading registry {} from {}, the rest of the file is skipped", registryName, file, e);
 		}
+	}
+
+	/*
+	 * Fix: an override file that is valid json but fails inside parse() (a value of the wrong type, a bad id) left the
+	 * registry half-loaded and the built-in file skipped. Now the parser's state from before the file is put back and
+	 * the built-in file loads instead, for every parser that can put it back (IRegistryDataParser.saveState).
+	 */
+	private static void parseOrRollBack(IRegistryDataParser parser, JsonObject json, Path file, ResourceLocation registryName) {
+		boolean override = isOverride(file);
+		Runnable restore = override ? parser.saveState() : null;
+		try {
+			parser.parse(json);
+		}
+		catch (RuntimeException e) {
+			if (!override) {
+				throw e;
+			}
+			if (restore != null) {
+				restore.run();
+				loadedRegistries.remove(registryName);
+				AncientWarfare.LOG.error("Registry override {} could not be loaded and is left out, the built-in {} is loaded instead: {}", file, registryName, reason(e));
+			} else {
+				AncientWarfare.LOG.error("Registry override {} could not be loaded: {}. The {} registry cannot undo a half-read file, so it stays as far as this file got and the built-in {} is not loaded", file, reason(e), parser.getName(), registryName);
+			}
+		}
+	}
+
+	private static String reason(RuntimeException e) {
+		return e.getMessage() != null ? e.getClass().getSimpleName() + ": " + e.getMessage() : e.toString();
+	}
+
+	private static boolean isOverride(Path file) {
+		return file.getFileSystem() == java.nio.file.FileSystems.getDefault()
+				&& file.toAbsolutePath().normalize().startsWith(FMLPaths.CONFIGDIR.get().resolve("ancientwarfare").resolve("registry").toAbsolutePath().normalize());
 	}
 
 	private static boolean areDependenciesLoaded(Set<String> dependencies) {

@@ -49,6 +49,11 @@ public class FactionRegistry {
 		}
 
 		@Override
+		public Runnable saveState() {
+			return net.shadowmage.ancientwarfare.core.registry.RegistryRollback.save(factions);
+		}
+
+		@Override
 		public void parse(JsonObject json) {
 			JsonObject defaults = GsonHelper.getAsJsonObject(json, "defaults");
 			FactionDefinition defaultDefinition = new FactionDefinition(
@@ -58,10 +63,14 @@ public class FactionRegistry {
 					TargetRegistry.namesList(defaults, TargetRegistry.HOSTILE_LIST));
 
 			JsonArray factionsArray = GsonHelper.getAsJsonArray(json, "factions");
+			//faction names a hostile_towards_factions list names (checked against the factions of this file at the end)
+			Set<String> hostileKeys = new HashSet<>(parseHostileTowards(defaults).keySet());
+			Set<String> fileFactions = new HashSet<>();
 
 			for (JsonElement e : factionsArray) {
 				JsonObject faction = GsonHelper.convertToJsonObject(e, "faction");
 				String factionName = GsonHelper.getAsString(faction, "name");
+				fileFactions.add(factionName);
 				FactionDefinition.CopyBuilder builder = defaultDefinition.copy(factionName, Integer.parseInt(GsonHelper.getAsString(faction, "color"), 16));
 				if (faction.has(STANDING_SETTINGS)) {
 					overrideStandingSettings(faction, builder);
@@ -69,6 +78,7 @@ public class FactionRegistry {
 				builder.removeHostileTowards(factionName);
 				if (faction.has(HOSTILE_TOWARDS_FACTIONS)) {
 					Map<String, Boolean> hostileTowards = parseHostileTowards(faction);
+					hostileKeys.addAll(hostileTowards.keySet());
 					hostileTowards.entrySet().stream().filter(Entry::getValue).map(Entry::getKey).forEach(builder::addHostileTowards);
 					hostileTowards.entrySet().stream().filter(entry -> !entry.getValue()).map(Entry::getKey).forEach(builder::removeHostileTowards);
 				}
@@ -80,6 +90,12 @@ public class FactionRegistry {
 				}
 
 				factions.put(factionName, builder.build());
+			}
+			//an unknown name changes nothing (as before), but it is said: an override file may still name "lizardmen", the
+			//1.12 spelling of the lizardman faction
+			hostileKeys.removeAll(fileFactions);
+			if (!hostileKeys.isEmpty()) {
+				AncientWarfareNPC.LOG.warn("factions.json: hostile_towards_factions names factions that do not exist and are ignored: {}", hostileKeys.stream().sorted().toList());
 			}
 		}
 

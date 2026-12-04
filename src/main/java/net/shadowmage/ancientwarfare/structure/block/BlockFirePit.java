@@ -38,7 +38,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 
-public class BlockFirePit extends BlockBaseStructure {
+public class BlockFirePit extends BlockBaseStructure implements net.shadowmage.ancientwarfare.structure.block.LiquidProof {
 	public static final String LIT_TAG = "lit";
 	private static final BooleanProperty LIT = BooleanProperty.create(LIT_TAG);
 	public static final String VARIANT_TAG = "variant";

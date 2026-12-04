@@ -53,6 +53,11 @@ public class EntitySpawnNBTRegistry {
 		}
 
 		@Override
+		public Runnable saveState() {
+			return net.shadowmage.ancientwarfare.core.registry.RegistryRollback.save(entityNBT);
+		}
+
+		@Override
 	public void parse(JsonObject json) {
 			entityNBT.putAll(JsonHelper.mapFromJson(json, "entity_nbt",
 					entry -> getClass(entry.getKey()),

@@ -96,6 +96,11 @@ public class TreeFarmRegistry {
 		}
 
 		@Override
+		public Runnable saveState() {
+			return net.shadowmage.ancientwarfare.core.registry.RegistryRollback.save(saplings, soilBlocks, extraBlockDrops, treeScanners);
+		}
+
+		@Override
 		public void parse(JsonObject json) {
 			JsonArray saplings = GsonHelper.getAsJsonArray(json, "saplings");
 
@@ -115,6 +120,11 @@ public class TreeFarmRegistry {
 		}
 
 		@Override
+		public Runnable saveState() {
+			return net.shadowmage.ancientwarfare.core.registry.RegistryRollback.save(saplings, soilBlocks, extraBlockDrops, treeScanners);
+		}
+
+		@Override
 		public void parse(JsonObject json) {
 			JsonArray soils = GsonHelper.getAsJsonArray(json, "soils");
 
@@ -128,6 +138,11 @@ public class TreeFarmRegistry {
 		@Override
 		public String getName() {
 			return "tree_scanners";
+		}
+
+		@Override
+		public Runnable saveState() {
+			return net.shadowmage.ancientwarfare.core.registry.RegistryRollback.save(saplings, soilBlocks, extraBlockDrops, treeScanners);
 		}
 
 		@Override

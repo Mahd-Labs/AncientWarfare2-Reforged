@@ -611,6 +611,31 @@ public class InventoryTools {
 		return toNonNullList(lootTable.getRandomItems(builder.create(LootContextParamSets.CHEST), rng));
 	}
 
+	/*
+	 * one chest roll of a loot table at a position, repeatable from the seed; the installed pack's global loot modifiers
+	 * apply as for any roll (NeoForge's LootTable.getRandomItems)
+	 */
+	public static NonNullList<ItemStack> getLootStacks(Level world, Vec3 origin, long seed, ResourceLocation lootTableName) {
+		if (lootRollsForTests != null) {
+			lootRollsForTests.accept(new LootRoll(lootTableName, origin, seed));
+		}
+		ServerLevel serverLevel = (ServerLevel) world;
+		LootTable lootTable = serverLevel.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, lootTableName));
+		LootParams params = new LootParams.Builder(serverLevel).withParameter(LootContextParams.ORIGIN, origin).create(LootContextParamSets.CHEST);
+		return toNonNullList(lootTable.getRandomItems(params, seed));
+	}
+
+	public record LootRoll(ResourceLocation table, Vec3 origin, long seed) {}
+
+	/* GameTests only: told of every seeded chest roll (table, origin, seed); null outside tests */
+	@Nullable
+	public static java.util.function.Consumer<LootRoll> lootRollsForTests = null;
+
+	/* a loot table of this id is loaded (from any mod or datapack) */
+	public static boolean lootTableExists(Level world, ResourceLocation lootTableName) {
+		return ((ServerLevel) world).getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, lootTableName)) != LootTable.EMPTY;
+	}
+
 	public static void emptyInventory(IItemHandler itemHandler) {
 		for (int slot = 0; slot < itemHandler.getSlots(); slot++) {
 			itemHandler.extractItem(slot, itemHandler.getStackInSlot(slot).getCount(), false);

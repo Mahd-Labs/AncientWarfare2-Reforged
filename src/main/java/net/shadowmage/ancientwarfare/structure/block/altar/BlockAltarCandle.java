@@ -22,7 +22,7 @@ import javax.annotation.Nullable;
 import java.util.Optional;
 import java.util.Random;
 
-public class BlockAltarCandle extends BlockAltarTop implements EntityBlock {
+public class BlockAltarCandle extends BlockAltarTop implements EntityBlock, net.shadowmage.ancientwarfare.structure.block.LiquidProof {
 	private static final AABB CANDLE_AABB = new AABB(6 / 16D, 0, 6 / 16D, 10 / 16D, 10 / 16D, 10 / 16D);
 
 	public BlockAltarCandle() {

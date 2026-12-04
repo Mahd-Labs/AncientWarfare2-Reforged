@@ -31,6 +31,11 @@ public class BiomeGroupRegistry {
 		}
 
 		@Override
+		public Runnable saveState() {
+			return net.shadowmage.ancientwarfare.core.registry.RegistryRollback.save(GROUP_BIOMES);
+		}
+
+		@Override
 	public void parse(JsonObject json) {
 			GROUP_BIOMES.putAll(JsonHelper.mapFromJson(json, "biome_groups",
 					Map.Entry::getKey,

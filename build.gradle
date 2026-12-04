@@ -128,6 +128,14 @@ neoForge {
             programArguments.addAll '--width', '1280', '--height', '720'
         }
 
+        // Dev-only resource reload check (tools/resource_reload_test.sh, not published): a client at the title screen,
+        // fixed size so the script's clicks land on the buttons
+        reloadClient {
+            client()
+            jvmArgument '-Xmx3G' // explicit heap: the checks must not depend on the machine's default
+            programArguments.addAll '--width', '1280', '--height', '720'
+        }
+
         // Dev-only join check (a test script, not published): a client that connects to a dedicated server at once
         joinClient {
             client()

@@ -23,8 +23,70 @@ public class TownTemplateParser {
 	private TownTemplateParser() {}
 
 	public static Optional<TownTemplate> parseTemplate(List<String> lines) {
+		return parseTemplate(lines, null);
+	}
+
+	/*
+	 * Fix: a bad value or a short line threw out of the loader with no file or line named (at start the mod did not
+	 * load, on /awstructure reload the server kept no templates). Any error now comes out as a TownTemplateParseException
+	 * with the line number in the file (fileLineNumbers: the file line of each entry of lines, null = the list index).
+	 */
+	public static Optional<TownTemplate> parseTemplate(List<String> lines, @javax.annotation.Nullable int[] fileLineNumbers) {
+		NumberedLines it = new NumberedLines(lines, fileLineNumbers);
+		try {
+			return parseLines(it);
+		}
+		catch (TownTemplateParseException e) {
+			throw e;
+		}
+		catch (RuntimeException e) {
+			boolean ownMessage = e.getClass() == IllegalArgumentException.class && e.getMessage() != null;
+			throw new TownTemplateParseException(it.lineNumber(), ownMessage ? e.getMessage() : e.toString());
+		}
+	}
+
+	/* a town template line that cannot be read: the file line (1 = first) and why */
+	public static class TownTemplateParseException extends IllegalArgumentException {
+		public final int line;
+
+		public TownTemplateParseException(int line, String reason) {
+			super("line " + line + ": " + reason);
+			this.line = line;
+		}
+	}
+
+	private static class NumberedLines implements Iterator<String> {
+		private final List<String> lines;
+		@javax.annotation.Nullable
+		private final int[] fileLineNumbers;
+		private int index = 0;
+
+		private NumberedLines(List<String> lines, @javax.annotation.Nullable int[] fileLineNumbers) {
+			this.lines = lines;
+			this.fileLineNumbers = fileLineNumbers;
+		}
+
+		@Override
+		public boolean hasNext() {
+			return index < lines.size();
+		}
+
+		@Override
+		public String next() {
+			return lines.get(index++);
+		}
+
+		/* the file line of the line last returned by next() */
+		private int lineNumber() {
+			if (index == 0) {
+				return 0;
+			}
+			return fileLineNumbers != null && index - 1 < fileLineNumbers.length ? fileLineNumbers[index - 1] : index;
+		}
+	}
+
+	private static Optional<TownTemplate> parseLines(NumberedLines it) {
 		TownTemplate template = new TownTemplate();
-		Iterator<String> it = lines.iterator();
 		String line;
 
 		while (it.hasNext() && (line = it.next()) != null) {
@@ -115,15 +177,22 @@ public class TownTemplateParser {
 		String line;
 		while (it.hasNext() && (line = it.next()) != null) {
 			String[] variableAndValue = line.split("=");
-			String variableName = variableAndValue[0].toLowerCase();
+			//spaces around a header name or value are ignored (before, "minsize=8 " stopped the loading)
+			String variableName = variableAndValue[0].trim().toLowerCase();
 			if (variableName.startsWith(":endheader")) {
 				break;
 			} else if (variableName.equals("mods") && variableAndValue.length > 1) {
-				if (!CompatUtils.areModsLoaded(variableAndValue[1].split(","))) {
+				if (!CompatUtils.areModsLoaded(variableAndValue[1].trim().split(","))) {
 					return false;
 				}
 			} else if (headerVariableSetters.containsKey(variableName) && variableAndValue.length > 1) {
-				headerVariableSetters.get(variableName).accept(variableAndValue[1], template);
+				String value = variableAndValue[1].trim();
+				try {
+					headerVariableSetters.get(variableName).accept(value, template);
+				}
+				catch (NumberFormatException e) {
+					throw new TownTemplateParseException(((NumberedLines) it).lineNumber(), variableName + " needs a number, not \"" + value + "\"");
+				}
 			}
 		}
 		if (template.getRoadFillBlocks().isEmpty()) {
@@ -211,6 +280,9 @@ public class TownTemplateParser {
 				break;
 			} else {
 				String[] bits = line.split(":", -1);
+				if (bits.length < 2) {
+					throw new TownTemplateParseException(((NumberedLines) it).lineNumber(), "a wall pattern line needs size:pattern, not \"" + line + "\"");
+				}
 				int size = NumberUtils.toInt(bits[0]);
 				int[] pattern = parseWallPattern(bits[1]);
 				template.addWallPattern(size, pattern);
@@ -249,11 +321,17 @@ public class TownTemplateParser {
 
 	private static TownStructureEntry parseStructureWeight(String line) {
 		String[] bits = line.split(":", -1);
+		if (bits.length < 2) {
+			throw new IllegalArgumentException("a structure line needs name:weight, not \"" + line + "\"");
+		}
 		return new TownStructureEntry(bits[0], NumberUtils.toInt(bits[1]));
 	}
 
 	private static TownWallEntry parseWall(String line) {
 		String[] bits = line.split(":", -1);
+		if (bits.length < 4) {
+			throw new IllegalArgumentException("a wall line needs name:type:id:weight, not \"" + line + "\"");
+		}
 		return new TownWallEntry(bits[0], bits[1], NumberUtils.toInt(bits[2]), NumberUtils.toInt(bits[3]));
 	}
 

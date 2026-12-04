@@ -62,6 +62,9 @@ public class ItemBlockStructureBuilder extends ItemBlockBaseStructure implements
 		String name = tag.getString(STRUCTURE_NAME_TAG);
 		Direction face = player.getDirection();
 		setupStructureBuilder(world, pos, tb, name, face);
+		if (tag.contains(net.shadowmage.ancientwarfare.structure.util.SurvivalContent.TAG) && tb.getBuilder() != null) {
+			tb.getBuilder().setContentPicks(tag.getCompound(net.shadowmage.ancientwarfare.structure.util.SurvivalContent.TAG));
+		}
 		if (tag.contains("progress")) {
 			StructureBuilderTicked builder = tb.getBuilder();
 			builder.deserializeProgressData(tag.getCompound("progress"));

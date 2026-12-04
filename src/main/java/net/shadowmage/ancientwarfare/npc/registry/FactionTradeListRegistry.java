@@ -115,6 +115,16 @@ public class FactionTradeListRegistry {
 		}
 
 		@Override
+		public Runnable saveState() {
+			Map<String, FactionTradeListTemplate> defaults = defaultTemplates; //parse replaces both maps
+			Map<String, Map<String, FactionTradeListTemplate>> perFaction = factionTemplates;
+			return () -> {
+				defaultTemplates = defaults;
+				factionTemplates = perFaction;
+			};
+		}
+
+		@Override
 		public void parse(JsonObject json) {
 			defaultTemplates = parseTradeLists(GsonHelper.getAsJsonArray(json, "defaults"));
 			parseFactionDefaults(json);

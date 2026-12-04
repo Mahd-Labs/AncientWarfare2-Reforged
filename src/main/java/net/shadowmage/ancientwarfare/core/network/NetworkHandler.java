@@ -96,7 +96,8 @@ public final class NetworkHandler {
 	public static final int PACKET_GLANCE = 41;//UI prototype (ui-explore)
 	public static final int PACKET_BATON_MODE = 42;//the command wheel sets the baton's mode
 	public static final int PACKET_TOWN_BORDERS_REQUEST = 43;//town borders: the client asks which it may see
-	public static final int PACKET_TOWN_BORDERS = 44;//town borders: the answer
+	public static final int PACKET_TOWN_BORDERS = 44;
+	public static final int PACKET_LOCKED_CONTAINERS = 45;//the generated (locked) containers of a chunk, optional payload//town borders: the answer
 	// ids 100+ are free for packets that did not exist in 1.12 (port additions)
 
 	public static final int GUI_CRAFTING = 0;
@@ -208,7 +209,12 @@ public final class NetworkHandler {
 	private void registerPayloads(RegisterPayloadHandlersEvent event) {
 		PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
 		PacketBase.frozen = true;
+		PayloadRegistrar optionalRegistrar = registrar.optional();
 		for (PacketBase.Registration reg : PacketBase.packetTypes.values()) {
+			if (reg.optional) {
+				optionalRegistrar.playToClient(reg.type, reg.codec, (pkt, ctx) -> ((PacketBase) pkt).handle(ctx.player()));
+				continue;
+			}
 			switch (reg.direction) {
 				case TO_CLIENT -> registrar.playToClient(reg.type, reg.codec, (pkt, ctx) -> ((PacketBase) pkt).handle(ctx.player()));
 				case TO_SERVER -> registrar.playToServer(reg.type, reg.codec, (pkt, ctx) -> ((PacketBase) pkt).handle(ctx.player()));
@@ -249,7 +255,15 @@ public final class NetworkHandler {
 		}
 	}
 
+	/* GameTests only: takes every packet sent to all players instead of sending it */
+	@javax.annotation.Nullable
+	public static java.util.function.Consumer<PacketBase> allSentForTests = null;
+
 	public static void sendToAllPlayers(PacketBase pkt) {
+		if (allSentForTests != null) {
+			allSentForTests.accept(pkt);
+			return;
+		}
 		if (ServerLifecycleHooks.getCurrentServer() != null) {
 			for (ServerPlayer player : ServerLifecycleHooks.getCurrentServer().getPlayerList().getPlayers()) {
 				sendToPlayer(player, pkt);

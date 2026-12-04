@@ -201,12 +201,123 @@ public final class StructureHooks implements IStructureHooks {
 
 		@Override
 		public boolean hasProtectionFlag(Level level) {
-			return WorldTools.getTile(level, structure.getProtectionFlagPos(), TileProtectionFlag.class).isPresent();
+			return hasProtection(level, structure);
 		}
 
 		@Override
 		public boolean flagProtectsAgainst(Level level, Player player) {
-			return WorldTools.getTile(level, structure.getProtectionFlagPos(), TileProtectionFlag.class).map(t -> t.shouldProtectAgainst(player)).orElse(false);
+			return protectsAgainst(level, structure, player);
 		}
+
+		@Override
+		public net.minecraft.network.chat.Component lockLine(Level level, Player player) {
+			//English fallbacks: a client without these keys (an older version) shows English instead of the raw key
+			if (capitalWithHall(structure)) {
+				if (structure.getCapitalOwner() != null) {
+					return net.minecraft.network.chat.Component.translatableWithFallback("guistrings.capital.taken", "This capital belongs to %s.", structure.getCapitalOwnerName());
+				}
+				return net.minecraft.network.chat.Component.translatableWithFallback("gui.ancientwarfarenpc.locked_claim_hall", "Claim this town at its capital hall to open this.");
+			}
+			return net.minecraft.network.chat.Component.translatableWithFallback("gui.ancientwarfarenpc.locked_claim_flags", "Claim every flag of this place to open this. %s left.",
+					flagsLeftFor(level, structure, player));
+		}
+	}
+
+	/* the structure's flags not claimed by the player or a side friendly to him (record, else the loaded chunks) */
+	public static int flagsLeftFor(Level level, StructureEntry e, Player player) {
+		int left = 0;
+		if (e.hasFlagRecord()) {
+			for (net.shadowmage.ancientwarfare.core.owner.Owner owner : e.getFlagOwners()) {
+				if (!owner.isOwnerOrSameTeamOrFriend(player)) {
+					left++;
+				}
+			}
+			return left;
+		}
+		for (TileProtectionFlag flag : flagsOf(level, e)) {
+			if (flag.shouldProtectAgainst(player)) {
+				left++;
+			}
+		}
+		return left;
+	}
+
+	/* a capital town with its hall, or a structure with a protection flag (its saved record, else the loaded chunks) */
+	public static boolean hasProtection(Level level, StructureEntry e) {
+		return capitalWithHall(e) || e.hasFlagRecord() || !flagsOf(level, e).isEmpty();
+	}
+
+	/*
+	 * Any structure: open to a player when every one of its flags is claimed by him or a side friendly to him (owner,
+	 * teammates, allies, friends), by the flags' last known claims (also for flags in unloaded chunks). Only an entry
+	 * without a record (a client of an older server, a world from before the record) reads the flags in the loaded chunks.
+	 * A capital town with its hall is protected even without flags, and also opens to a player the hall holder is
+	 * friendly to (the same check the flags use).
+	 */
+	public static boolean protectsAgainst(Level level, StructureEntry e, Player player) {
+		if (capitalWithHall(e)) {
+			java.util.UUID holder = e.getCapitalOwner();
+			if (holder != null && net.shadowmage.ancientwarfare.core.owner.Owner.of(holder, e.getCapitalOwnerName()).isOwnerOrSameTeamOrFriend(player)) {
+				return false;
+			}
+			return !allFlagsOpenFor(level, e, player);
+		}
+		return hasAnyFlag(level, e) && !allFlagsOpenFor(level, e, player);
+	}
+
+	private static boolean hasAnyFlag(Level level, StructureEntry e) {
+		return e.hasFlagRecord() || !flagsOf(level, e).isEmpty();
+	}
+
+	/* at least one flag, and every flag claimed by the player or a side friendly to him */
+	private static boolean allFlagsOpenFor(Level level, StructureEntry e, Player player) {
+		if (e.hasFlagRecord()) {
+			for (net.shadowmage.ancientwarfare.core.owner.Owner owner : e.getFlagOwners()) {
+				if (!owner.isOwnerOrSameTeamOrFriend(player)) {
+					return false;
+				}
+			}
+			return true;
+		}
+		java.util.List<TileProtectionFlag> flags = flagsOf(level, e);
+		if (flags.isEmpty()) {
+			return false;
+		}
+		for (TileProtectionFlag flag : flags) {
+			if (flag.shouldProtectAgainst(player)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static boolean capitalWithHall(StructureEntry e) {
+		return e.getCapitalHallPos() != null && net.shadowmage.ancientwarfare.structure.town.CapitalTable.row(e.getName()).isPresent();
+	}
+
+	/*
+	 * The protection flags of a structure in the loaded chunks: inside its box and in no other entry found first there
+	 * (a smaller structure inside a bigger box keeps its own flags). Only used when the entry has no flag record.
+	 */
+	public static java.util.List<TileProtectionFlag> flagsOf(Level level, StructureEntry entry) {
+		java.util.List<TileProtectionFlag> flags = new java.util.ArrayList<>();
+		BlockPos min = entry.getBB().min;
+		BlockPos max = entry.getBB().max;
+		StructureMap map = StructureMap.get(level);
+		for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++) {
+			for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) {
+				net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+				if (chunk == null) {
+					continue;
+				}
+				for (BlockEntity te : chunk.getBlockEntities().values()) {
+					if (te instanceof TileProtectionFlag flag && !te.isRemoved() && entry.getBB().contains(te.getBlockPos())
+							&& map.getStructureAt(level, te.getBlockPos()).map(e -> e == entry).orElse(false)) {
+						flags.add(flag);
+					}
+				}
+			}
+		}
+		return flags;
 	}
 }

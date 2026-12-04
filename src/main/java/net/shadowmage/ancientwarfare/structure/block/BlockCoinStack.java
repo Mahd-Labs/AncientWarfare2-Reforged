@@ -40,7 +40,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-public class BlockCoinStack extends BlockBaseStructure {
+public class BlockCoinStack extends BlockBaseStructure implements net.shadowmage.ancientwarfare.structure.block.LiquidProof {
 	private ItemCoin.CoinMetal coinMetal;
 
 	public BlockCoinStack(String regName, ItemCoin.CoinMetal coinMetal) {

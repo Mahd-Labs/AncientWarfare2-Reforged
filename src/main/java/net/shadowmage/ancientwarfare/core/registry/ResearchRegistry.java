@@ -45,6 +45,11 @@ public class ResearchRegistry {
 		}
 
 		@Override
+		public Runnable saveState() {
+			return net.shadowmage.ancientwarfare.core.registry.RegistryRollback.save(researchGoals);
+		}
+
+		@Override
 		public void parse(JsonObject json) {
 			String name = GsonHelper.getAsString(json, "name");
 			int time = GsonHelper.getAsInt(json, "time");

@@ -20,10 +20,28 @@ public class StructureBuilderTicked extends StructureBuilder {
 	public boolean invalid = false;
 	private boolean hasClearedArea;
 	private BlockPos clearPos;
+	/*
+	 * content mapping P6: the stand-ins of this build, picked when it started (the drafting station's picks from the
+	 * builder item, else picked here) and kept in the save, so a pack change mid-build does not mix mods
+	 */
+	private net.minecraft.nbt.CompoundTag contentPicks;
 
 	public StructureBuilderTicked(Level world, StructureTemplate template, Direction face, BlockPos pos) {
 		super(world, template, face, pos);
 		clearPos = new BlockPos(bb.min.getX(), bb.max.getY(), bb.min.getZ());
+		contentPicks = net.shadowmage.ancientwarfare.structure.util.SurvivalContent.choose(template, world);
+	}
+
+	public void setContentPicks(net.minecraft.nbt.CompoundTag picks) {
+		contentPicks = picks.copy();
+	}
+
+	public net.minecraft.nbt.CompoundTag getContentPicks() {
+		if (contentPicks == null) {
+			//a save from before P6: picked on the first stand-in
+			contentPicks = net.shadowmage.ancientwarfare.structure.util.SurvivalContent.choose(template, world);
+		}
+		return contentPicks;
 	}
 
 	public StructureBuilderTicked()//nbt-constructor
@@ -53,6 +71,16 @@ public class StructureBuilderTicked extends StructureBuilder {
 
 	private boolean placeAtCurrentPos() {
 		Optional<TemplateRuleBlock> rule = template.getRuleAt(curTempPos);
+		if (rule.isPresent() && rule.get().getContentChoice() != null) {
+			//a tier 2 or 3 rule: the stored stand-in, on the stand-in's own build pass; nothing when it is not installed
+			net.minecraft.world.level.block.state.BlockState standIn = net.shadowmage.ancientwarfare.structure.util.SurvivalContent.state(getContentPicks(), rule.get().ruleNumber, curTempPos);
+			if (standIn != null && net.shadowmage.ancientwarfare.structure.registry.StructureBlockRegistry.getBuildPass(standIn) == currentPriority) {
+				placeBlock(destination, BlockTools.rotateFacing(standIn, turns), 0);
+				return true;
+			}
+			increment();
+			return false;
+		}
 		if (!rule.isPresent() || !rule.get().placeInSurvival() || !rule.get().shouldPlaceOnBuildPass(world, turns, destination, currentPriority)) {
 			increment();//skip that position, was either air/null rule, or could not be placed on current pass, auto-increment to next
 		} else//place it...
@@ -107,6 +135,9 @@ public class StructureBuilderTicked extends StructureBuilder {
 
 			this.bb = new StructureBB(BlockPos.of(tag.getLong("bbMin")), BlockPos.of(tag.getLong("bbMax")));
 			this.buildOrigin = BlockPos.of(tag.getLong("buildOrigin"));
+			if (tag.contains(net.shadowmage.ancientwarfare.structure.util.SurvivalContent.TAG)) {
+				this.contentPicks = tag.getCompound(net.shadowmage.ancientwarfare.structure.util.SurvivalContent.TAG);
+			}
 			this.incrementDestination();
 		} else {
 			invalid = true;
@@ -127,6 +158,9 @@ public class StructureBuilderTicked extends StructureBuilder {
 		tag.putLong("buildOrigin", buildOrigin.asLong());
 		tag.putLong("bbMin", bb.min.asLong());
 		tag.putLong("bbMax", bb.max.asLong());
+		if (contentPicks != null) {
+			tag.put(net.shadowmage.ancientwarfare.structure.util.SurvivalContent.TAG, contentPicks);
+		}
 	}
 
 	@Override

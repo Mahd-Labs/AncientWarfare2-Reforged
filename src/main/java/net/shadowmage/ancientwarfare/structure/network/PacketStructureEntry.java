@@ -18,6 +18,11 @@ public class PacketStructureEntry extends PacketBase {
 
 	public PacketStructureEntry() {}
 
+	/* the entry as a client decodes it (a snapshot taken when the packet was made) */
+	public StructureEntry getEntry() {
+		return entry;
+	}
+
 	public PacketStructureEntry(String dimension, int cx, int cz, StructureEntry entry) {
 		this.dimension = dimension;
 		this.cx = cx;

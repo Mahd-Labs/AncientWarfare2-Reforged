@@ -34,15 +34,34 @@ public class StructureTemplateManager {
 	private static final HashMap<String, StructureTemplate> remoteTemplates = new HashMap<>();
 	private static volatile boolean remoteServer = false;
 
-	//the store the template lookups read: the remote server's templates while connected to one, else this side's own
+	//the store the template lookups read: the remote server's templates while connected to one and no server runs in
+	//this game, else this side's own. A server (dedicated, or the integrated server of a single player world) always
+	//reads its own store.
 	private static Map<String, StructureTemplate> lookupStore() {
-		return remoteServer ? remoteTemplates : loadedTemplates;
+		return remoteServer && !serverRunning() ? remoteTemplates : loadedTemplates;
 	}
 
+	//a server runs in this game: every lookup is then server-side or shares that server's store (single player)
+	private static boolean serverRunning() {
+		return net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() != null;
+	}
+
+	/*
+	 * a server starts in this game: what a remote server sent on an earlier visit (its templates and its name lists) is
+	 * dropped before the bind pass
+	 */
 	public static void onServerAboutToStart() {
 		remoteServer = false;
 		remoteTemplates.clear();
+		allTemplateNames = new HashSet<>();
+		survivalTemplateNames = new HashSet<>();
 	}
+
+	/*
+	 * the client's request for a template of the remote server (PacketStructureRequest). A field so a game test can see
+	 * whether a lookup would have asked (the game test server cannot send to a server).
+	 */
+	public static java.util.function.Consumer<String> templateRequester = name -> NetworkHandler.sendToServer(new net.shadowmage.ancientwarfare.structure.network.PacketStructureRequest(name));
 
 	//used on client side - only these get synced on log on and then get displayed in structure selection guis, subsequent calls to getTemplate will trigger syncing of the full template detail
 	private static Set<String> allTemplateNames = new HashSet<>();
@@ -51,6 +70,19 @@ public class StructureTemplateManager {
 	private static Set<ITemplateObserver> observers = new HashSet<>();
 
 	public static void addTemplate(StructureTemplate template) {
+		if (template.getValidationSettings() == null) {
+			return;
+		}
+		if (net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() != null) {
+			net.shadowmage.ancientwarfare.structure.util.ContentBinder.bind(template); //at server start the bind pass does this for every template
+		}
+		addBoundTemplate(template);
+	}
+
+	/*
+	 * a template the bind pass has bound already (a mods= template it admitted, ModsTemplates)
+	 */
+	public static void addBoundTemplate(StructureTemplate template) {
 		if (template.getValidationSettings() == null) {
 			return;
 		}
@@ -70,7 +102,31 @@ public class StructureTemplateManager {
 		return net.neoforged.fml.loading.FMLEnvironment.dist.isDedicatedServer();
 	}
 
+	/*
+	 * Fix: a reload (/awstructure reload) replaces every template. Each removal and each new template was sent to every
+	 * player as it happened, one remove and one full template packet per template, all queued at once: with a player
+	 * online a 2 GB server ran out of memory during the reload. While a reload runs nothing is sent; at its end every
+	 * player gets the new name list (the log in packet), which drops the templates its client had, and the client asks
+	 * again for a template when it needs one.
+	 */
+	private static boolean reloading = false;
+
+	public static void beginReload() {
+		reloading = true;
+	}
+
+	public static void endReload() {
+		reloading = false;
+		net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+		if (isDedicatedServer() && server != null) {
+			server.getPlayerList().getPlayers().forEach(StructureTemplateManager::sendTemplateList);
+		}
+	}
+
 	private static void syncTemplateToClient(StructureTemplate template) {
+		if (reloading) {
+			return;
+		}
 		//noinspection ConstantConditions
 		if (isDedicatedServer() && net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() != null && net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer().getPlayerList() != null) {
 			PacketStructure pkt = new PacketStructure();
@@ -84,10 +140,7 @@ public class StructureTemplateManager {
 				.filter(e -> e.getValue().getValidationSettings().isSurvival())
 				.map(Map.Entry::getKey).collect(Collectors.toSet());
 		if (isDedicatedServer()) {
-			PacketStructure pkt = new PacketStructure();
-			pkt.packetData.put(STRUCTURE_LIST_TAG, NBTHelper.getNBTStringList(loadedTemplates.keySet()));
-			pkt.packetData.put("survivalStructures", NBTHelper.getNBTStringList(survivalTemplates));
-			NetworkHandler.sendToPlayer(player, pkt);
+			sendTemplateList(player, survivalTemplates);
 		} else {
 			survivalTemplateNames = survivalTemplates;
 			allTemplateNames = loadedTemplates.keySet();
@@ -102,10 +155,23 @@ public class StructureTemplateManager {
 		remoteTemplates.remove(name);
 	}
 
+	private static void sendTemplateList(ServerPlayer player) {
+		sendTemplateList(player, loadedTemplates.entrySet().stream()
+				.filter(e -> e.getValue().getValidationSettings().isSurvival())
+				.map(Map.Entry::getKey).collect(Collectors.toSet()));
+	}
+
+	private static void sendTemplateList(ServerPlayer player, Set<String> survivalTemplates) {
+		PacketStructure pkt = new PacketStructure();
+		pkt.packetData.put(STRUCTURE_LIST_TAG, NBTHelper.getNBTStringList(loadedTemplates.keySet()));
+		pkt.packetData.put("survivalStructures", NBTHelper.getNBTStringList(survivalTemplates));
+		NetworkHandler.sendToPlayer(player, pkt);
+	}
+
 	public static boolean removeTemplate(String name) {
 		if (loadedTemplates.containsKey(name)) {
 			loadedTemplates.remove(name);
-			if (isDedicatedServer()) {
+			if (isDedicatedServer() && !reloading) {
 				NetworkHandler.sendToAllPlayers(new PacketStructureRemove(name));
 			}
 			return true;
@@ -120,8 +186,10 @@ public class StructureTemplateManager {
 
 	public static Optional<StructureTemplate> getTemplate(String name) {
 		StructureTemplate template = lookupStore().get(name);
-		if (template == null && !isDedicatedServer() && allTemplateNames.contains(name)) {
-			NetworkHandler.sendToServer(new net.shadowmage.ancientwarfare.structure.network.PacketStructureRequest(name));
+		//only a client connected to a remote server asks it for a template; never a server-side lookup (bind pass,
+		//admission of mods= templates, world gen, towns, commands), which before could ask with no connection and throw
+		if (template == null && remoteServer && !serverRunning() && !isDedicatedServer() && allTemplateNames.contains(name)) {
+			templateRequester.accept(name);
 		}
 		return Optional.ofNullable(template);
 	}
@@ -162,8 +230,11 @@ public class StructureTemplateManager {
 		} else if (tag.contains(SYNC_TEMPLATE_TAG)) {
 			getTemplate(tag.getString(SYNC_TEMPLATE_TAG)).ifPresent(StructureTemplateManager::syncTemplateToClient);
 		} else if (tag.contains(STRUCTURE_LIST_TAG)) {
-			//client: the remote server's template list (sent at log in)
+			//client: the remote server's template list (sent at log in and after a reload)
 			remoteServer = true;
+			if (!remoteTemplates.isEmpty()) {
+				net.shadowmage.ancientwarfare.structure.util.StructureClientHooks.get().clearTemplatePreviewCache();
+			}
 			remoteTemplates.clear();
 			allTemplateNames = NBTHelper.getStringSet(tag.getList(STRUCTURE_LIST_TAG, Tag.TAG_STRING));
 			survivalTemplateNames = NBTHelper.getStringSet(tag.getList("survivalStructures", Tag.TAG_STRING));

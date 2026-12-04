@@ -366,9 +366,9 @@ public class WorldGenGameTests {
 		check(helper, sword.is(net.minecraft.world.item.Items.IRON_SWORD) && sword.getDamageValue() == 20 && sword.isEnchanted(), "1.12 damaged enchanted sword became " + sword + " " + sword.getComponents());
 		net.minecraft.world.item.ItemStack coin = net.shadowmage.ancientwarfare.structure.util.LegacyItemStacks.read(net.minecraft.nbt.TagParser.parseTag("{id:\"ancientwarfarenpc:coin\",Count:12b,Damage:0s}"));
 		check(helper, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(coin.getItem()).toString().equals("ancientwarfare:coin") && coin.getCount() == 12, "1.12 npc coin x 12 became " + coin);
-		check(helper, net.shadowmage.ancientwarfare.structure.util.LegacyItemStacks.read(net.minecraft.nbt.TagParser.parseTag("{id:\"ebwizardry:scroll\",Count:1b,Damage:0s}")).isEmpty(), "a stack of a missing mod is not empty");
+		check(helper, net.shadowmage.ancientwarfare.structure.util.LegacyItemStacks.read(net.minecraft.nbt.TagParser.parseTag("{id:\"aw_test:gone_scroll\",Count:1b,Damage:0s}")).isEmpty(), "a stack of a missing mod with no row is not empty");
 
-		CompoundTag chest = net.minecraft.nbt.TagParser.parseTag("{id:\"minecraft:chest\",Items:[{Slot:3b,id:\"minecraft:wool\",Count:5b,Damage:14s},{Slot:4b,id:\"harvestcraft:barleyitem\",Count:2b,Damage:0s}],ownerMost:5L,ownerLeast:7L}");
+		CompoundTag chest = net.minecraft.nbt.TagParser.parseTag("{id:\"minecraft:chest\",Items:[{Slot:3b,id:\"minecraft:wool\",Count:5b,Damage:14s},{Slot:4b,id:\"aw_test:gone_barley\",Count:2b,Damage:0s}],ownerMost:5L,ownerLeast:7L}");
 		net.shadowmage.ancientwarfare.structure.util.LegacyItemStacks.upgradeNbt(chest);
 		check(helper, chest.getList("Items", 10).size() == 1, "the stack of the missing mod was not removed: " + chest);
 		BlockPos pos = new BlockPos(3, 2, 3);

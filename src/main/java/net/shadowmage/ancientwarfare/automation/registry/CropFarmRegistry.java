@@ -88,6 +88,11 @@ public class CropFarmRegistry {
 		}
 
 		@Override
+		public Runnable saveState() {
+			return net.shadowmage.ancientwarfare.core.registry.RegistryRollback.save(tillableBlocks, soilBlocks, crops);
+		}
+
+		@Override
 		public void parse(JsonObject json) {
 			JsonArray tillables = GsonHelper.getAsJsonArray(json, "tillable_mapping");
 
@@ -107,6 +112,11 @@ public class CropFarmRegistry {
 		@Override
 		public String getName() {
 			return "crop_blocks";
+		}
+
+		@Override
+		public Runnable saveState() {
+			return net.shadowmage.ancientwarfare.core.registry.RegistryRollback.save(tillableBlocks, soilBlocks, crops);
 		}
 
 		@Override
@@ -167,6 +177,11 @@ public class CropFarmRegistry {
 		@Override
 		public String getName() {
 			return "soil_blocks";
+		}
+
+		@Override
+		public Runnable saveState() {
+			return net.shadowmage.ancientwarfare.core.registry.RegistryRollback.save(tillableBlocks, soilBlocks, crops);
 		}
 
 		@Override

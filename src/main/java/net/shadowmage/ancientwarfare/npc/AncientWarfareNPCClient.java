@@ -142,6 +142,18 @@ public final class AncientWarfareNPCClient {
 			if (net.shadowmage.ancientwarfare.core.util.ShowcaseHooks.isEnabled()) {
 				registerShowcaseVariants();
 			}
+			//the skins of config/ancientwarfare/npc/skins (1.12 loaded them on the client only, so does this)
+			net.shadowmage.ancientwarfare.npc.skin.NpcSkinManager.loadConfigSkins(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("ancientwarfare").resolve("npc").resolve("skins"),
+					(texture, in) -> {
+						try {
+							com.mojang.blaze3d.platform.NativeImage image = com.mojang.blaze3d.platform.NativeImage.read(in);
+							net.minecraft.client.Minecraft.getInstance().getTextureManager().register(texture, new net.minecraft.client.renderer.texture.DynamicTexture(image));
+							return true;
+						}
+						catch (java.io.IOException e) {
+							return false;
+						}
+					});
 		});
 	}
 

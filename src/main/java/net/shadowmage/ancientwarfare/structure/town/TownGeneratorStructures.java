@@ -47,6 +47,9 @@ class TownGeneratorStructures {
 				WorldStructureGenerator.sprinkleSnow(gen.world, gen.maximalBounds, 0);
 				gen.generateVillagers();
 				CapitalHallPlacer.placeForTown(gen);
+				if (gen.onBuilt != null) {
+					gen.onBuilt.run();
+				}
 			}
 
 			@Override
@@ -159,12 +162,12 @@ class TownGeneratorStructures {
 	private static void generateLamps(List<TownPartBlock> blocks, TownStructureEntry templateToGenerate, final TownGenerator gen) {
 		StructureTemplateManager.getTemplate(templateToGenerate.templateName).ifPresent(lamp -> {
 			for (TownPartBlock block : blocks) {
-				generateLamps(gen.world, block, lamp, gen.structureDoors);
+				generateLamps(gen, block, lamp, gen.structureDoors);
 			}
 		});
 	}
 
-	private static void generateLamps(Level world, TownPartBlock block, StructureTemplate lamp, List<BlockPos> doors) {
+	private static void generateLamps(TownGenerator gen, TownPartBlock block, StructureTemplate lamp, List<BlockPos> doors) {
 		Direction xDir = block.quadrant.getXDir();
 		Direction zDir = block.quadrant.getZDir();
 		int xStart;
@@ -209,33 +212,34 @@ class TownGeneratorStructures {
 		if (block.hasRoadBorder(Direction.NORTH)) {
 			for (int xBit = 0; xBit <= xBits; xBit++) {
 				x = xBit * xMove + xStart;
-				generateLamp(world, lamp, doors, x, block.bb.min.getY(), block.bb.min.getZ() + lampOffset, Direction.EAST);
+				generateLamp(gen, lamp, doors, x, block.bb.min.getY(), block.bb.min.getZ() + lampOffset, Direction.EAST);
 			}
 		}
 
 		if (block.hasRoadBorder(Direction.SOUTH)) {
 			for (int xBit = 0; xBit <= xBits; xBit++) {
 				x = xBit * xMove + xStart;
-				generateLamp(world, lamp, doors, x, block.bb.min.getY(), block.bb.max.getZ() - lampOffset, Direction.EAST);
+				generateLamp(gen, lamp, doors, x, block.bb.min.getY(), block.bb.max.getZ() - lampOffset, Direction.EAST);
 			}
 		}
 
 		if (block.hasRoadBorder(Direction.WEST)) {
 			for (int zBit = 0; zBit <= zBits; zBit++) {
 				z = zBit * zMove + zStart;
-				generateLamp(world, lamp, doors, block.bb.min.getX() + lampOffset, block.bb.min.getY(), z, Direction.EAST);
+				generateLamp(gen, lamp, doors, block.bb.min.getX() + lampOffset, block.bb.min.getY(), z, Direction.EAST);
 			}
 		}
 
 		if (block.hasRoadBorder(Direction.EAST)) {
 			for (int zBit = 0; zBit <= zBits; zBit++) {
 				z = zBit * zMove + zStart;
-				generateLamp(world, lamp, doors, block.bb.max.getX() - lampOffset, block.bb.min.getY(), z, Direction.EAST);
+				generateLamp(gen, lamp, doors, block.bb.max.getX() - lampOffset, block.bb.min.getY(), z, Direction.EAST);
 			}
 		}
 	}
 
-	private static void generateLamp(Level world, StructureTemplate template, List<BlockPos> doors, int x, int y, int z, Direction streetSide) {
+	private static void generateLamp(TownGenerator gen, StructureTemplate template, List<BlockPos> doors, int x, int y, int z, Direction streetSide) {
+		Level world = gen.world;
 		if (checkForNeighboringDoor(doors, x, z, streetSide.getOpposite())) {
 			return;
 		}
@@ -253,7 +257,7 @@ class TownGeneratorStructures {
 			}
 		}
 
-		WorldGenTickHandler.INSTANCE.addStructureForGeneration(new StructureBuilder(world, template, net.minecraft.core.Direction.SOUTH, pos));
+		gen.queuePiece(new StructureBuilder(world, template, net.minecraft.core.Direction.SOUTH, pos));
 	}
 
 	private static boolean checkForNeighboringDoor(List<BlockPos> doors, int x, int z, Direction dir) {
@@ -348,7 +352,7 @@ class TownGeneratorStructures {
 		bb.add(0, -template.getOffset().getY(), 0);
 		gen.structureDoors.add(buildKey);
 		gen.placedPieces.add(new TownGenerator.PlacedPiece(template.name, bb, (face.get2DDataValue() + 2) % 4, template.getSize(), new BlockPos(buildKey.getX(), gen.townBounds.min.getY(), buildKey.getZ()), face, gen.uniqueTemplatesToGenerate.contains(template)));
-		WorldGenTickHandler.INSTANCE.addStructureForGeneration(new StructureBuilder(gen.world, template, face, buildKey, bb));
+		gen.queuePiece(new StructureBuilder(gen.world, template, face, buildKey, bb));
 	}
 
 	/*

@@ -57,6 +57,11 @@ public class ManualContentRegistry {
 		}
 
 		@Override
+		public Runnable saveState() {
+			return net.shadowmage.ancientwarfare.core.registry.RegistryRollback.save(englishCategoryContents, categoryContents);
+		}
+
+		@Override
 		public void parse(JsonObject json) {
 			String lang = GsonHelper.getAsString(json, "lang").toLowerCase();
 			String currentLang = currentLanguage.get();

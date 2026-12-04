@@ -168,6 +168,11 @@ public class StructureTemplate {
 		return "name: " + name + "\n" + "size: " + size.getX() + ", " + size.getY() + ", " + size.getZ() + "\n" + "buildKey: " + offset.getX() + ", " + offset.getY() + ", " + offset.getZ();
 	}
 
+	/* the bind pass changed rules: the resource list is built again when asked */
+	public void clearResourceList() {
+		resourceList = null;
+	}
+
 	public List<BuildResource> getResourceList() {
 		if (resourceList == null) {
 			List<BuildResource> allResources = new ArrayList<>();
@@ -261,6 +266,9 @@ public class StructureTemplate {
 			StructurePluginManager.INSTANCE.getRuleByName(ruleData.getString("pluginName")).ifPresent(
 					rule -> {
 						rule.parseRule(ruleData);
+						//the rule's own number, as the text parse sets it (StructurePluginManager): the preview of a
+						//survival build looks its stored stand-ins up by it (SurvivalContent)
+						rule.ruleNumber = ruleData.getInt("ruleNumber");
 						//noinspection unchecked
 						ret.put(ruleData.getInt("ruleNumber"), (T) rule);
 					}
@@ -327,6 +335,11 @@ public class StructureTemplate {
 		}
 
 		public BuildResource() {}
+
+		/* a resource that is only consumed (content mapping stand-ins of a survival build, SurvivalContent) */
+		public static BuildResource consumeOnly(ItemStack stackRequired) {
+			return new BuildResource(stackRequired);
+		}
 
 		public ItemStack getStackRequired() {
 			return stackRequired;

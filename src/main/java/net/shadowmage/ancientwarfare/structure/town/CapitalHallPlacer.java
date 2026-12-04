@@ -294,6 +294,11 @@ public final class CapitalHallPlacer {
 				level.invalidateCapabilities(cell);
 			}
 		}
+		if (!level.isClientSide) {
+			//clients read the hall position and holder from the entry for the chest lock and the dig slow-down
+			net.shadowmage.ancientwarfare.core.network.NetworkHandler.sendToAllPlayers(new net.shadowmage.ancientwarfare.structure.network.PacketStructureEntry(
+					net.shadowmage.ancientwarfare.structure.gamedata.StructureMap.dim(level), entry.getChunkX(), entry.getChunkZ(), entry));
+		}
 	}
 
 	/* a standing hall whose saved area is not the town's capital area (saved by an older build) gets the area */

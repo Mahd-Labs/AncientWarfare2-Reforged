@@ -19,7 +19,7 @@ import net.shadowmage.ancientwarfare.structure.util.BlockStateProperties;
 import net.shadowmage.ancientwarfare.structure.util.RotationLimit;
 import net.shadowmage.ancientwarfare.structure.util.WoodVariantHelper;
 
-public class BlockStool extends BlockSeat {
+public class BlockStool extends BlockSeat implements net.shadowmage.ancientwarfare.structure.block.LiquidProof {
 	private static final Vec3 SEAT_OFFSET = new Vec3(0.5, 0.35, 0.5);
 	private static final AABB STOOL_AABB = new AABB(3 / 16D, 0D, 3 / 16D, 13 / 16D, 9 / 16D, 13 / 16D);
 

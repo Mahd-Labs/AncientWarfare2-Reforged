@@ -36,7 +36,7 @@ import static net.shadowmage.ancientwarfare.core.render.property.CoreProperties.
 import static net.shadowmage.ancientwarfare.core.render.property.CoreProperties.VISIBLE;
 import static net.shadowmage.ancientwarfare.structure.util.BlockStateProperties.VARIANT;
 
-public class BlockChair extends BlockSeat implements EntityBlock {
+public class BlockChair extends BlockSeat implements EntityBlock, net.shadowmage.ancientwarfare.structure.block.LiquidProof {
 	private static final Vec3 SEAT_OFFSET = new Vec3(0.5, 0.47, 0.5);
 
 	public BlockChair() {

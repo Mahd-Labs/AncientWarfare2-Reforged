@@ -189,6 +189,11 @@ public class SmoothingMatrix {
 		world.setBlockAndUpdate(smoothedPos, point.getBlockState());
 	}
 
+	/* world generation: the point keeps its terrain (it is not levelled when the matrix is applied) */
+	public void keepNatural(SmoothingPoint point) {
+		typePoints.get(PointType.SMOOTHED_BORDER).remove(point);
+	}
+
 	public BlockPos getMinPos() {
 		return minPos;
 	}

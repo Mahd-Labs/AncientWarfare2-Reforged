@@ -47,6 +47,9 @@ public class TileProtectionFlag extends TileFlag {
 			owner = Owner.deserializeFromNBT(tag.getCompound(OWNER_TAG));
 			playerProfile = net.shadowmage.ancientwarfare.structure.util.ProfileHelper.readGameProfile(tag.getCompound(PLAYER_PROFILE_TAG));
 		}
+		if (!isRemoved()) {
+			recordInStructure(); //a claimed flag placed from its item gets its owner after it was added
+		}
 	}
 
 	@Override
@@ -63,11 +66,37 @@ public class TileProtectionFlag extends TileFlag {
 	public void clearRemoved() {
 		super.clearRemoved();
 		StructureMap.get(level).getStructureAt(level, worldPosition).ifPresent(structure -> {
+			boolean changed = !level.isClientSide && structure.recordFlag(worldPosition, owner);
 			if (!structure.getProtectionFlagPos().equals(worldPosition)) {
 				structure.setProtectionFlagPos(worldPosition);
-				if (!level.isClientSide) {
-					NetworkHandler.sendToAllPlayers(new PacketStructureEntry(StructureMap.dim(level), structure.getChunkX(), structure.getChunkZ(), structure));
-				}
+				changed = !level.isClientSide;
+			}
+			if (changed) {
+				NetworkHandler.sendToAllPlayers(new PacketStructureEntry(StructureMap.dim(level), structure.getChunkX(), structure.getChunkZ(), structure));
+			}
+		});
+	}
+
+	/* the structure's flag record follows this flag's claim (server side), clients get the entry again when it changed */
+	private void recordInStructure() {
+		if (level == null || level.isClientSide) {
+			return;
+		}
+		StructureMap.get(level).getStructureAt(level, worldPosition).ifPresent(structure -> {
+			if (structure.recordFlag(worldPosition, owner)) {
+				NetworkHandler.sendToAllPlayers(new PacketStructureEntry(StructureMap.dim(level), structure.getChunkX(), structure.getChunkZ(), structure));
+			}
+		});
+	}
+
+	/* the flag block is gone (broken or replaced, not a chunk unload): the structure forgets it */
+	public static void forget(net.minecraft.world.level.Level level, BlockPos pos) {
+		if (level.isClientSide) {
+			return;
+		}
+		StructureMap.get(level).getStructureAt(level, pos).ifPresent(structure -> {
+			if (structure.forgetFlag(pos)) {
+				NetworkHandler.sendToAllPlayers(new PacketStructureEntry(StructureMap.dim(level), structure.getChunkX(), structure.getChunkZ(), structure));
 			}
 		});
 	}
@@ -110,6 +139,7 @@ public class TileProtectionFlag extends TileFlag {
 				return;
 			}
 			setOwner(player, player.getGameProfile());
+			recordInStructure();
 			level.playSound(null, worldPosition, AWStructureSounds.PROTECTION_FLAG_CLAIM.get(), SoundSource.BLOCKS, 1, 1);
 			setChanged();
 			BlockTools.notifyBlockUpdate(this);
@@ -118,6 +148,7 @@ public class TileProtectionFlag extends TileFlag {
 		if (ConquerHelper.checkBBConquered(player, st.getBB())) {
 			turnOffSoundBlocks(st);
 			setOwner(player, player.getGameProfile());
+			recordInStructure();
 			st.setConquered();
 			net.shadowmage.ancientwarfare.npc.gamedata.ScoutReport.claimed(level); //town hall structure lists drop it at once
 			String key = net.shadowmage.ancientwarfare.npc.gamedata.PopulationCap.claimKey(level, st.getBB().min.getX(), st.getBB().min.getY(), st.getBB().min.getZ(), st.getName());
@@ -126,7 +157,13 @@ public class TileProtectionFlag extends TileFlag {
 			boolean takenByOther = player instanceof net.minecraft.server.level.ServerPlayer sp
 					&& net.shadowmage.ancientwarfare.npc.gamedata.PopulationCap.takenByOther(sp, key, st.getValue());
 			if (!takenByOther) {
-				player.displayClientMessage(Component.translatable("gui.ancientwarfarestructure.structure_conquered", st.getName()), true);
+				Component line = Component.translatable("gui.ancientwarfarestructure.structure_conquered", st.getName());
+				int left = net.shadowmage.ancientwarfare.structure.StructureHooks.flagsLeftFor(level, st, player);
+				if (left > 0) {
+					//conquered, but its chests stay locked until every flag is the claimer's side's
+					line = line.copy().append(Component.translatableWithFallback("gui.ancientwarfarestructure.flags_left", ". Flags left before its chests open: %s", left));
+				}
+				player.displayClientMessage(line, true);
 			}
 			level.playSound(null, worldPosition, AWStructureSounds.PROTECTION_FLAG_CLAIM.get(), SoundSource.BLOCKS, 1, 1);
 			if (player instanceof net.minecraft.server.level.ServerPlayer claimer) {

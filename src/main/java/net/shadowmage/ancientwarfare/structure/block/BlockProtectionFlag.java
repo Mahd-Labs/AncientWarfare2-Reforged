@@ -33,6 +33,14 @@ public class BlockProtectionFlag extends BlockFlag implements EntityBlock {
 	}
 
 	@Override
+	protected void onRemove(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+		if (!state.is(newState.getBlock())) {
+			TileProtectionFlag.forget(level, pos);
+		}
+		super.onRemove(state, level, pos, newState, movedByPiston);
+	}
+
+	@Override
 	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
 		return new TileProtectionFlag(pos, state);
 	}

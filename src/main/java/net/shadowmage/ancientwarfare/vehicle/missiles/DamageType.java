@@ -29,6 +29,11 @@ public final class DamageType {
 		return ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(AncientWarfareVehicles.MOD_ID, name));
 	}
 
+	/* damage of a siege missile (any of the four kinds) */
+	public static boolean isMissile(DamageSource source) {
+		return source.is(MISSILE) || source.is(MISSILE_FIRE) || source.is(MISSILE_EXPLOSIVE) || source.is(MISSILE_FIRE_EXPLOSIVE);
+	}
+
 	public static DamageSource causeEntityMissileDamage(Level world, @Nullable Entity attacker, boolean fire, boolean expl) {
 		ResourceKey<net.minecraft.world.damagesource.DamageType> key = fire ? (expl ? MISSILE_FIRE_EXPLOSIVE : MISSILE_FIRE) : (expl ? MISSILE_EXPLOSIVE : MISSILE);
 		return new DamageSource(world.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key), attacker);

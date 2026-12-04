@@ -162,14 +162,17 @@ public interface IStructureHooks {
 		AABB getAABB();
 
 		/*
-		 * WorldTools.getTile(world, structure.getProtectionFlagPos(), TileProtectionFlag.class) is present
+		 * a capital town with its hall, or a structure with a protection flag (saved record, else the loaded chunks)
 		 */
 		boolean hasProtectionFlag(Level level);
 
 		/*
-		 * WorldTools.getTile(world, structure.getProtectionFlagPos(), TileProtectionFlag.class)
-		 *   .map(t -> t.shouldProtectAgainst(player)) ; false when there is no flag tile
+		 * a capital town with its hall: the hall is not held by the player's side. Any other structure: some flag of it
+		 * (its saved flag record) is not claimed by the player or his side. false when there is no flag
 		 */
 		boolean flagProtectsAgainst(Level level, Player player);
+
+		/* the action bar line for a player the protection keeps out: how to get in */
+		net.minecraft.network.chat.Component lockLine(Level level, Player player);
 	}
 }

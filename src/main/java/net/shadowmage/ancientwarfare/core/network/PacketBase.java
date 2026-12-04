@@ -26,6 +26,8 @@ public abstract class PacketBase implements CustomPacketPayload {
 
 	static final class Registration<T extends PacketBase> {
 		Direction direction = Direction.BOTH;
+		/* an optional payload: a client or server without it still connects, and it is never sent to them */
+		boolean optional = false;
 		final int id;
 		final Class<T> clz;
 		final Supplier<T> factory;
@@ -119,6 +121,21 @@ public abstract class PacketBase implements CustomPacketPayload {
 	public static <T extends PacketBase> void registerPacketType(int typeNum, Class<T> packetClz, Supplier<T> instantiate, Direction direction) {
 		registerPacketType(typeNum, packetClz, instantiate);
 		packetTypes.get(typeNum).direction = direction;
+	}
+
+	/*
+	 * a server-to-client packet a client may lack (older versions): registered as an optional payload, so the connection
+	 * is not refused, and sendToPlayer skips players without its channel. No protocol version change.
+	 */
+	public static <T extends PacketBase> void registerOptionalClientPacketType(int typeNum, Class<T> packetClz, Supplier<T> instantiate) {
+		registerPacketType(typeNum, packetClz, instantiate, Direction.TO_CLIENT);
+		packetTypes.get(typeNum).optional = true;
+	}
+
+	/* test support: whether a packet class is registered as an optional payload */
+	public static boolean isOptional(Class<? extends PacketBase> clz) {
+		Registration<?> reg = packetIDs.get(clz);
+		return reg != null && reg.optional;
 	}
 
 	public PacketBase() {

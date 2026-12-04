@@ -377,7 +377,32 @@ public class StructureBuilder implements IStructureBuilder {
 		if (destination.getY() <= world.getMinBuildHeight()) { //1.12: y <= 0
 			return;
 		}
+		if (rule instanceof net.shadowmage.ancientwarfare.structure.api.TemplateRuleBlock block && block.getContentChoice() != null) {
+			//content mapping tiers 2 and 3: the stand-in picked for this structure (and position, in a blend)
+			long key = contentKey(block.getContentChoice().cls());
+			placeBlock(destination, BlockTools.rotateFacing(block.pickContentState(key, destination), turns), 0);
+			return;
+		}
 		rule.handlePlacement(world, turns, destination, this);
+	}
+
+	/*
+	 * the position content mapping picks are keyed on: the build origin, or the town centre for the pieces of a town
+	 */
+	private BlockPos contentOrigin;
+
+	public StructureBuilder withContentOrigin(BlockPos origin) {
+		contentOrigin = origin;
+		return this;
+	}
+
+	@Override
+	public long contentKey(String cls) {
+		return net.shadowmage.ancientwarfare.structure.util.ContentPicker.key(net.shadowmage.ancientwarfare.structure.util.ContentPicker.worldSeed(world), template.name, contentOrigin(), cls);
+	}
+
+	public BlockPos contentOrigin() {
+		return contentOrigin == null ? buildOrigin : contentOrigin;
 	}
 
 	void incrementDestination() {

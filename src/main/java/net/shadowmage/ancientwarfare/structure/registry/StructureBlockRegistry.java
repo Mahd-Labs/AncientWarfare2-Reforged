@@ -75,6 +75,11 @@ public class StructureBlockRegistry {
 		}
 
 		@Override
+		public Runnable saveState() {
+			return net.shadowmage.ancientwarfare.core.registry.RegistryRollback.save(STATE_TO_ITEM, STATE_TO_REMAINING_ITEM, STATE_PASS);
+		}
+
+		@Override
 	public void parse(JsonObject json) {
 			STATE_TO_ITEM.putAll(JsonHelper.mapFromObjectArray(GsonHelper.getAsJsonArray(json, "blockstate_to_item"),
 					BLOCK_PROPERTY, "item", JsonHelper::getBlockStateMatcher, JsonHelper::getItemStack));

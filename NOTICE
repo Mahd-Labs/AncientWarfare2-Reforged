@@ -13,7 +13,7 @@ Modification notice (GNU GPL v3, section 5(a))
 
 This program is a modified version of Ancient Warfare 2 by Shadowmage, P3pp3rF1y and contributors, taken from
 P3pp3rF1y/AncientWarfare2 (https://github.com/P3pp3rF1y/AncientWarfare2, branch 1.12.x, commit 446b7db,
-21 August 2021). Modified from 13 November 2026 to 29 November 2026:
+21 August 2021). Modified from 13 November 2026 to 3 December 2026:
 - all code ported from Minecraft 1.12.2 / Forge to Minecraft 1.21.1 / NeoForge 21.1 (largely by AI agents, see
   AI_DISCLOSURE.md); the five 1.12 mods are one mod with the id "ancientwarfare";
 - left out: mobile siege vehicles, boats, battering ram, chest cart, vehicle upgrades and armour;

@@ -30,7 +30,7 @@ import java.util.Map;
 import static net.shadowmage.ancientwarfare.core.render.property.CoreProperties.FACING;
 import static net.shadowmage.ancientwarfare.core.render.property.CoreProperties.VISIBLE;
 
-public class BlockGibbet extends BlockBaseStructure {
+public class BlockGibbet extends BlockBaseStructure implements net.shadowmage.ancientwarfare.structure.block.LiquidProof {
 	private static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
 
 	public BlockGibbet() {

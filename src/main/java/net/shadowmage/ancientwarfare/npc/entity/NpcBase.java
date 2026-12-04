@@ -569,12 +569,23 @@ public abstract class NpcBase extends PathfinderMob implements IEntityWithComple
 		if (isSleeping()) { // prevent suffocation damage (allows bunk beds and such)
 			return false;
 		}
-		if (source.getEntity() != null && !canBeAttackedBy(source.getEntity())) {
+		if (source.getEntity() != null && !canBeAttackedBy(source.getEntity()) && !friendlyFireMissile(source)) {
 			return false;
 		}
 		if (!level().isClientSide)
 			processPreDamageLogic(source, damage);
 		return super.hurt(source, damage);
+	}
+
+	/*
+	 * Fix: with allow_friendly_fire on, a siege missile hurts its own side's NPCs, as the setting says. Before, this
+	 * NPC's own refusal (same faction, owner, team or friend) still turned the damage away and the missile stopped on it
+	 * without effect. Melee, arrows and all other damage keep the refusal, and with the setting off the missile never
+	 * gets here for its own side (Ammo.shouldEffectEntity spares it and it flies on).
+	 */
+	private static boolean friendlyFireMissile(DamageSource source) {
+		return net.shadowmage.ancientwarfare.vehicle.config.AWVehicleStatics.generalSettings.allowFriendlyFire
+				&& net.shadowmage.ancientwarfare.vehicle.missiles.DamageType.isMissile(source);
 	}
 
 	private void processPreDamageLogic(DamageSource source, float damage) {

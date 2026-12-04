@@ -56,6 +56,7 @@ public class BlockStructureBuilder extends BlockBaseStructure implements EntityB
 				.ifPresent(t -> ItemTools.setTag(drop, new NBTBuilder()
 						.setString("structureName", t.getBuilder().getTemplate().name)
 						.setTag("progress", t.getBuilder().serializeProgressData())
+						.setTag(net.shadowmage.ancientwarfare.structure.util.SurvivalContent.TAG, t.getBuilder().getContentPicks())
 						.build()));
 		drops.add(drop);
 	}

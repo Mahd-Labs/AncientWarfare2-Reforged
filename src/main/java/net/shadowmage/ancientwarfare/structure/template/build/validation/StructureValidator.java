@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
 import static net.shadowmage.ancientwarfare.structure.template.build.validation.properties.StructureValidationProperties.*;
 
 public abstract class StructureValidator {
-	private static final int CLEAR_TREE_MAX_BORDER_DISTANCE = 10;
+	static final int CLEAR_TREE_MAX_BORDER_DISTANCE = 10;
 	public final StructureValidationType validationType;
 
 	private boolean riverBiomeChecked = false;
@@ -124,6 +124,11 @@ public abstract class StructureValidator {
 	 * after validation, do any necessary clearing or leveling/etc
 	 */
 	public abstract void preGeneration(Level world, BlockPos pos, Direction face, StructureTemplate template, StructureBB bb);
+
+	/* world generation's builder (StructureBuilderWorldGen, instant placement): the preparation for a world-gen site */
+	public void preGenerationWorldGen(Level world, BlockPos pos, Direction face, StructureTemplate template, StructureBB bb) {
+		preGeneration(world, pos, face, template, bb);
+	}
 
 	public void postGeneration(Level world, BlockPos origin, StructureBB bb, StructureTemplate template) {
 
@@ -320,6 +325,21 @@ public abstract class StructureValidator {
 
 	int getMaxLeveling() {
 		return getPropertyValue(MAX_LEVELING);
+	}
+
+	/* world generation: how far outside the footprint preparing the site may change blocks; the structure overlap check grows the box by this */
+	public int getWorldGenReach() {
+		return getBorderSize();
+	}
+
+	/* world generation: the reach checks span the full build height (preparation writes above and below the box) */
+	public boolean worldGenReachIsFullHeight() {
+		return false;
+	}
+
+	/* world generation: the same for the town check (0 = the bare box, as in 1.12) */
+	public int getWorldGenTownReach() {
+		return 0;
 	}
 
 	public int getBorderSize() {

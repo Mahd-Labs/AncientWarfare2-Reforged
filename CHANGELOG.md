@@ -1,5 +1,246 @@
 # Changelog
 
+## 2.7.0-reforged.2.0.0-beta.3 (beta, 2026-12-03)
+
+- Worlds, clients and servers of 2.0.0-beta.2 work with beta 3 as they are. The network version is unchanged (3), so a
+  beta 2 client can join a beta 3 server and the other way round.
+- Structure templates (issue 7): a biome name that does not exist in the game (biomes of 1.12 mods, or of mods that are not
+  installed) is filled by kind instead of being skipped silently. The kinds are biome tags (all of these, any of
+  those, none of these) in the new registry file `registry/structure/substitutions.json`, section `biomes`, with a
+  row for each of the 51 old Biomes O' Plenty names, so for example `biomesoplenty:dead_swamp` takes every biome
+  tagged `c:is_swamp`. A name that exists is used exactly as before. An owner's copy in
+  `config/ancientwarfare/registry/structure/substitutions.json` needs only the rows it changes: they replace the
+  built-in rows of the same name. A biome list may also name a tag (`#c:is_swamp`). New structure setting
+  `structure_biomes_mod_fill` (on): templates that list vanilla biomes also take modded biomes of the same kind,
+  never other vanilla biomes. One log line at server start counts the missing names, and `/awstructure missing
+  [biomes] [name]` lists them with what each became and the templates that name it. Only new chunks are affected.
+- Structure templates: a block, item or entity of a mod whose current version renamed it (or moved it to a new
+  namespace) is placed under its new id instead of being left out. The rows are in the new registry file
+  `registry/structure/content_map.json`, sections `blocks`, `items` and `entities`. The first rows are the same mod's
+  own renames, for example Ice and Fire Community Edition (`goldpile` -> `gold_pile`, `firedragon` -> `fire_dragon`),
+  Pam's HarvestCraft 2 and Reliquary Reincarnations. An id that exists is never changed. 1.12 block properties the new
+  block does not have are dropped. An owner's copy in `config/ancientwarfare/registry/structure/content_map.json`
+  needs only the rows it changes. New structure setting `content_mapping_enabled` (on). The start-up line now also
+  counts missing blocks, items and entities, and `/awstructure missing [biomes|blocks|items|entities] [id]` lists
+  them with what each became or why it was skipped. Placed structures are never changed.
+- Structure templates: a block of a mod that is not installed and has no renamed id takes a stand-in from another
+  current mod (tier 2) or a vanilla one (tier 3), from the new `block_classes` section of `content_map.json`. One
+  stand-in per structure, and per town for every house of a town, picked from the world seed and the position. Blends
+  such as burnt lair ground mix their blocks per position. Facing, axis, half, waterlogged and layers are kept, crop age
+  is scaled. Treasure piles without Ice and Fire become carpet, never gold or iron blocks. New structure setting
+  `content_mod_priority` (empty): the mods listed first win over the seeded pick.
+- Structure templates: an entity of a mod that is not installed and has no renamed id takes a stand-in from another
+  current mod or, for low-risk kinds (birds, small sea life, vermin, wild animals, undead soldiers, raiders,
+  spiders and creepers, reptiles, traders), a vanilla one, from the new `entity_classes` section of `content_map.json`.
+  A stand-in must be of the same kind (boss, hostile or peaceful), of a strength within 2 and no larger. Ghasts, giants,
+  withers, ender dragons and wardens are never used. Dragons without Ice and Fire are not placed. One pick per
+  structure. The stand-in keeps the name, persistence, NoAI and equipment, with its health up to its own maximum.
+  Mob spawners of missing mobs spawn the same stand-in, fewer at a time when it is stronger.
+- Structure templates: a creature stand-in may be slightly larger than the old creature. New structure setting
+  `content_size_margin` (0.2): how many blocks wider or taller it may be. 0 is the strict check of before. Goblins,
+  orcs, dwarves, demons and other raiders of the old mods now find a stand-in.
+- Structure templates: no vanilla stand-in of value for missing magic furniture, gems or spawners either (no
+  enchanting tables, lodestones, respawn anchors, ores or spawners). The walls and street lamps of a town take the same
+  stand-ins as its houses. A missing lantern that hung from a ceiling hangs.
+- Structure templates: an Ice and Fire dragon placed under its Community Edition id keeps its colour from the 1.12
+  template (the old number becomes CE's colour name).
+- Structure templates: the mob spawners of Ancient Warfare in templates take the same new ids and stand-ins as the
+  templates' own creatures. A 1.12 Ice and Fire dragon spawner spawns the Community Edition dragon, in its colour,
+  instead of nothing. A stand-in never spawns more strength than the old mob did.
+- Structure templates: items of a mod that is not installed and has no renamed id (in the hands and armour of
+  creatures, in the trades of traders, in chests with loot settings, and in all chests with `content_loot_fill` off) take a plain stand-in of the same kind from another mod or vanilla, never one worth more than the old
+  item and never anything of value (ores, ingots, nuggets, gems, enchanted books, experience, diamond or netherite gear,
+  totems and other rare finds). Armour stand-ins are worn in the same slot, and missing equipment no longer moves the
+  rest into other slots. A 1.12 spawn egg of a missing mob becomes the egg of its stand-in instead of a wither egg.
+  Stand-ins stay common: spell loot becomes paper or a book (no blaze rods), bombs become snowballs (no TNT or fire
+  charges), and an item whose worth is not known counts as common. Lost compasses no longer turn into clocks.
+- Structure templates: a template made for a mod that is not installed now loads when every one of its missing blocks,
+  creatures and items has a renamed id or a stand-in from another installed mod. A vanilla stand-in alone never lets it
+  in. A pack maker can keep a template out with a pin in content_map.json, and /awstructure missing templates says
+  which templates loaded and why each other one stayed out.
+- Survival builds: a template block that takes a stand-in (from another mod or vanilla) is now listed in the drafting
+  station's resources, drawn in the structure builder's preview and placed by the builder. Before, the survival builder
+  left those blocks out. The stand-in is picked once when the template is chosen at the drafting station and kept with
+  the builder, so adding or removing a mod halfway through a build does not mix two mods' blocks. A picked block whose
+  mod was removed is left out.
+- Flowing water no longer washes away protection flags, decorative flags, fire pits, statues, altar candles, chairs,
+  stools, tribal chairs, gibbets and coin stacks. In 1.12 water stopped at them, and in 2.0 a flag under water could
+  vanish before anyone claimed it.
+- Structure templates: flowing water and lava no longer wash away Ancient Warfare mob spawners (three spawners under
+  the moat of the Count's castle were lost on a running server).
+- New operator command `/awtown generate <town> [<x> <z>]` generates a whole town where you stand (or at x z) through
+  the same town generator as world generation, walls, buildings and the capital hall of a faction capital included.
+  It says when it starts and when the town is finished, and the capital can be cleared and claimed at its hall like a
+  generated one. It skips the biome and dimension lists, the spawn protection range, the distance to other towns and
+  the town generation setting, but refuses an unloaded place, a place without ground and an area where a structure or
+  town stands or is within 25 blocks. `/awtown list` names the town templates.
+- Siege weapons manned by faction NPCs now hurt NPCs of the factions they are hostile to. Before, a faction crew took
+  every faction NPC for a friend, so its bolts and shots did nothing to them and vanished silently. A crew still spares
+  its own faction and the factions it is at peace with and, with friendly fire off, a player's crew still spares that
+  player's NPCs and friends. A shot that
+  spares someone now flies on past them and can hit an enemy or a wall behind (all ammunition, not only bolts).
+- Factions: no faction was hostile to the lizardmen, while the lizardmen were hostile to most factions. The faction
+  table wrote their name as "lizardmen" instead of "lizardman" (since 1.12). Now the factions that are hostile to
+  them by the table fight them. A config copy of `registry/npc/factions.json` that still says "lizardmen" keeps working
+  as before, and the server log names the unknown faction.
+- `/awstructure reload` no longer runs a server out of memory when players are online. The reload sent every player
+  each removed template and each new one in full as it went, over a thousand of each at once. Now the players get the
+  new list of template names when the reload is done, and a client fetches a template again when it needs it.
+- Resource packs (issue 8): adding or removing a resource pack (or any resource reload after start-up, such as F3+T) no longer
+  fails with "Resource reload failed" and puts the packs back as they were. Ancient Warfare set the look of the
+  flywheel storage block on every reload, which Minecraft allows only while the game starts. Since 1.0.0.
+- Town templates in `config/ancientwarfare/structures/included`: a file with a value that is not a number or a line
+  with missing parts is now left out with an error that names the file, the line and the reason, and every other
+  template loads. Before, the mod failed to load (the error named no file), and `/awstructure reload` left the server
+  without templates until a restart. Spaces around header values are ignored.
+- Registry overrides in `config/ancientwarfare/registry`: a file that is valid JSON but fails partway (a value of the
+  wrong type, a bad id) is now left out with an error naming it, and the built-in file is loaded instead. Before, the
+  registry kept the part of the override read so far and the built-in file was skipped.
+- A structure or town template in `config/ancientwarfare/structures/included` with the same name as a built-in one
+  still replaces it, and the log now says so with one line naming the template and the file.
+- Siege weapons with `allow_friendly_fire` on now hurt NPCs of the crew's own side in their line, as the setting
+  says. Before, the shot stopped on such an NPC without any damage and vanished, so it also spared the enemy behind.
+  With the setting off (the default) nothing changes. Melee and bow arrows are not changed by the setting:
+  they still spare NPCs of the own side, except siege engineers, which anyone can hit.
+- A structure or town with several protection flags now keeps its chests locked and its blocks slow to dig for a
+  player until every one of its flags is claimed by that player or his side. Before, only the flag whose chunk loaded
+  last counted, so after a restart a conqueror could find his chests locked again, or a town could open to a player
+  who had claimed only one of its flags. The claim of every flag is now saved with the structure, so a flag far away
+  in an unloaded chunk still counts as it was last seen. Worlds load as they are and each flag is added the first time
+  its chunk loads. The generated chests of a structure whose recorded flag lay in an unloaded chunk were open to
+  everyone before. They now lock once a flag's chunk has loaded (the flag then joins the structure's record) and stay
+  locked until the flags are claimed.
+- In a capital town with its hall, chests and digging are now open to the hall holder and to everyone the holder is
+  friendly with (teammates, allies and friends, the same check the flags use) without claiming each flag. Anyone else
+  gets in only by holding every flag of the town, as in any structure. While the hall is unclaimed its chests
+  are locked and its blocks slow to dig across the town's footprint, also where it has no flag, from 3 blocks under the town's ground
+  to 37 above it. Cellars and catacombs deeper than that and the tops of taller towers are not covered. Players who got in only through a flag claimed by someone the hall holder is
+  not friendly with lose that access unless every flag of the town is friendly to them. Before, they got in whenever
+  that flag was the one whose chunk loaded last.
+- Clicking a locked generated chest or container now tells the player how to open it on the action bar: claim the
+  town at its capital hall (or, when someone else holds the hall, whose capital it is), or claim every flag of the
+  place, with the number of flags left. Before, the line was drawn
+  only by the client, which does not know most such containers are locked, so mostly nothing was shown, and where it
+  did show it ended in a raw "%s". Claiming a flag while others are still unclaimed adds how many flags are left before the chests open to
+  the "You have conquered" line.
+
+- Locked generated containers: the server now tells each client which containers of a chunk a structure generated,
+  when the chunk is sent and again when a structure is placed in a chunk a player already sees. So digging a locked
+  chest, barrel or other container that is not a full block is slow on the player's screen too. Before, the client
+  drew the break at normal speed and the block came back. Player-placed containers are never listed, and a block
+  replaced later loses the mark. The packet is optional: a beta 2 client still joins and behaves as before, and the
+  network version stays 3. The line for a chest kept shut by a hostile faction NPC that is still alive is now sent by
+  the server, with English text for a client that lacks it. Before, it was drawn only by the client, which mostly did
+  not know the chest was locked, so nothing was shown.
+- Structure templates: a chest slot whose item is from a mod that is not installed and has no renamed id is now filled
+  when the chest is placed, from one roll of a loot table per chest: the faction table of the structure's faction
+  (`ancientwarfare:chests/<faction>`, the faction most of its spawners name), else `minecraft:chests/simple_dungeon`.
+  The roll goes through the installed pack's loot modifiers, so the pack decides what is found, things of value
+  included. It is seeded from the world seed, the template, the structure's position and the chest's position, so the
+  same chest in the same world gets the same loot, and the roll's position is the chest. Slots with real or renamed
+  items keep them. Survival builds leave these slots empty and do not charge for them. `/awstructure missing items`
+  lists such items as filled from a loot table. New structure setting `content_loot_fill` (on). Off gives the plain stand-in
+  of before, now in its own slot (before, the stand-ins of a chest were all put into its first slot). Chests with a
+  loot level and advanced loot chests get no roll. Their stand-ins and the eggs of missing mobs also stay in their own
+  slot now, as do stand-ins in the trades of traders.
+
+- NPC skins: png files in `config/ancientwarfare/npc/skins` (and its sub folders) are added to the skins again, as
+  in 1.12. A `skin_pack.meta` file at the top of the folder maps NPC types to files (`type=file.png`), every other
+  file is a `custom` skin. Each client reads its own folder when the game starts, the server sends no skins. A file
+  that is not a readable png or has an unusable name is left out with a log line naming it. NPCs of a 1.12 world with
+  such a skin find it under the same file name, unless the name holds characters other than letters, digits, spaces
+  and _ - . /
+
+- Structure builders: the preview of the structure is now drawn tinted blue and see-through, so it is not taken for
+  real buildings. Before, it was drawn as solid blocks (as in 1.12). New client setting `preview_tint` (0.7) in the
+  new file `ancientwarfare-structure-client.toml`, 0 draws the solid blocks of before. Blocks with their own renderer
+  (for example banners or flags) in the preview are not tinted.
+
+- Structure templates: the newer vanilla biomes meadow, cherry grove and mangrove swamp now take the structures,
+  territories and towns of plains, flower forest and swamp (for the 1.12 names and the current ids), for example the
+  Undead graveyards in mangrove swamps. They only add these biomes: modded biomes are still added by the kind of the
+  template's own biome, never by the newer biome's.
+
+- Structure templates: Biomes O' Plenty biomes that no template biome reached now take the structures, territories
+  and towns of one vanilla anchor (1.12 names and current ids alike). The snowy coniferous forest, snowy fir clearing
+  and snowy maple woods take those of snowy taiga, the Norska towns included. Coniferous forest, fir clearing and
+  field take those of taiga, tropics those of jungle, wasteland steppe those of wasteland, crag those of stony shore
+  and auroral garden those of frozen ocean and frozen river. The rows are in `registry/structure/substitutions.json`,
+  new section `biome_extras` (template biome name -> extra biome ids). An owner's copy needs only the names it
+  changes, and an empty list removes a name. Ids not in the game are skipped, and they never add other modded biomes of their own kind.
+
+- World generation: structures in snowy forests no longer stand on a pillar at tree-top height. The site height scan
+  now passes a snow layer lying on leaves or logs (a snow layer on the ground still counts), and any leaves block of a
+  mod counts as leaves also when the mod left it out of the `minecraft:leaves` tag.
+- World generation: a ground structure is no longer placed where the fill under its footprint would be deeper than
+  the new structure setting `structure_max_underfill_depth` (8 blocks), checked on sampled columns of the footprint.
+  Water counts from its surface, so shores and harbours are not refused for deep water. 0 turns the limit off as in
+  1.12. Commands, the drafting station and the builders are not limited.
+- World generation: ground structures no longer cut a straight 50-block box out of a hill. Above the structure the
+  terrain is cleared to 3 blocks over its top and then one block higher per block outward, as a slope. A site with more
+  than `structure_max_overhead` (8) blocks of terrain above the structure on its sampled columns is not used. A block
+  next to water or lava is left standing, so the cut opens no flow. 0 brings back the box.
+- World generation: ground structures get a smoothing border of at least 3 blocks, as wide as the height difference at
+  their edge up to 8, so the edge steps into the terrain instead of ending in a wall. A template's own larger border
+  wins. New structure setting `structure_min_blend_border` (on), off keeps the template's border.
+- World generation: around a ground structure the smoothing border and the slope cut keep the step between straight
+  neighbours to 2 blocks (or the natural step there). Diagonal neighbours are not counted. At the structure's own edge
+  a higher step can remain. They never take away a block that holds back water or lava. Where the height difference is
+  too large to step down, they do less at that side. A new ground structure now keeps at least 10 blocks (or its
+  border, if larger) from other structures and towns, the full width that its smoothing, cut and tree clearing can
+  reach. With both settings off the old checks and the old box stay.
+- World generation: new structure setting `structure_min_distance` (48 blocks, 0 to 256). A single structure is not
+  placed where an existing structure lies within that many blocks of its footprint, measured edge to edge in x and z
+  at any height. A refused site is an ordinary failed attempt and is not tried again. Towns, guaranteed capitals, the
+  buildings of a town, commands, the drafting station and the builders are not held to it. A town or capital does not
+  count as a structure for it: a single structure keeps the same distance from a town's area as before (10 blocks
+  for a ground structure). Only new chunks are affected. An existing `ancientwarfare-structure.toml` gains the key with 48. 0 switches it off, and then only the
+  reach of the blend and the template border keep structures apart, as before.
+- World generation: the default `random_generation_chance` is now 0.04 (was 0.075), so about half as many single
+  structures are attempted per chunk. A world or server with an existing `ancientwarfare-structure.toml` keeps the
+  value written there. To take the new default, set `random_generation_chance` to 0.04 in that file, or delete the line
+  and the game writes the default back.
+
+- Guaranteed capitals: the world is divided into capital regions of 2048 x 2048 blocks (128 chunks). In every 3 x 3
+  block of regions the mod plans one walled capital of each faction (Empire, Norska, Nogg, Sarkonid and Undead) where
+  it finds fitting free land. The spots are planned from the world seed when the first new chunk of that block of
+  regions is generated, and only where every chunk of the capital's square is still ungenerated. The square is
+  reserved at once. The capital is built at its smallest size after land of its square first generates, once one of
+  the two build slots is free and no player stands in its town area. A capital looks first in its faction's own
+  biomes, then in similar ones, then on any land that is not ocean, river, beach, stony shore, mountain peak, mushroom
+  fields or cave. A walled capital of the faction that already stands in that block of regions when it is planned,
+  made by town generation or by `/awtown generate`, counts for its faction. Overworld only, and only while town
+  generation is on.
+- Guaranteed capitals: two guaranteed capitals stay at least `town_min_distance` (1440 blocks) apart. An ordinary town
+  keeps at least `capital_gap_same_faction` (400 blocks) from a guaranteed capital of its own faction and
+  `capital_gap_other_faction` (800 blocks) from one of another faction, also when the town has no faction. Structures
+  are not placed in a reserved square.
+- Guaranteed capitals and players: while a player stands in a waiting capital's town area its build waits. A block a
+  player places or breaks by hand anywhere in its square (larger than the town area), or a bucket
+  that changes a block there, moves the capital to its next spot. Not noticed: explosions, pistons, flowing water and
+  lava, tool actions such as stripping logs, making paths or tilling, changes by mobs, mod blocks that send no block
+  event, and blocks that break at once or can be replaced (grass, flowers, snow layers, torches, redstone wire, slime
+  blocks, scaffolding, TNT). A capital can be built over those.
+- Guaranteed capitals: a build is refused when a chunk of its square was generated without it, or when the town's
+  area check fails (no ground, deep water, a structure or town within 25 blocks). Each refusal uses one of
+  `capital_region_build_tries` (3) and the capital moves to its next spot. With the tries used up, or when no fitting
+  spot is left, the faction has no capital in that block of regions. Moves caused by a player use no try.
+- Guaranteed capitals in existing worlds: the update switches them on. A capital is planned only where its whole
+  square is new land, so capitals appear in land nobody has explored yet, and in a well explored block of regions a
+  faction can end without one.
+- New operator command `/awcapital locate [faction]` (level 2, also from the server console): with a faction, the
+  nearest capital of that faction in the plans of the block of regions you stand in and the eight around it, with
+  position, distance and state (built, planned, being moved to a new spot, or an older capital). Without one, the plan
+  of the block of regions you stand in, all five factions. It only reads the saved plans and loads no land. Overworld
+  only.
+- New structure settings (section `a_world-gen_settings`): `capital_regions_enabled` (on) switches guaranteed capitals
+  off and on. Off: no new plans or builds, and reserved squares stop blocking structures and towns. Capitals already
+  built stay. `capital_region_size` (128 chunks, 96 to 512): a world keeps the size it had when its first capital plan
+  was made, and a later change is ignored for it with one log line at the first new chunk after a server start.
+  `capital_region_build_tries` (3, 1 to 10), `capital_gap_same_faction` (400, 0 to 1440) and
+  `capital_gap_other_faction` (800, 0 to 1440). The biomes each faction's capital may use are in the new
+  `capital_biomes` section of `registry/structure/substitutions.json`.
+
 ## 2.7.0-reforged.2.0.0-beta.2 (beta, 2026-12-02)
 
 - Client and server must both run 2.0.0-beta.2 (network version 3): a client with an older version (or a server with

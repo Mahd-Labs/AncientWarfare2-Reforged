@@ -167,8 +167,9 @@ public class EventHandler {
 				if (structure.hasProtectionFlag(world) && structure.flagProtectsAgainst(world, player)) {
 					evt.setCanceled(true);
 					evt.setCancellationResult(InteractionResult.FAIL);
-					if (world.isClientSide) {
-						player.displayClientMessage(Component.translatable("gui.ancientwarfarenpc.no_chest_access_flag_not_claimed"), true);
+					if (!world.isClientSide) {
+						//the server tells: a client does not know a generated container is locked
+						player.displayClientMessage(structure.lockLine(world, player), true);
 					}
 				} else {
 					for (NpcFaction factionNpc : world.getEntitiesOfClass(NpcFaction.class, structure.getAABB())) {
@@ -176,8 +177,10 @@ public class EventHandler {
 							evt.setCanceled(true);
 							evt.setCancellationResult(InteractionResult.FAIL);
 							factionNpc.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200));
-							if (world.isClientSide) {
-								player.displayClientMessage(Component.translatable("gui.ancientwarfarenpc.no_chest_access",
+							if (!world.isClientSide) {
+								//the server tells (a client may not know the container is locked), English for a client without the key
+								player.displayClientMessage(Component.translatableWithFallback("gui.ancientwarfarenpc.no_chest_access",
+										"This inventory belongs to the %s. It will not open for you! The closest enemy marked for a bit.",
 										StringUtils.capitalize(factionNpc.getFaction())), true);
 							}
 							return;

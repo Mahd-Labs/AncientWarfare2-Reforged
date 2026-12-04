@@ -14,8 +14,11 @@ import net.shadowmage.ancientwarfare.structure.worldgen.TerritoryManager;
 import net.shadowmage.ancientwarfare.structure.worldgen.WorldGenDetailedLogHelper;
 import net.shadowmage.ancientwarfare.structure.worldgen.WorldGenTickHandler;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
+import java.util.function.Function;
 
 /*
  * Port notes: 1.12 IWorldGenerator; generate() is called by WorldGenTickHandler for every newly generated chunk.
@@ -58,23 +61,66 @@ public class WorldTownGenerator {
 	}
 
 	private void selectTemplateAndShrinkToMax(Level world, List<TownTemplate> templates, TownBoundingArea area, Territory territory) {
-		TownTemplateManager.INSTANCE.selectTemplateFittingArea(world, area, templates, territory).ifPresent(
+		pickKeepingCapitalGap(world, area, templates, candidates -> TownTemplateManager.INSTANCE.selectTemplateFittingArea(world, area, candidates, territory)).ifPresent(
 				template -> {
-					if (area.getChunkWidth() - 1 > template.getMaxSize())//shrink width down to town max size
-					{
-						area.chunkMaxX = area.chunkMinX + template.getMaxSize();
-					}
-					if (area.getChunkLength() - 1 > template.getMaxSize())//shrink length down to town max size
-					{
-						area.chunkMaxZ = area.chunkMinZ + template.getMaxSize();
-					}
 					generate(world, area, template);
 					territory.addClusterValue(template.getClusterValue());
 				}
 		);
 	}
 
+	/*
+	 * picks the town template (pick: the territory and size selection) and shrinks the area to its max size; the final
+	 * area centre must keep the faction gap of the picked template's faction to every reserved square
+	 * (TownMap.keepsCapitalGap). A pick that does not is taken out of the candidates and the selection runs again on the
+	 * rest; empty when none is left. The area keeps its size when nothing is picked.
+	 */
+	public static Optional<TownTemplate> pickKeepingCapitalGap(Level world, TownBoundingArea area, List<TownTemplate> templates, Function<List<TownTemplate>, Optional<TownTemplate>> pick) {
+		TownMap towns = AWGameData.INSTANCE.getPerWorldData(world, TownMap.class);
+		List<TownTemplate> candidates = new ArrayList<>(templates);
+		int maxX = area.chunkMaxX;
+		int maxZ = area.chunkMaxZ;
+		while (!candidates.isEmpty()) {
+			Optional<TownTemplate> picked = pick.apply(candidates);
+			if (picked.isEmpty()) {
+				return Optional.empty();
+			}
+			TownTemplate template = picked.get();
+			if (area.getChunkWidth() - 1 > template.getMaxSize())//shrink width down to town max size
+			{
+				area.chunkMaxX = area.chunkMinX + template.getMaxSize();
+			}
+			if (area.getChunkLength() - 1 > template.getMaxSize())//shrink length down to town max size
+			{
+				area.chunkMaxZ = area.chunkMinZ + template.getMaxSize();
+			}
+			if (towns.keepsCapitalGap(area.getCenterX(), area.getCenterZ(), template.getTerritoryName())) {
+				return picked;
+			}
+			WorldGenDetailedLogHelper.log("Town attempt at x {} z {}: {} ({}) is too close to a reserved capital square, picking again", area::getCenterX, area::getCenterZ,
+					template::getTownTypeName, template::getTerritoryName);
+			area.chunkMaxX = maxX;
+			area.chunkMaxZ = maxZ;
+			candidates.remove(template);
+		}
+		return Optional.empty();
+	}
+
+	/*
+	 * /awtown generate: the operator's town through the same steps as a world generation town after its template was
+	 * selected (structure and town entries, queued generation, the territory's cluster value); onBuilt runs on the server
+	 * thread when the town's last generation step (lamps, villagers, capital hall) has run
+	 */
+	public void generateCommanded(Level world, TownBoundingArea area, TownTemplate template, java.util.function.Consumer<TownGenerator> onBuilt) {
+		generate(world, area, template, onBuilt);
+		TerritoryManager.getTerritory(area.getCenterX() >> 4, area.getCenterZ() >> 4, world).ifPresent(t -> t.addClusterValue(template.getClusterValue()));
+	}
+
 	public void generate(Level world, TownBoundingArea area, TownTemplate template) {
+		generate(world, area, template, null);
+	}
+
+	private void generate(Level world, TownBoundingArea area, TownTemplate template, @javax.annotation.Nullable java.util.function.Consumer<TownGenerator> onBuilt) {
 		/*
 		 * add the town to the generated structure map, as a -really- large structure entry
 		 */
@@ -95,7 +141,13 @@ public class WorldTownGenerator {
 		 */
 		//Port notes: 1.12 generated right here; the town now waits until its chunks are loaded (WorldGenTickHandler.addTownForGeneration)
 		WorldGenTickHandler.INSTANCE.addTownForGeneration(world, area.getChunkMinX(), area.getChunkMinZ(), area.getChunkMaxX(), area.getChunkMaxZ(),
-				() -> new TownGenerator(world, area, template).generate());
+				() -> {
+					TownGenerator gen = new TownGenerator(world, area, template);
+					if (onBuilt != null) {
+						gen.onBuilt = () -> onBuilt.accept(gen);
+					}
+					gen.generate();
+				});
 	}
 
 }

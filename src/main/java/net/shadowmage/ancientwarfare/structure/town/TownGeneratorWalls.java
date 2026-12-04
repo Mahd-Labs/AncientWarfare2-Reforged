@@ -6,7 +6,6 @@ import net.shadowmage.ancientwarfare.structure.template.StructureTemplate;
 import net.shadowmage.ancientwarfare.structure.template.StructureTemplateManager;
 import net.shadowmage.ancientwarfare.structure.template.build.StructureBuilder;
 import net.shadowmage.ancientwarfare.structure.town.TownTemplate.TownWallEntry;
-import net.shadowmage.ancientwarfare.structure.worldgen.WorldGenTickHandler;
 
 import java.util.Optional;
 import java.util.Random;
@@ -108,7 +107,7 @@ public class TownGeneratorWalls {
 
 	private static void constructTemplate(Level world, TownGenerator gen, StructureTemplate template, net.minecraft.core.Direction face, BlockPos pos) {
 		gen.wallPieces.add(template.name);
-		WorldGenTickHandler.INSTANCE.addStructureForGeneration(new StructureBuilder(world, template, face, pos.relative(face.getCounterClockWise(), 15 - template.getOffset().getX())));
+		gen.queuePiece(new StructureBuilder(world, template, face, pos.relative(face.getCounterClockWise(), 15 - template.getOffset().getX())));
 	}
 
 }

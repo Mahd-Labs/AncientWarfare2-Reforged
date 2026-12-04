@@ -123,6 +123,9 @@ public final class CapitalClaim {
 		level.invalidateCapabilities(hall.getBlockPos()); //the item handler exists from now on (hoppers, cached lookups)
 		entry.setCapitalOwner(player.getUUID(), player.getGameProfile().getName());
 		entry.setConquered();
+		//clients read the hall holder from the entry for the chest lock and the dig slow-down
+		net.shadowmage.ancientwarfare.core.network.NetworkHandler.sendToAllPlayers(new net.shadowmage.ancientwarfare.structure.network.PacketStructureEntry(
+				net.shadowmage.ancientwarfare.structure.gamedata.StructureMap.dim(level), entry.getChunkX(), entry.getChunkZ(), entry));
 		ScoutReport.claimed(level);
 		turnOffSoundBlocks(level, entry);
 		level.playSound(null, hall.getBlockPos(), AWStructureSounds.PROTECTION_FLAG_CLAIM.get(), SoundSource.BLOCKS, 1, 1);

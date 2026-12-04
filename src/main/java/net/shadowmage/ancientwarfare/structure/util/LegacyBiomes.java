@@ -10,13 +10,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
-import net.shadowmage.ancientwarfare.structure.AncientWarfareStructure;
+import net.shadowmage.ancientwarfare.structure.config.AWStructureStatics;
+import net.shadowmage.ancientwarfare.structure.registry.BiomeSubstitutions;
 
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -27,7 +29,8 @@ import java.util.Set;
  * 1. Biome names. The templates (and town templates) list 1.12 biome registry names. translate() maps the 1.12
  *    vanilla names to the 1.21 biome ids that cover the same terrain (a 1.12 biome that was split up maps to all of
  *    its parts, e.g. "minecraft:ocean" -> ocean, cold / lukewarm / warm ocean); names that are biome ids of the
- *    running game pass through; everything else (biomes of 1.12 mods) is skipped with a debug line.
+ *    running game pass through. A name that does not exist (biomes of 1.12 mods, mods that are not installed) is
+ *    filled by kind from registry/structure/substitutions.json or skipped (BiomeNameResolver, MissingBiomeReport).
  * 2. The biome of a column. 1.12 biomes were 2D and the code asked for the biome at y = 1; 1.21 biomes are 3D and
  *    y = 1 is a cave biome. getSurfaceBiome() samples the biome source at the top of the world, which is the surface
  *    biome of the column, without loading or generating the chunk.
@@ -36,7 +39,29 @@ public class LegacyBiomes {
 	private LegacyBiomes() {}
 
 	private static final Map<String, String[]> LEGACY = new HashMap<>();
-	private static final Set<String> LOGGED_UNKNOWN = new HashSet<>();
+	private static final Map<String, List<String>> LEGACY_VIEW = new HashMap<>();
+	//biome id -> the ids of its tags, for the registry it was read from
+	private static volatile Map<String, Set<String>> index = Collections.emptyMap();
+	private static volatile Registry<Biome> indexRegistry = null;
+	private static volatile Map<String, Set<String>> serverStartIndex = null;
+
+	/*
+	 * Biomes newer than 1.12 that take the templates and territories of one anchor biome: an extra exact id for the
+	 * anchor's 1.12 names and its 1.21 id. Kept apart from the legacy rows so that mod fill uses only the kind of the
+	 * anchor itself (BiomeNameResolver), never the newer biome's kind.
+	 */
+	private static final Map<String, List<String>> NEWER = Map.of(
+			"minecraft:plains", List.of("minecraft:meadow"),
+			"minecraft:mutated_forest", List.of("minecraft:cherry_grove"),
+			"minecraft:flower_forest", List.of("minecraft:cherry_grove"),
+			"minecraft:swampland", List.of("minecraft:mangrove_swamp"),
+			"minecraft:mutated_swampland", List.of("minecraft:mangrove_swamp"),
+			"minecraft:swamp", List.of("minecraft:mangrove_swamp"));
+
+	/* the newer biomes a template biome name also takes (lower-cased name), empty for most names */
+	public static List<String> newerFor(String name) {
+		return NEWER.getOrDefault(name, List.of());
+	}
 
 	private static void map(String legacy, String... current) {
 		String[] ids = new String[current.length];
@@ -44,6 +69,7 @@ public class LegacyBiomes {
 			ids[i] = "minecraft:" + current[i];
 		}
 		LEGACY.put("minecraft:" + legacy, ids);
+		LEGACY_VIEW.put("minecraft:" + legacy, List.of(ids));
 	}
 
 	static {
@@ -125,35 +151,83 @@ public class LegacyBiomes {
 	}
 
 	/*
+	 * the 1.12 vanilla names and the 1.21 ids each stands for
+	 */
+	public static Map<String, List<String>> legacyTable() {
+		return Collections.unmodifiableMap(LEGACY_VIEW);
+	}
+
+	/*
+	 * the biomes of the running server with their tags (biome id -> tag ids without '#'), empty while no server runs.
+	 * Read again when the server's biome registry is another one or refreshIndex() is called (rebuild).
+	 */
+	public static Map<String, Set<String>> biomeIndex() {
+		Optional<Registry<Biome>> registry = getRegistry();
+		if (registry.isEmpty()) {
+			return Collections.emptyMap();
+		}
+		if (registry.get() != indexRegistry) {
+			refreshIndex();
+		}
+		return index;
+	}
+
+	public static void refreshIndex() {
+		Optional<Registry<Biome>> registry = getRegistry();
+		if (registry.isEmpty()) {
+			index = Collections.emptyMap();
+			indexRegistry = null;
+			return;
+		}
+		Map<String, Set<String>> ret = new HashMap<>();
+		registry.get().holders().forEach(holder -> {
+			Set<String> tags = new HashSet<>();
+			holder.tags().forEach(tag -> tags.add(tag.location().toString()));
+			ret.put(holder.key().location().toString(), Collections.unmodifiableSet(tags));
+		});
+		index = Collections.unmodifiableMap(ret);
+		indexRegistry = registry.get();
+	}
+
+	/*
+	 * kept from the rebuild at ServerAboutToStart (a test checks that biome tags are bound by then)
+	 */
+	public static void markServerStart() {
+		serverStartIndex = biomeIndex();
+	}
+
+	public static Map<String, Set<String>> serverStartIndex() {
+		return serverStartIndex;
+	}
+
+	/*
 	 * 1.21 biome ids (that exist in the running server) for a biome name from a template
 	 */
 	public static Set<String> translate(String biomeName) {
-		String name = biomeName.trim().toLowerCase(java.util.Locale.ROOT);
-		if (name.isEmpty()) {
-			return Collections.emptySet();
-		}
-		Set<String> ret = new LinkedHashSet<>();
-		String[] mapped = LEGACY.get(name);
-		if (mapped != null) {
-			for (String id : mapped) {
-				if (exists(id)) {
-					ret.add(id);
-				}
-			}
-		}
-		if (exists(name)) {
-			ret.add(name);
-		}
-		if (ret.isEmpty() && LOGGED_UNKNOWN.add(name)) {
-			AncientWarfareStructure.LOG.debug("Biome \"{}\" does not exist in this game, skipped", name);
-		}
-		return ret;
+		return resolve(biomeName).ids();
+	}
+
+	public static BiomeNameResolver.Result resolve(String biomeName) {
+		return BiomeNameResolver.resolve(biomeName, biomeIndex(), BiomeSubstitutions.rows(), AWStructureStatics.structureBiomesModFill);
 	}
 
 	public static Set<String> translate(Collection<String> biomeNames) {
 		Set<String> ret = new LinkedHashSet<>();
 		for (String name : biomeNames) {
 			ret.addAll(translate(name));
+		}
+		return ret;
+	}
+
+	/*
+	 * as above, and names that do not exist go into the report under the template's name
+	 */
+	public static Set<String> translate(Collection<String> biomeNames, String templateName) {
+		Set<String> ret = new LinkedHashSet<>();
+		for (String name : biomeNames) {
+			BiomeNameResolver.Result result = resolve(name);
+			MissingBiomeReport.INSTANCE.record(name, result, templateName);
+			ret.addAll(result.ids());
 		}
 		return ret;
 	}

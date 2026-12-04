@@ -20,7 +20,7 @@ import net.shadowmage.ancientwarfare.structure.tile.TileStatue;
 
 import javax.annotation.Nullable;
 
-public class BlockStatue extends BlockBaseStructure implements EntityBlock {
+public class BlockStatue extends BlockBaseStructure implements EntityBlock, net.shadowmage.ancientwarfare.structure.block.LiquidProof {
 	public BlockStatue() {
 		super(Material.ROCK.props().noOcclusion(), "statue");
 	}

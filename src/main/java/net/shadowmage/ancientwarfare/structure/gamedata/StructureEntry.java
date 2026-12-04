@@ -23,6 +23,43 @@ public class StructureEntry {
 	@javax.annotation.Nullable
 	private java.util.UUID capitalOwner;
 	private String capitalOwnerName = "";
+	/*
+	 * every protection flag of the structure seen so far, with its last known claim (Owner.EMPTY = unclaimed). A flag is
+	 * added when its tile loads or is placed, updated when claimed and dropped when its block goes, and it stays while
+	 * its chunk is unloaded. Older worlds have none and fill it as their flags load.
+	 */
+	private final java.util.Map<BlockPos, net.shadowmage.ancientwarfare.core.owner.Owner> flags = new java.util.LinkedHashMap<>();
+
+	public java.util.Collection<net.shadowmage.ancientwarfare.core.owner.Owner> getFlagOwners() {
+		return java.util.Collections.unmodifiableCollection(flags.values());
+	}
+
+	public boolean hasFlagRecord() {
+		return !flags.isEmpty();
+	}
+
+	/* true when the record changed */
+	public boolean recordFlag(BlockPos pos, net.shadowmage.ancientwarfare.core.owner.Owner owner) {
+		net.shadowmage.ancientwarfare.core.owner.Owner old = flags.put(pos.immutable(), owner);
+		boolean changed = old == null || !sameOwner(old, owner);
+		if (changed) {
+			markStructureMapDirty();
+		}
+		return changed;
+	}
+
+	/* true when the record changed */
+	public boolean forgetFlag(BlockPos pos) {
+		boolean changed = flags.remove(pos) != null;
+		if (changed) {
+			markStructureMapDirty();
+		}
+		return changed;
+	}
+
+	private static boolean sameOwner(net.shadowmage.ancientwarfare.core.owner.Owner a, net.shadowmage.ancientwarfare.core.owner.Owner b) {
+		return a.serializeToNBT(new CompoundTag()).equals(b.serializeToNBT(new CompoundTag()));
+	}
 
 	@javax.annotation.Nullable
 	public BlockPos getCapitalHallPos() {
@@ -108,6 +145,18 @@ public class StructureEntry {
 			tag.putUUID("capitalOwner", capitalOwner);
 			tag.putString("capitalOwnerName", capitalOwnerName);
 		}
+		if (!flags.isEmpty()) {
+			net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+			flags.forEach((pos, owner) -> {
+				CompoundTag f = new CompoundTag();
+				f.putLong("pos", pos.asLong());
+				if (owner != net.shadowmage.ancientwarfare.core.owner.Owner.EMPTY) {
+					f.put("owner", owner.serializeToNBT(new CompoundTag()));
+				}
+				list.add(f);
+			});
+			tag.put("flags", list);
+		}
 	}
 
 	public void readFromNBT(CompoundTag tag) {
@@ -126,6 +175,12 @@ public class StructureEntry {
 		capitalHallPos = tag.contains("capitalHallPos") ? BlockPos.of(tag.getLong("capitalHallPos")) : null; //missing = no hall yet
 		capitalOwner = tag.hasUUID("capitalOwner") ? tag.getUUID("capitalOwner") : null; //missing = unclaimed
 		capitalOwnerName = tag.getString("capitalOwnerName");
+		flags.clear(); //missing (older worlds) = none yet, the flags add themselves as their chunks load
+		for (net.minecraft.nbt.Tag t : tag.getList("flags", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+			CompoundTag f = (CompoundTag) t;
+			flags.put(BlockPos.of(f.getLong("pos")), f.contains("owner") ? net.shadowmage.ancientwarfare.core.owner.Owner.deserializeFromNBT(f.getCompound("owner"))
+					: net.shadowmage.ancientwarfare.core.owner.Owner.EMPTY);
+		}
 	}
 
 	public String getName() {

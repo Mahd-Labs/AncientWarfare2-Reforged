@@ -122,8 +122,163 @@ public class TemplateRuleBlockInventory extends TemplateRuleBlockTile {
 			WorldTools.getItemHandlerFromTile(world, pos, null)
 					.ifPresent(itemHandler -> InventoryTools.insertItems(itemHandler, inventoryStacks.get(null), false));
 		}
+		if (randomLootLevel == 0 && tag != null && net.shadowmage.ancientwarfare.structure.util.LegacyItemStacks.lootFillOn() && !isSurvival(builder)
+				&& world instanceof net.minecraft.server.level.ServerLevel) {
+			List<Integer> slots = lootSlots(tag);
+			if (!slots.isEmpty()) {
+				fillFromLoot(world, pos, builder, slots);
+			}
+		}
 		WorldTools.getTile(world, pos).ifPresent(te -> te.getPersistentData().putBoolean(GENERATED_INVENTORY_TAG, true));
+		if (world instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+			net.shadowmage.ancientwarfare.structure.event.EventHandler.lockedContainersChanged(serverLevel, pos); //clients already watching learn of it
+		}
 		BlockTools.notifyBlockUpdate(world, pos);
+	}
+
+	/*
+	 * Chest slots whose 1.12 item is from a mod that is not installed and has no tier 1 id: when the tile data is upgraded
+	 * (first placement) each such stack becomes a marker {Slot, awLootFill, awLootOld: the old stack as text}. At each
+	 * placement the markers are taken out of the tile data and the slots are filled from one loot table roll per chest
+	 * (content_loot_fill), left empty in a survival build, or given the plain stand-in as before (switch off).
+	 */
+	private static final String LOOT_FILL_TAG = "awLootFill";
+	private static final String LOOT_OLD_TAG = "awLootOld";
+	private static final String ITEMS_TAG = "Items";
+	private static final java.util.Map<net.shadowmage.ancientwarfare.structure.template.StructureTemplate, String> FACTIONS =
+			java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+	@Override
+	protected void upgradeLegacyData() {
+		if (legacyDataPending() && randomLootLevel == 0 && tag.contains(ITEMS_TAG, Tag.TAG_LIST) && !tag.contains("lootSettings")) {
+			ListTag items = tag.getList(ITEMS_TAG, Tag.TAG_COMPOUND);
+			for (int i = 0; i < items.size(); i++) {
+				CompoundTag stack = items.getCompound(i);
+				if (net.shadowmage.ancientwarfare.structure.util.LegacyItemStacks.lootFillId(stack) != null) {
+					CompoundTag marker = new CompoundTag();
+					marker.putByte("Slot", stack.getByte("Slot"));
+					marker.putBoolean(LOOT_FILL_TAG, true);
+					marker.putString(LOOT_OLD_TAG, stack.toString());
+					items.set(i, marker);
+				}
+			}
+		}
+		super.upgradeLegacyData();
+	}
+
+	/* the slots of the markers, in slot order */
+	private static List<Integer> lootSlots(CompoundTag data) {
+		List<Integer> slots = new ArrayList<>();
+		for (Tag t : data.getList(ITEMS_TAG, Tag.TAG_COMPOUND)) {
+			CompoundTag entry = (CompoundTag) t;
+			if (entry.getBoolean(LOOT_FILL_TAG)) {
+				slots.add(entry.getByte("Slot") & 255);
+			}
+		}
+		java.util.Collections.sort(slots);
+		return slots;
+	}
+
+	private static boolean isSurvival(@Nullable IStructureBuilder builder) {
+		return builder instanceof net.shadowmage.ancientwarfare.structure.template.build.StructureBuilderTicked;
+	}
+
+	@Override
+	public CompoundTag dataForPlacement(@Nullable IStructureBuilder builder) {
+		CompoundTag data = super.dataForPlacement(builder);
+		if (data == null || lootSlots(data).isEmpty()) {
+			return data;
+		}
+		data = data.copy();
+		boolean fill = net.shadowmage.ancientwarfare.structure.util.LegacyItemStacks.lootFillOn();
+		ListTag items = data.getList(ITEMS_TAG, Tag.TAG_COMPOUND);
+		for (int i = items.size() - 1; i >= 0; i--) {
+			CompoundTag entry = items.getCompound(i);
+			if (!entry.getBoolean(LOOT_FILL_TAG)) {
+				continue;
+			}
+			CompoundTag standIn = fill ? null : oldStandIn(entry);
+			if (standIn == null) {
+				items.remove(i); //filled after the tile is loaded, or left empty
+			} else {
+				standIn.putByte("Slot", entry.getByte("Slot"));
+				items.set(i, standIn);
+			}
+		}
+		return data;
+	}
+
+	/* the plain stand-in the old stack becomes as before, null when none */
+	@Nullable
+	private static CompoundTag oldStandIn(CompoundTag marker) {
+		try {
+			return net.shadowmage.ancientwarfare.structure.util.LegacyItemStacks.upgradeStack(net.minecraft.nbt.TagParser.parseTag(marker.getString(LOOT_OLD_TAG)));
+		}
+		catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+			return null;
+		}
+	}
+
+	/* one roll per chest, one rolled stack per marker slot in slot order, the rest dropped */
+	private static void fillFromLoot(Level world, BlockPos pos, @Nullable IStructureBuilder builder, List<Integer> slots) {
+		NonNullList<ItemStack> rolled = InventoryTools.getLootStacks(world, net.minecraft.world.phys.Vec3.atCenterOf(pos), lootSeed(world, builder, pos), lootTable(world, builder));
+		WorldTools.getItemHandlerFromTile(world, pos, null).ifPresent(handler -> {
+			for (int i = 0; i < slots.size() && i < rolled.size(); i++) {
+				int slot = slots.get(i);
+				if (slot >= handler.getSlots()) {
+					continue;
+				}
+				if (handler instanceof net.neoforged.neoforge.items.IItemHandlerModifiable modifiable) {
+					modifiable.setStackInSlot(slot, rolled.get(i));
+				} else {
+					handler.insertItem(slot, rolled.get(i), false);
+				}
+			}
+		});
+	}
+
+	/* from the world seed, the template, the structure's content origin (the town centre for a town's pieces) and the chest */
+	public static long lootSeed(Level world, @Nullable IStructureBuilder builder, BlockPos pos) {
+		long key = builder != null ? builder.contentKey("loot_fill")
+				: net.shadowmage.ancientwarfare.structure.util.ContentPicker.key(net.shadowmage.ancientwarfare.structure.util.ContentPicker.worldSeed(world), "", BlockPos.ZERO, "loot_fill");
+		return it.unimi.dsi.fastutil.HashCommon.mix(key ^ it.unimi.dsi.fastutil.HashCommon.mix(pos.asLong()));
+	}
+
+	/*
+	 * the faction table (ancientwarfare:chests/<faction>) when the template belongs to a faction and that table is loaded,
+	 * else minecraft:chests/simple_dungeon. The faction: the most common factionName of the template's spawners
+	 * (ConquestFaction, the same answer as the conquest record).
+	 */
+	public static net.minecraft.resources.ResourceLocation lootTable(Level world, @Nullable IStructureBuilder builder) {
+		if (builder instanceof net.shadowmage.ancientwarfare.structure.template.build.StructureBuilder sb && sb.getTemplate() != null) {
+			String faction = FACTIONS.computeIfAbsent(sb.getTemplate(), net.shadowmage.ancientwarfare.structure.util.ConquestFaction::of);
+			net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryBuild("ancientwarfare", "chests/" + faction.toLowerCase(java.util.Locale.ROOT));
+			if (!faction.isEmpty() && id != null && InventoryTools.lootTableExists(world, id)) {
+				return id;
+			}
+		}
+		return net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON.location();
+	}
+
+	/* bind pass: the chest slots a loot roll fills are listed as such (stored 1.12 data and the parsed copy) */
+	public void listLootFill(String templateName) {
+		if (!net.shadowmage.ancientwarfare.structure.util.LegacyItemStacks.lootFillOn() || randomLootLevel != 0 || tag == null || tag.contains("lootSettings")) {
+			return;
+		}
+		java.util.List<ListTag> lists = new ArrayList<>();
+		lists.add(tag.getList(ITEMS_TAG, Tag.TAG_COMPOUND));
+		for (CompoundTag side : unparsedInventories.values()) {
+			lists.add(side.getCompound(INVENTORY_DATA_TAG).getList("inventoryContents", Tag.TAG_COMPOUND));
+		}
+		for (ListTag list : lists) {
+			for (Tag t : list) {
+				String id = net.shadowmage.ancientwarfare.structure.util.LegacyItemStacks.lootFillId((CompoundTag) t);
+				if (id != null) {
+					net.shadowmage.ancientwarfare.structure.util.ContentReport.INSTANCE.record(net.shadowmage.ancientwarfare.structure.registry.ContentMap.Kind.ITEM, id,
+							net.shadowmage.ancientwarfare.structure.util.LegacyItemStacks.LOOT_FILL, templateName);
+				}
+			}
+		}
 	}
 
 	@Override
@@ -174,6 +329,16 @@ public class TemplateRuleBlockInventory extends TemplateRuleBlockTile {
 	}
 
 	@Override
+	public java.util.List<CompoundTag> getStoredData() {
+		java.util.List<CompoundTag> ret = new java.util.ArrayList<>();
+		if (tag != null) {
+			ret.add(tag);
+		}
+		ret.addAll(unparsedInventories.values());
+		return ret;
+	}
+
+	@Override
 	public void parseRule(CompoundTag tag) {
 		super.parseRule(tag);
 		if (tag.contains(INVENTORY_DATA_TAG)) {
@@ -202,7 +367,8 @@ public class TemplateRuleBlockInventory extends TemplateRuleBlockTile {
 		ItemStack stack;
 		for (int i = 0; i < list.size(); i++) {
 			itemTag = list.getCompound(i);
-			stack = net.shadowmage.ancientwarfare.structure.util.LegacyItemStacks.read(itemTag); //port: 1.12 stack NBT of original templates is upgraded
+			//port: 1.12 stack NBT of original templates is upgraded; a missing-mod slot a loot roll fills costs nothing
+			stack = net.shadowmage.ancientwarfare.structure.util.LegacyItemStacks.readChestSlot(itemTag);
 			if (!stack.isEmpty()) {
 				slot = itemTag.getInt("slot");
 				stacks.set(slot, stack);

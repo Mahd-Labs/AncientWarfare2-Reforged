@@ -27,7 +27,7 @@ import java.util.stream.Stream;
  * resources, so a skin is simply the texture "ancientwarfare:skin_pack/<file>" (file names lower-cased, see
  * skin_pack/_renamed.txt) and no image loading is needed; this class is common code (the type lists are needed by
  * the containers as well). Files are listed in sorted order (1.12: directory order of the jar).
- * Reduced: skins from the config folder are not loaded. Player-name skins are looked up by each client as player
+ * Skins from config/ancientwarfare/npc/skins are loaded by each client (loadConfigSkins, as 1.12). Player-name skins are looked up by each client as player
  * heads are (PlayerSkinCache); until a name resolves, or when it never does, a "player" skin falls back to the default
  * as it did in 1.12 when the profile could not be loaded.
  */
@@ -112,7 +112,76 @@ public class NpcSkinManager {
 		if (!npcSkins.containsKey(npcType)) {
 			npcSkins.put(npcType, new ArrayList<>());
 		}
-		npcSkins.get(npcType).add(texture);
+		if (!npcSkins.get(npcType).contains(texture)) {
+			npcSkins.get(npcType).add(texture);
+		}
+	}
+
+	/* a file of the skins folder that was not loaded, and why (also logged) */
+	public record SkinProblem(String file, String reason) {}
+
+	/*
+	 * Client side, as 1.12 (NpcClientProxy.loadSkins): every .png file in the folder and its sub folders becomes a skin.
+	 * A skin_pack.meta file at the top of the folder maps types to files, one "type=relative/path.png" per line; a png it
+	 * does not name is of type "custom". The texture name is "ancientwarfare:skin_pack/<relative path>" lower-cased with
+	 * spaces as '_', the name the 1.12 skin settings of saved NPCs are upgraded to (NpcSkinSettings), so a 1.12 world's
+	 * NPCs with a skin of the folder keep it. register uploads the image and says whether it could be read. Files that
+	 * cannot be read or named are left out with a log line naming them.
+	 */
+	public static List<SkinProblem> loadConfigSkins(Path folder, java.util.function.BiPredicate<ResourceLocation, java.io.InputStream> register) {
+		List<SkinProblem> problems = new ArrayList<>();
+		if (!Files.isDirectory(folder)) {
+			return problems;
+		}
+		HashMap<String, Set<String>> imageMap = new HashMap<>();
+		Path meta = folder.resolve("skin_pack.meta");
+		if (Files.exists(meta)) {
+			try (BufferedReader reader = Files.newBufferedReader(meta)) {
+				readImageMap(reader, imageMap);
+			}
+			catch (IOException | RuntimeException e) {
+				problems.add(new SkinProblem("skin_pack.meta", "could not be read, every skin of the folder is of type custom: " + e));
+				imageMap.clear();
+			}
+		}
+		List<Path> files;
+		try (Stream<Path> walk = Files.walk(folder)) {
+			files = walk.filter(Files::isRegularFile).filter(f -> f.getFileName().toString().endsWith(".png")).sorted().collect(Collectors.toList());
+		}
+		catch (IOException e) {
+			problems.add(new SkinProblem(folder.toString(), "the folder could not be listed: " + e));
+			files = List.of();
+		}
+		for (Path file : files) {
+			String relative = folder.relativize(file).toString().replace('\\', '/');
+			String path = "skin_pack/" + relative.toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
+			if (!ResourceLocation.isValidPath(path)) {
+				problems.add(new SkinProblem(relative, "the name may only hold letters, digits, spaces and _ - . /"));
+				continue;
+			}
+			ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(AncientWarfare.MOD_ID, path);
+			boolean loaded;
+			try (java.io.InputStream in = Files.newInputStream(file)) {
+				loaded = register.test(texture, in);
+			}
+			catch (IOException | RuntimeException e) {
+				loaded = false;
+			}
+			if (!loaded) {
+				problems.add(new SkinProblem(relative, "not a readable png image"));
+				continue;
+			}
+			List<String> skinMappings = imageMap.entrySet().stream().filter(e -> e.getValue().contains(relative)).map(Map.Entry::getKey).sorted().collect(Collectors.toList());
+			if (!skinMappings.isEmpty()) {
+				skinMappings.forEach(skinMapping -> addNpcSkin(skinMapping, texture));
+			} else {
+				addNpcSkin("custom", texture);
+			}
+		}
+		for (SkinProblem problem : problems) {
+			AncientWarfare.LOG.error("NPC skin {} in {} was not loaded: {}", problem.file(), folder, problem.reason());
+		}
+		return problems;
 	}
 
 	public static Set<String> getSkinTypes() {

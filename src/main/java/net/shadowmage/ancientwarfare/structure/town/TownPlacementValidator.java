@@ -89,6 +89,44 @@ public class TownPlacementValidator {
 		return Optional.of(area);
 	}
 
+	/*
+	 * /awtown generate (an operator's command): a square of size chunks centred on the chunk of x z, its heights found
+	 * as world generation finds them (the start column's ground, then the average of the border, levelToAverageBorderHeight).
+	 * Unlike findGenerationPosition it does not look for the town distance, does not grow or shrink the area to the
+	 * terrain and does not ask for a biome: the operator chose the place and the town. It keeps the same 25 blocks from
+	 * other structures and towns as world generation.
+	 */
+	public record CommandArea(@javax.annotation.Nullable TownBoundingArea area, String refusal) {}
+
+	public static final String NO_GROUND = "no_ground";
+	public static final String OCCUPIED = "occupied";
+
+	public static CommandArea commandArea(Level world, int x, int z, int size) {
+		int height = getTopFilledHeight(world, x, z);
+		if (height == INVALID || height == DEEP_LIQUID) {
+			return new CommandArea(null, NO_GROUND);
+		}
+		int minY = Math.max(world.getMinBuildHeight(), world.getSeaLevel() - 4);
+		TownBoundingArea area = new TownBoundingArea();
+		area.minY = Math.max(minY, height - AWStructureStatics.townSearchHeightDrop);
+		area.maxY = Math.min(world.getMaxBuildHeight() - 1, area.minY + 40);
+		area.chunkMinX = (x >> 4) - size / 2;
+		area.chunkMaxX = area.chunkMinX + size - 1;
+		area.chunkMinZ = (z >> 4) - size / 2;
+		area.chunkMaxZ = area.chunkMinZ + size - 1;
+		//no town over or within MIN_STRUCTURE_DISTANCE (25) blocks of a structure or town that is already there, the margin
+		//world generation keeps (isStructureInside, expandBoundingArea): the town's border smoothing and clearing reach out
+		StructureMap sm = AWGameData.INSTANCE.getPerWorldData(world, StructureMap.class);
+		for (StructureEntry structure : sm.getEntriesNear(world, x, z, size + 4, true, new ArrayList<>())) {
+			if (structure.getBB().intersects(area.getBlockMinX() - MIN_STRUCTURE_DISTANCE, world.getMinBuildHeight(), area.getBlockMinZ() - MIN_STRUCTURE_DISTANCE,
+					area.getBlockMaxX() + MIN_STRUCTURE_DISTANCE, world.getMaxBuildHeight(), area.getBlockMaxZ() + MIN_STRUCTURE_DISTANCE)) {
+				return new CommandArea(null, OCCUPIED);
+			}
+		}
+		levelToAverageBorderHeight(world, area);
+		return new CommandArea(area, "");
+	}
+
 	private static final int STEP = 4;
 
 	private static void levelToAverageBorderHeight(Level world, TownBoundingArea area) {
@@ -162,11 +200,18 @@ public class TownPlacementValidator {
 		return false;
 	}
 
-	private static boolean isTownClose(Level world, int x, int z) {
+	/*
+	 * the town gap to other towns (town_min_distance); to reserved squares the smaller faction gap, since the faction is
+	 * known only after the template is picked (WorldTownGenerator checks the full faction gap then)
+	 */
+	public static boolean isTownClose(Level world, int x, int z) {
 		TownMap tm = AWGameData.INSTANCE.getPerWorldData(world, TownMap.class);
 		int minDist = AWStructureStatics.townClosestDistance;
-		float dist = tm.getClosestTown(x, z, minDist * 2);
-		return dist < minDist;
+		if (tm.getClosestOrdinaryTown(x, z, minDist * 2f) < minDist) {
+			return true;
+		}
+		int capitalGap = Math.min(AWStructureStatics.capitalGapSameFaction, AWStructureStatics.capitalGapOtherFaction);
+		return tm.getClosestReservation(x, z, capitalGap * 2f) < capitalGap;
 	}
 
 	private static void expandBoundingArea(Level world, TownBoundingArea area, Collection<StructureEntry> structureList) {
@@ -286,6 +331,29 @@ public class TownPlacementValidator {
 		return OK;
 	}
 
+	/*
+	 * region capitals (CapitalWorld): a chunk's height as the town search reads it (a loaded chunk's own average, else
+	 * the generator estimate), CapitalWorld.ROUGH for deep liquid or no ground. Loads or generates nothing.
+	 */
+	public static int capitalChunkHeight(ServerLevel level, int cx, int cz) {
+		//the plan runs outside the guarded town attempt; the guard is cleared here anyway so a plan never stops on MissingEstimate
+		boolean guard = estimateGuard;
+		estimateGuard = false;
+		try {
+			int height = getAverageHeight(level, cx, cz);
+			return height == INVALID || height == DEEP_LIQUID ? net.shadowmage.ancientwarfare.structure.town.capital.CapitalWorld.ROUGH : height;
+		}
+		finally {
+			estimateGuard = guard;
+		}
+	}
+
+	/* the capital planner's height of a chunk from its estimate (as capitalChunkHeight for a chunk that is not loaded) */
+	public static int capitalHeightOfEstimate(int[] estimate) {
+		int height = estimate[3] != 0 ? INVALID : estimate[0] == INVALID || estimate[2] > 4 * AWStructureStatics.townSearchWaterFraction ? DEEP_LIQUID : estimate[0];
+		return height == INVALID || height == DEEP_LIQUID ? net.shadowmage.ancientwarfare.structure.town.capital.CapitalWorld.ROUGH : height;
+	}
+
 	private static int getAverageHeight(Level world, int cx, int cz) {
 		LevelChunk chunk = getLoadedChunk(world, cx, cz);
 		if (chunk == null) {
@@ -400,12 +468,12 @@ public class TownPlacementValidator {
 		}
 	}
 
-	static boolean hasEstimate(ServerLevel level, long key) {
+	public static boolean hasEstimate(ServerLevel level, long key) {
 		return estimatesWorld == level.dimension() && estimatesSeed == level.getSeed() && ESTIMATES.containsKey(key);
 	}
 
 	/* stores an estimate computed in the background (same checks of world and seed as getChunkEstimate) */
-	static void putEstimate(ServerLevel level, long key, int[] estimate) {
+	public static void putEstimate(ServerLevel level, long key, int[] estimate) {
 		if (estimatesWorld != level.dimension() || estimatesSeed != level.getSeed() || ESTIMATES.size() > 200000) {
 			ESTIMATES.clear();
 			estimatesWorld = level.dimension();
@@ -415,7 +483,7 @@ public class TownPlacementValidator {
 	}
 
 	/* the estimate itself; pure computation (chunk generator columns), also called from TownEstimatePrefetch's threads */
-	static int[] computeChunkEstimate(ChunkGenerator generator, RandomState randomState, net.minecraft.world.level.LevelHeightAccessor level, int cx, int cz) {
+	public static int[] computeChunkEstimate(ChunkGenerator generator, RandomState randomState, net.minecraft.world.level.LevelHeightAccessor level, int cx, int cz) {
 		{
 			int solidTotal = 0;
 			int surfaceTotal = 0;
@@ -473,7 +541,7 @@ public class TownPlacementValidator {
 		for (int y = maxY; y > chunk.getMinBuildHeight(); y--) {
 			BlockState state = chunk.getBlockState(new BlockPos(x, y, z));
 			block = state.getBlock();
-			if (AWStructureStatics.isSkippable(state)) {
+			if (AWStructureStatics.isSkippable(state) || AWStructureStatics.isSnowOnSkippable(state, chunk.getBlockState(new BlockPos(x, y - 1, z)))) {
 				continue;
 			}
 			if (!state.getFluidState().isEmpty()) {

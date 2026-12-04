@@ -66,6 +66,11 @@ public class NpcDefaultsRegistry {
 		}
 
 		@Override
+		public Runnable saveState() {
+			return net.shadowmage.ancientwarfare.core.registry.RegistryRollback.save(factionNpcDefaults, ownedNpcDefaults);
+		}
+
+		@Override
 		public void parse(JsonObject json) {
 			OwnedNpcDefault overallDefault = parseDefaults(json);
 
@@ -170,6 +175,11 @@ public class NpcDefaultsRegistry {
 		@Override
 		public String getName() {
 			return "faction_npc_defaults";
+		}
+
+		@Override
+		public Runnable saveState() {
+			return net.shadowmage.ancientwarfare.core.registry.RegistryRollback.save(factionNpcDefaults, ownedNpcDefaults);
 		}
 
 		@Override

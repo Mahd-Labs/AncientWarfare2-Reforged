@@ -28,7 +28,7 @@ import java.util.Map;
 import static net.shadowmage.ancientwarfare.core.render.property.CoreProperties.FACING;
 import static net.shadowmage.ancientwarfare.core.render.property.CoreProperties.VISIBLE;
 
-public class BlockTribalChair extends BlockSeat {
+public class BlockTribalChair extends BlockSeat implements net.shadowmage.ancientwarfare.structure.block.LiquidProof {
 	public BlockTribalChair() {
 		super(Material.WOOD.props(), "tribal_chair");
 	}

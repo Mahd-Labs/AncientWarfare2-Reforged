@@ -218,6 +218,11 @@ public class MissileBase extends Entity implements IEntityWithComplexSpawn {
 			for (Entity ent : entities) {
 				if (ent != null && ent.getClass() != MissileBase.class)//don't collide with missiles
 				{
+					//an entity the friendly fire guard spares does not set the proximity fuse off, the next one
+					//in range is looked at (server side, where the owners are known)
+					if (!level().isClientSide && !Ammo.shouldEffectEntity(level(), ent, this)) {
+						continue;
+					}
 					foundDist = this.distanceTo(ent);
 					if (foundDist < entProx) {
 						this.onImpactEntity(ent, (float) getX(), (float) getY(), (float) getZ());
@@ -269,6 +274,11 @@ public class MissileBase extends Entity implements IEntityWithComplexSpawn {
 							if (curEnt == this.launcher || curEnt == this.launcher.getFirstPassenger() || curEnt == this.shooterLiving || curEnt == this.shooter) {
 								continue;
 							}
+						}
+						//an entity the friendly fire guard spares is no impact, the missile flies on past it
+						//(server side, where the owners are known; penetrating ammo passes through anyway, as before)
+						if (!this.ammoType.isPenetrating() && !this.level().isClientSide && !Ammo.shouldEffectEntity(this.level(), curEnt, this)) {
+							continue;
 						}
 						//improvement over 1.12 (config improvements.missile_hit_margin): 1.12 uses a fixed 0.3
 						borderSize = (float) net.shadowmage.ancientwarfare.vehicle.config.AWVehicleStatics.improvements.missileHitMargin;

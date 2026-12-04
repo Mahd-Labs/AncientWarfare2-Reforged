@@ -68,7 +68,9 @@ public class TemplateLoader {
 		TemplateParser.INSTANCE.totalSkippedRules = 0;
 		TemplateParser.INSTANCE.templatesWithSkippedRules = 0;
 		TemplateParser.INSTANCE.skippedForModsNames.clear();
+		net.shadowmage.ancientwarfare.structure.util.ModsTemplates.clear();
 		parsedTownTemplates.clear(); //1.12 kept the list across reloads
+		townSources.clear();
 		if (AWStructureStatics.loadDefaultPack) {
 			//noinspection ConstantConditions
 			loadedCount += loadTemplatesFromSource(null, DEFAULT_TEMPLATE_DIRECTORY, false); //null = the templates shipped in the mod file
@@ -77,7 +79,7 @@ public class TemplateLoader {
 
 		AncientWarfareStructure.LOG.info("Loaded {} structure(s)", loadedCount);
 		//Port addition: summary of what the tolerant loading left out (details at debug level)
-		AncientWarfareStructure.LOG.info("Templates: {} skipped (they need mods that are absent), {} unreadable, {} rules skipped in {} templates",
+		AncientWarfareStructure.LOG.info(AWStructureStatics.contentMappingEnabled ? "Templates: {} held (they need mods that are absent; the content bind pass may admit them), {} unreadable, {} rules skipped in {} templates" : "Templates: {} skipped (they need mods that are absent), {} unreadable, {} rules skipped in {} templates",
 				skippedForMods, failedTemplates, TemplateParser.INSTANCE.totalSkippedRules, TemplateParser.INSTANCE.templatesWithSkippedRules);
 
 		validateTownTemplates();
@@ -103,10 +105,10 @@ public class TemplateLoader {
 			if (extension.equals(AWStructureStatics.townTemplateExtension) || extension.equals(AWStructureStatics.templateExtension)) {
 				List<String> lines;
 				try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.ISO_8859_1)) {
-					lines = reader.lines().filter(l -> !l.startsWith("#")).collect(Collectors.toList());
 					if (extension.equals(AWStructureStatics.townTemplateExtension)) {
-						loadTownTemplate(lines);
+						loadTownTemplate(file, reader.lines().collect(Collectors.toList()), saveFixedTemplate);
 					} else {
+						lines = reader.lines().filter(l -> !l.startsWith("#")).collect(Collectors.toList());
 						loadTemplate(file, lines, saveFixedTemplate).ifPresent(res -> {
 							if (!loaded.containsKey(res.getA())) {
 								loaded.put(res.getA(), new ArrayList<>());
@@ -137,6 +139,7 @@ public class TemplateLoader {
 	private Optional<Tuple<String, String>> loadTemplate(Path fileName, List<String> lines, boolean saveFixedTemplate) {
 		Optional<FixResult<StructureTemplate>> result;
 		try {
+			net.shadowmage.ancientwarfare.structure.util.ModsTemplates.setSource(fileName);
 			result = TemplateParser.INSTANCE.parseTemplate(fileName.toString(), lines);
 		}
 		catch (RuntimeException e) {
@@ -144,6 +147,9 @@ public class TemplateLoader {
 			failedTemplates++;
 			AncientWarfareStructure.LOG.warn("Template {} not loaded: {}", fileName, e.toString());
 			return Optional.empty();
+		}
+		finally {
+			net.shadowmage.ancientwarfare.structure.util.ModsTemplates.setSource(null);
 		}
 		if (!result.isPresent()) {
 			skippedForMods++;
@@ -164,12 +170,40 @@ public class TemplateLoader {
 		}
 
 		AncientWarfareStructure.LOG.debug("Loaded Structure Template: [{}] WorldGen: {}  Survival: {}", template.name, template.getValidationSettings().isWorldGenEnabled(), template.getValidationSettings().isSurvival());
+		if (saveFixedTemplate && StructureTemplateManager.getTemplate(template.name).isPresent()) {
+			//saveFixedTemplate: the included folder, loaded after the built-in pack
+			AncientWarfareStructure.LOG.info("Structure template {} from {} replaces the built-in template of the same name", template.name, fileName);
+		}
 		StructureTemplateManager.addTemplate(template);
 		return Optional.of(new Tuple<>(template.name, fileName.toString()));
 	}
 
-	private void loadTownTemplate(List<String> lines) {
-		TownTemplateParser.parseTemplate(lines).ifPresent(parsedTownTemplates::add);
+	/* where each parsed town template came from, and whether from the included folder (for the replace line) */
+	private final Map<TownTemplate, Tuple<Path, Boolean>> townSources = new java.util.IdentityHashMap<>();
+
+	/*
+	 * Fix: a town template that cannot be read is left out with an error naming the file, the line and the reason; the
+	 * other templates load (before, the exception stopped the mod loading or a reload)
+	 */
+	private void loadTownTemplate(Path file, List<String> allLines, boolean included) {
+		List<String> lines = new ArrayList<>();
+		int[] lineNumbers = new int[allLines.size()];
+		for (int i = 0; i < allLines.size(); i++) {
+			if (!allLines.get(i).startsWith("#")) {
+				lineNumbers[lines.size()] = i + 1;
+				lines.add(allLines.get(i));
+			}
+		}
+		try {
+			TownTemplateParser.parseTemplate(lines, lineNumbers).ifPresent(t -> {
+				parsedTownTemplates.add(t);
+				townSources.put(t, new Tuple<>(file, included));
+			});
+		}
+		catch (RuntimeException e) {
+			failedTemplates++;
+			AncientWarfareStructure.LOG.error("Town template {} not loaded, {}", file, e.getMessage());
+		}
 	}
 
 	/*
@@ -178,7 +212,7 @@ public class TemplateLoader {
 	 */
 	public void registerTownTerritoryBiomes() {
 		for (TownTemplate t : parsedTownTemplates) {
-			t.setTranslatedBiomes(LegacyBiomes.translate(t.getBiomeList()));
+			t.setTranslatedBiomes(LegacyBiomes.translate(t.getBiomeList(), "town " + t.getTownTypeName()));
 			registerTerritoryBiomes(t);
 		}
 	}
@@ -202,6 +236,10 @@ public class TemplateLoader {
 			for (TownTemplate t : this.parsedTownTemplates) {
 				AncientWarfareStructure.LOG.debug("Loading town template: {}", t.getTownTypeName());
 				t.validateStructureEntries();
+				Tuple<Path, Boolean> source = townSources.get(t);
+				if (source != null && source.getB() && TownTemplateManager.INSTANCE.getTemplate(t.getTownTypeName()).isPresent()) {
+					AncientWarfareStructure.LOG.info("Town template {} from {} replaces the built-in town template of the same name", t.getTownTypeName(), source.getA());
+				}
 				TownTemplateManager.INSTANCE.loadTemplate(t);
 			}
 			AncientWarfareStructure.LOG.info("Loaded : {} Town Templates.", parsedTownTemplates.size());

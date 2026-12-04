@@ -100,6 +100,16 @@ public class TerritorySettingRegistry {
 		}
 
 		@Override
+		public Runnable saveState() {
+			TerritorySettings defaults = defaultSettings;
+			Runnable maps = net.shadowmage.ancientwarfare.core.registry.RegistryRollback.save(territorySettings);
+			return () -> {
+				defaultSettings = defaults;
+				maps.run();
+			};
+		}
+
+		@Override
 	public void parse(JsonObject json) {
 			JsonObject defaultJson = GsonHelper.getAsJsonObject(json, "defaults");
 			setDefaultSettings(getTerritorySettings(defaultJson, new TerritorySettings.Builder()));
