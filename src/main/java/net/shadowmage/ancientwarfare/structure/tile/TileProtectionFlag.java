@@ -122,6 +122,8 @@ public class TileProtectionFlag extends TileFlag {
 				.or(() -> net.shadowmage.ancientwarfare.structure.util.CapitalClaim.capitalEntryAt(level, worldPosition)
 						.filter(e -> e.getCapitalHallPos() != null));
 		if (!structure.isPresent()) {
+			//a flag in no structure: nothing to conquer, said on the action bar instead of nothing
+			player.displayClientMessage(Component.translatableWithFallback("gui.ancientwarfarestructure.flag_no_structure", "This flag is not in a structure. There is nothing to conquer here."), true);
 			return;
 		}
 
@@ -157,7 +159,8 @@ public class TileProtectionFlag extends TileFlag {
 			boolean takenByOther = player instanceof net.minecraft.server.level.ServerPlayer sp
 					&& net.shadowmage.ancientwarfare.npc.gamedata.PopulationCap.takenByOther(sp, key, st.getValue());
 			if (!takenByOther) {
-				Component line = Component.translatable("gui.ancientwarfarestructure.structure_conquered", st.getName());
+				Component line = Component.translatable("gui.ancientwarfarestructure.structure_conquered",
+						net.shadowmage.ancientwarfare.npc.gamedata.ScoutReport.splitName(st.getName())); //the spaced display name the town hall lists use
 				int left = net.shadowmage.ancientwarfare.structure.StructureHooks.flagsLeftFor(level, st, player);
 				if (left > 0) {
 					//conquered, but its chests stay locked until every flag is the claimer's side's

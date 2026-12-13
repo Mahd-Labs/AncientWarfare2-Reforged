@@ -10,7 +10,7 @@
     },
     {
       "content_type": "text",
-      "text": "古代的战争的机器是一种自动操作大多数Minecraft功能的方法, 它们都用扭矩作为能量来完成工作. 这些机器也可以由适当的NPC工人操作. 所有机器都使用专属库存系统方块的一个特定面，因为大多数机器都有多个库存，方块的那个面决定要定位哪些库存项. 单击大多数机器GUI左下角的“Sides”（面）按钮，可以自定义这些特殊面. 默认情况下，“顶部”库存设置为块的底部，“中间”库存设置为块的前部，“底部”库存设置为块的顶部. \n古代战争力求与尽可能多的mod兼容，但是如果你有一个AW不支持的mod，请联系AW开发团队!"
+      "text": "古代的战争的机器是一种自动操作大多数Minecraft功能的方法, 它们都用扭矩作为能量来完成工作. 这些机器也可以由适当的NPC工人操作. 所有机器都使用专属库存系统方块的一个特定面，因为大多数机器都有多个库存，方块的那个面决定要定位哪些库存项. 可以在机器界面的“面”标签页（漏斗图标）中自定义这些特殊面. 默认情况下，“顶部”库存设置为块的底部，“中间”库存设置为块的前部，“底部”库存设置为块的顶部. \n其他mod的植物只要和原版植物的行为一样就可以使用：树苗、可以用骨粉催熟的作物，以及右键单击采摘的果实."
     },
     {
       "content_type": "item",
@@ -36,7 +36,7 @@
     },
     {
       "content_type": "text",
-      "text": "果园种植和收获香草中的可可豆，以及mod的多种水果，如Harvestcraft的水果，只要边界内的区域适合种植和收获特定水果. 可在“边界”调整图形用户界面中调整要采集的块的面积.  收获的资源将被放入上层库存区.  种植用的种子应插入中间库存区.  较低的区域是为骨科保留的，这将用于加快任何作物的生长。可以对其使用边界、附魔工具和工具品质升级."
+      "text": "果园种植和收获可可豆，以及其他mod中右键单击采摘的果实，只要边界内的区域适合种植和收获特定水果. 可在“边界”调整图形用户界面中调整要采集的块的面积.  收获的资源将被放入上层库存区.  种植用的种子应插入中间库存区.  下层区域留给骨粉使用，这将用于加快任何作物的生长。可以对其使用边界、附魔工具和工具品质升级."
     },
     {
       "content_type": "item",
@@ -49,7 +49,7 @@
     },
     {
       "content_type": "text",
-      "text": "伐木场植树苗，从种植的树木中收获圆木.  要种植和收获的块可以在“边界”调整图形用户界面中进行调整.  收获的资源将被放入上层库存区.  将要种植的树苗应插入中间库存区.  下半部分留作给施加骨粉用, 这将用于加快种植后任何树苗的生长. 可以对其使用边界、附魔工具和工具品质升级. \n在适当的种植环境中，林场还可以处理大型蘑菇的生长"
+      "text": "伐木场植树苗，从种植的树木中收获圆木.  要种植和收获的块可以在“边界”调整图形用户界面中进行调整.  收获的资源将被放入上层库存区.  将要种植的树苗应插入中间库存区.  下半部分留作给施加骨粉用, 这将用于加快种植后任何树苗的生长. 可以对其使用边界、附魔工具和工具品质升级. 玩家可以在“边界”界面中点击红色方格来标记它们，从而自定义伐木场种植树苗的位置，被标记的位置伐木场不会种植树苗。"
     },
     {
       "content_type": "item",
@@ -62,7 +62,7 @@
     },
     {
       "content_type": "text",
-      "text": "动物牧场允许牲畜的自动喂养和屠宰. 每种类型允许的成年动物的最大数量可通过主GUI中的“其他”按钮进行配置.  收获的物品放在顶部库存区.  动物饲料可放置在中间库存区. 较低的库存量可用于奶牛挤奶桶,以及剪羊毛用的剪刀. 只有当有两个成年和准备好繁殖的动物时，才可以喂养动物. 可以对其使用边界、附魔工具和工具品质升级. \n \n \n \n \n \n "
+      "text": "动物牧场允许牲畜的自动喂养和屠宰. 每种类型允许的成年动物的最大数量可在“畜群”标签页中进行配置.  收获的物品放在顶部库存区.  动物饲料可放置在中间库存区. 较低的库存量可用于奶牛挤奶桶,以及剪羊毛用的剪刀. 只有当有两个成年和准备好繁殖的动物时，才可以喂养动物. 可以对其使用边界、附魔工具和工具品质升级."
     },
     {
       "content_type": "item",
@@ -75,7 +75,7 @@
     },
     {
       "content_type": "text",
-      "text": " 养鱼场提供了一种自动捕捉鱼（所有原版）和收获墨囊的方法  鱼场边界内和边界以下的水越多，生产速度就越快.  可以通过“其他”GUI启用/禁用捕获鱼和/或墨囊.  可以对其使用边界、附魔工具和工具品质升级.\n \n \n \n \n \n "
+      "text": "养鱼场提供了一种自动捕捉鱼（所有原版）和收获墨囊的方法。鱼场边界内和边界以下的水越多，生产速度就越快.  可以在“渔获”标签页中启用/禁用捕获鱼和/或墨囊.  可以对其使用边界、附魔工具和工具品质升级."
     },
     {
       "content_type": "item",
@@ -88,7 +88,7 @@
     },
     {
       "content_type": "text",
-      "text": "采石场收割石块。默认情况下，采石场可以用石镐收割任何可收获的石块.  可升级以获取更硬的块. 上库存区是收获资源的存放地.  采石场将移除水源块, 但不会在熔岩下收获块.  可以对其使用边界、附魔工具和工具品质升级. \n \n \n \n"
+      "text": "采石场收割石块。默认情况下，采石场可以用石镐收割任何可收获的石块.  可升级以获取更硬的块. 上库存区是收获资源的存放地.  采石场会跳过水、熔岩和其他所有液体. 它的“深度”标签页设置向下挖多深. 默认情况下，它从自身下方一格一直挖到世界底部.  可以对其使用边界、附魔工具和工具品质升级. "
     },
     {
       "content_type": "item",
@@ -114,7 +114,7 @@
     },
     {
       "content_type": "text",
-      "text": "邮箱是一个游戏后期物品远程传输系统.  物品行程时间由距离决定（20个刻度/块，可配置/60秒交叉尺寸，可配置）. 邮箱可以标记为“公用”网络或每个玩家的“专用”网络.  邮箱不需要任何能源输入或交互，只需要添加项目来发送和删除接收的项目. 任何人都可以与公用邮箱进行交互，而不管是团队还是邮箱的所有者.  公用邮箱可以发送到任何其他公用邮箱，也可以从任何其他公用邮箱接收.  每个人都可以查看公用邮箱名称的完整列表，并在此列表中添加/删除名称. 私人邮箱只能由其所有者与交互.  私人邮箱只能发送到同一所有者的其他私人邮箱并从中接收.  只有专用网络的所有者才能添加或删除邮箱名称或为某个框分配特定的专用名称."
+      "text": "邮箱是一个游戏后期物品远程传输系统.  物品行程时间由距离决定（每格10刻，跨维度100刻，由 mailbox_travel_time_per_block 和 mailbox_travel_time_per_dimension 设置）. 邮箱可以标记为“公用”网络或每个玩家的“专用”网络.  邮箱不需要任何能源输入或交互，只需要添加项目来发送和删除接收的项目. 任何人都可以与公用邮箱进行交互，而不管是团队还是邮箱的所有者.  公用邮箱可以发送到任何其他公用邮箱，也可以从任何其他公用邮箱接收.  每个人都可以查看公用邮箱名称的完整列表，并在此列表中添加/删除名称. 私人邮箱只能由其所有者与交互.  私人邮箱只能发送到同一所有者的其他私人邮箱并从中接收.  只有专用网络的所有者才能添加或删除邮箱名称或为某个框分配特定的专用名称."
     },
     {
       "content_type": "item",
@@ -134,7 +134,7 @@
     },
     {
       "content_type": "text",
-      "text": "区块加载器使Minecraft特定区块保持激活状态.  这就消除了玩家在附近的要求，让世界变得活跃，但只针对那些在Chunkloader影响下的区块.  这使得工作站点可以继续运行，NPC可以继续做他们的事情，总体来说，对于受影响的区块，游戏可以像正常一样运行. “低级区块加载器”加载一个3x3块区，该块区以放置它的块区为中心.  “高级区块加载器”有一个GUI，您可以在其中配置要加载的周围的块（GUI的顶部表示北方，ChunkLoader在中间）. 它可以在5x5区域中加载任何块，最多可加载25个块."
+      "text": "区块加载器使Minecraft特定区块保持激活状态.  这就消除了玩家在附近的要求，让世界变得活跃，但只针对那些在区块加载器影响下的区块.  这使得工作站点可以继续运行，NPC可以继续做他们的事情，总体来说，对于受影响的区块，游戏可以像正常一样运行. “低级区块加载器”加载一个3x3块区，该块区以放置它的块区为中心.  “高级区块加载器”有一个界面，您可以在其中配置要加载的周围的块（界面的顶部表示北方，区块加载器在中间）. 它可以在5x5区域中加载任何块，最多可加载25个块."
     },
     {
       "content_type": "item",
@@ -181,12 +181,12 @@
     },
     {
       "content_type": "heading",
-      "text": "Bounds Upgrades, Tool Upgrades, Worksite Chunkloaders, and Enchanted Tools upgrade",
+      "text": "界限升级、工具升级、工作点区块加载器与附魔工具升级",
       "level": 2
     },
     {
       "content_type": "text",
-      "text": "The various Machine Upgrades provide bonuses to Machines, and can be placed into most machines by shift right-clicking on the Machines control block. Bounds Upgrades for most machines come in two sizes, Medium, which increases the max bounds to 9x9, and Large, which increases the max bounds to 16x16. All farm type machines can take Bounds Upgrades, which is adjustable in the Bounds screen. The Quarry has its own Bounds Upgrades, which also come in two size, Quarry Medium, which increases the max bounds to 32x32, and Quarry Large, which increases the max bounds to 64x64. \nTool Quality Upgrades come in three tiers, Basic, Intermediate, and Advanced, which increase the efficiency of the machine in increasing amounts. When placed in quarries, Basic gives the ability to harvest at an Iron pickaxe level, the Intermediate gives the ability to harvest at a Diamond pickaxe level, and the Advanced gives the ability to harvest any breakable block.  to 25 total chunks. \n There are also Chunkloader upgrades for Machines, which load all chunks that the Machine control block or its bounds intersect, this will allow that Machine to function as normal without any players nearby. Similarly, the Quarry Chunkloader does the same thing for the Quarry. This can be useful for large Quarries. \n The Enchanted Tools Upgrades come in two levels, Lightly Enchanted and Heavily Enchanted, which increase efficiency of the machines increasing amounts (smaller than the Quality Upgrades). The Lightly Enchanted upgrade gives the equivalent of “Looting I” and “Fortune I” for harvesting blocks or killing animals. The Heavily Enchanted upgrade gives the equivalent of “Looting II” and “Fortune II” for harvesting blocks or killing animals."
+      "text": "各种机器升级可以为机器提供加成，对着机器的控制方块按住Shift右键单击，就能把升级放入大多数机器。大多数机器的界限升级有两种尺寸：中型界限升级将最大界限扩大到9x9，大型界限升级将最大界限扩大到16x16。所有农场类机器都可以使用界限升级，界限可以在“界限”界面中调整。采石场有自己的界限升级，同样有两种尺寸：中型采石场升级将最大界限扩大到32x32，大型采石场升级将最大界限扩大到64x64。 \n工具品质升级分为基本、中级和高级三个等级，对机器效率的提升依次增大。放入采石场时，基本工具品质升级可以按铁镐的等级采掘，中级工具品质升级可以按钻石镐的等级采掘，高级工具品质升级可以采掘任何可破坏的方块。 \n 机器还有区块加载器升级，它会加载机器控制方块或其界限所涉及的所有区块，这样即使附近没有玩家，机器也能正常运转。同样，采石场区块加载升级对采石场起相同的作用。这对大型采石场很有用。 \n 附魔工具升级分为低附魔和高附魔两个等级，对机器效率的提升依次增大（幅度小于品质升级）。在采掘方块或击杀动物时，低附魔工具升级相当于“抢夺 I”和“时运 I”。在采掘方块或击杀动物时，高附魔工具升级相当于“抢夺 II”和“时运 II”。"
     }
   ]
 }

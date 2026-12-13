@@ -1,6 +1,9 @@
 package net.shadowmage.ancientwarfare.automation.tile.worksite;
 
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -44,6 +47,27 @@ public class WorkSiteFishFarm extends TileWorksiteBoundedInventory {
 		return waterBlockCount > 0 ? Optional.of(FISH_ACTION) : Optional.empty();
 	}
 
+	/*
+	 * Which fishing sub-table a catch comes from, with the 1.12 weights: junk 10 - 2 luck, treasure 5 + 2 luck,
+	 * fish 85 - luck. The 1.21 fishing table gives treasure only to a hook in open water, and a worksite has no hook,
+	 * so the farm picks the sub-table itself.
+	 */
+	public static ResourceKey<LootTable> pickFishingTable(RandomSource random, int luck) {
+		int junk = Math.max(0, 10 - 2 * luck);
+		int treasure = Math.max(0, 5 + 2 * luck);
+		int fish = Math.max(0, 85 - luck);
+		int roll = random.nextInt(junk + treasure + fish);
+		if (roll < junk) {
+			return BuiltInLootTables.FISHING_JUNK;
+		}
+		return roll < junk + treasure ? BuiltInLootTables.FISHING_TREASURE : BuiltInLootTables.FISHING_FISH;
+	}
+
+	public static List<ItemStack> rollFishingTable(ServerLevel level, BlockPos pos, ResourceKey<LootTable> table, int luck) {
+		LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).withParameter(LootContextParams.TOOL, ItemStack.EMPTY).withLuck(luck).create(LootContextParamSets.FISHING);
+		return level.getServer().reloadableRegistries().getLootTable(table).getRandomItems(params);
+	}
+
 	@Override
 	protected boolean processAction(IWorksiteAction action) {
 		float percentOfMax = ((float) waterBlockCount) / MAX_WATER;
@@ -56,10 +80,11 @@ public class WorkSiteFishFarm extends TileWorksiteBoundedInventory {
 				ink = !fish;
 			}
 			if (fish) {
-				LootParams params = new LootParams.Builder((ServerLevel) level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(worldPosition)).withParameter(LootContextParams.TOOL, ItemStack.EMPTY).withLuck(getFortune()).create(LootContextParamSets.FISHING);
-				//the fishing loot table holds other mods' entries and functions; one that throws skips this catch
+				int luck = getFortune();
+				ResourceKey<LootTable> table = pickFishingTable(level.random, luck);
+				//the fishing loot tables hold other mods' entries and functions; one that throws skips this catch
 				List<List<ItemStack>> rolled = new java.util.ArrayList<>(1);
-				if (!foreignBlocks.runOther(level, BuiltInLootTables.FISHING.location().toString(), "fishing", () -> rolled.add(level.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING).getRandomItems(params)))) {
+				if (!foreignBlocks.runOther(level, table.location().toString(), "fishing", () -> rolled.add(rollFishingTable((ServerLevel) level, worldPosition, table, luck)))) {
 					return false;
 				}
 				List<ItemStack> fishStacks = rolled.get(0);

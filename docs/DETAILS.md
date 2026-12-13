@@ -4,7 +4,9 @@ The longer notes behind [README.md](../README.md).
 
 ## Requirements
 
-- Minecraft 1.21.1 and NeoForge 21.1 (tested with NeoForge 21.1.265 and 21.1.266). No other mods are needed.
+- Minecraft 1.21.1 and NeoForge 21.1.122 or newer (tested with NeoForge 21.1.265 and 21.1.266, the test suite also run on
+  21.1.122). No other mods are needed. Older NeoForge versions loaded the mod before 2.0.0, but structure biome picks
+  were off, and on the very first 21.1 builds the napalm charge could not be crafted.
 - The same jar on the server and on every client.
 - Mod id `ancientwarfare`. Do not keep an older `ancientwarfare-*.jar` next to it.
 - A server that loads the bundled structure pack should have 4 GB of memory or more.
@@ -53,14 +55,23 @@ The improvement switches and the other settings are described in [CONFIG.md](CON
     the last round of a stack is fired only after the inventory is touched.
   - The worksite "Sides" screen maps block faces to the worksite's inventories for hoppers and pipes; worksites do
     not push items out by themselves.
-  - Warehouse: only the Warehouse Interface exposes items to pipes and other mods, through its own 9-slot buffer
-    and its filters. Storage blocks and the controller expose nothing.
+  - Warehouse: storage blocks and the controller expose nothing to pipes and other mods. The Warehouse Interface
+    does, through its own 9-slot buffer and its filters. New in this port, the Warehouse Port also does: linked to a
+    warehouse, it offers pipes and hoppers the same items on every side, set to In (items go into the warehouse), Out
+    (up to 54 slots that show what the warehouse holds) or Both, with its own filter and without worker energy.
   - Torque distributors only take input from the back.
-  - Some screens show raw text keys (`guistrings.inventory.left` and similar).
   - Faction cavalry and mounted archers made with `/summon` get no horse unless the command adds `{horseLives:1b}`;
     the ones from structure spawners have their horses.
 - Minecraft 1.21 behaviour: a rider's body follows its horse, so an NPC that looks sideways sits turned on its
   horse (in 1.12 the horse turned with the rider).
+- Research leftovers: the archivist chest no longer gives the research book. Two structures still hold one in a chest
+  as fixed contents: a wooden quill in one of the coven witch houses and a research note in the town hall of unwalled
+  Empire towns.
+- The in-game manual describes 2.0 in English, German and Simplified Chinese, the new 2.0 sections included.
+- Town borders at render distance 4: seen from outside, the far half of a large border box may not be drawn.
+- Recruit ability cooldowns are not saved: a recruit that loads starts ready.
+- Envenom from a Nogg Wizard (Ars Elemental) only re-applies Poison, because the casts come at least 5 seconds apart.
+- Item stand-ins in creatures' hands are plain items of the same kind. Only plain chests are filled from loot tables.
 - Not every screen and animation has been checked by a person yet. Please report anything that looks wrong.
 
 ## Using 1.12 structure templates

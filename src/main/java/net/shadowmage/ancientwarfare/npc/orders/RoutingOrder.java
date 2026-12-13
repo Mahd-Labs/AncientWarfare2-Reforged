@@ -465,6 +465,45 @@ public class RoutingOrder extends OrderingList<RoutingOrder.RoutePoint> implemen
 		}
 	}
 
+	/*
+	 * Why a courier will do nothing at this point, read from the level as it is: a lang key, or null for no hint. For the
+	 * routing order screen only (the client's level, no sync). A Warehouse Port set to Out only refuses every insert
+	 * (TileWarehousePort.PortHandler), and a face with no item slots gives the courier no handler at all. Tiles whose
+	 * face settings are not synced to the client (mailbox, worksites) get no face hint.
+	 */
+	@javax.annotation.Nullable
+	public static String courierHintKey(net.minecraft.world.level.Level level, RoutePoint point) {
+		BlockPos pos = point.getTarget();
+		if (level == null || !level.isLoaded(pos)) {
+			return null;
+		}
+		net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
+		if (state.hasProperty(net.shadowmage.ancientwarfare.automation.block.BlockWarehousePort.MODE)
+				&& state.getValue(net.shadowmage.ancientwarfare.automation.block.BlockWarehousePort.MODE) == net.shadowmage.ancientwarfare.automation.tile.warehouse2.PortSettings.Mode.OUT
+				&& putsItemsIn(point.getRouteType())) {
+			return "guistrings.npc.ro.s.port_out";
+		}
+		net.minecraft.world.level.block.entity.BlockEntity tile = level.getBlockEntity(pos);
+		//an AW tile with face settings (mailbox sides, worksite side mappings) keeps them on the server only, so the
+		//client cannot tell which faces have slots: no hint there. The port's handler is the same on every face.
+		if (tile instanceof net.shadowmage.ancientwarfare.automation.tile.ISidedItemHandlerTile
+				&& !(tile instanceof net.shadowmage.ancientwarfare.automation.tile.warehouse2.TileWarehousePort)) {
+			return null;
+		}
+		if (InventoryTools.getItemHandlerFrom(tile, point.getBlockSide()).isEmpty()) {
+			return "guistrings.npc.ro.s.no_slots";
+		}
+		return null;
+	}
+
+	/* the route types that move items from the courier into the target (handleRouteAction) */
+	public static boolean putsItemsIn(RouteType type) {
+		return switch (type) {
+			case FILL_TARGET_TO, DEPOSIT_ALL_OF, DEPOSIT_ALL_EXCEPT, DEPOSIT_RATIO, DEPOSIT_EXACT, FILL_MINIMUM -> true;
+			default -> false;
+		};
+	}
+
 	public List<RoutePoint> getEntries() {
 		return points;
 	}

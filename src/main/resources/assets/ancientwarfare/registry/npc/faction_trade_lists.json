@@ -2971,106 +2971,11 @@
                     ],
                     "output": [
                         {
-                            "name": "ancientwarfare:research_book"
-                        }
-                    ],
-                    "refill_frequency": 6000,
-                    "max_trades": 6
-                },
-                {
-                    "input": [
-                        {
-                            "name": "ancientwarfare:coin",
-                            "count": 13,
-                            "nbt": "{metal:\"silver\"}"
-                        }
-                    ],
-                    "output": [
-                        {
                             "name": "ancientwarfare:manual"
                         }
                     ],
                     "refill_frequency": 6000,
                     "max_trades": 6
-                },
-                {
-                    "input": [
-                        {
-                            "name": "ancientwarfare:coin",
-                            "count": 4,
-                            "nbt": "{metal:\"copper\"}"
-                        }
-                    ],
-                    "output": [
-                        {
-                            "name": "ancientwarfare:wooden_quill"
-                        }
-                    ],
-                    "refill_frequency": 6000,
-                    "max_trades": 10
-                },
-                {
-                    "input": [
-                        {
-                            "name": "ancientwarfare:coin",
-                            "count": 7,
-                            "nbt": "{metal:\"copper\"}"
-                        }
-                    ],
-                    "output": [
-                        {
-                            "name": "ancientwarfare:stone_quill"
-                        }
-                    ],
-                    "refill_frequency": 6000,
-                    "max_trades": 10
-                },
-                {
-                    "input": [
-                        {
-                            "name": "ancientwarfare:coin",
-                            "nbt": "{metal:\"silver\"}"
-                        }
-                    ],
-                    "output": [
-                        {
-                            "name": "ancientwarfare:iron_quill"
-                        }
-                    ],
-                    "refill_frequency": 6000,
-                    "max_trades": 10
-                },
-                {
-                    "input": [
-                        {
-                            "name": "ancientwarfare:coin",
-                            "count": 2,
-                            "nbt": "{metal:\"silver\"}"
-                        }
-                    ],
-                    "output": [
-                        {
-                            "name": "ancientwarfare:gold_quill"
-                        }
-                    ],
-                    "refill_frequency": 6000,
-                    "max_trades": 10
-                },
-                {
-                    "input": [
-                        {
-                            "name": "ancientwarfare:coin",
-                            "count": 5,
-                            "nbt": "{metal:\"silver\"}"
-                        }
-                    ],
-                    "output": [
-                        {
-                            "name": "ancientwarfare:diamond_quill"
-                        }
-                    ],
-                    "refill_frequency": 6000,
-                    "max_trades": 10
                 }
             ]
         },

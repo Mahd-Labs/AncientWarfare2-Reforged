@@ -1,5 +1,6 @@
 package net.shadowmage.ancientwarfare.automation.render;
 
+import net.minecraft.world.phys.AABB;
 import net.shadowmage.ancientwarfare.automation.render.property.AutomationProperties;
 
 import net.shadowmage.ancientwarfare.automation.tile.torque.multiblock.TileFlywheelStorage;
@@ -11,6 +12,11 @@ public class FlywheelStorageAnimationRenderer extends BaseAnimationRenderer<Tile
 
 	public FlywheelStorageAnimationRenderer() {
 		super(FlywheelStorageRenderer.INSTANCE);
+	}
+
+	@Override
+	public AABB getRenderBoundingBox(TileFlywheelStorage te) {
+		return te.getRenderBoundingBox();
 	}
 
 	@Override

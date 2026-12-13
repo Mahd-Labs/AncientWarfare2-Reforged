@@ -76,7 +76,7 @@ public abstract class BaseTorqueRenderer<T extends TileTorqueBase> extends Anima
 
 		if (tileentity.isPresent()) {
 			//noinspection unchecked
-			updatedState = handleAdditionalProperties(updatedState, (T) tileentity.get());
+			updatedState = handleAdditionalProperties(updatedState, (T) tileentity.get(), access);
 		}
 
 		return updatedState;
@@ -84,5 +84,13 @@ public abstract class BaseTorqueRenderer<T extends TileTorqueBase> extends Anima
 
 	protected IExtendedBlockState handleAdditionalProperties(IExtendedBlockState state, T tileEntity) {
 		return state;
+	}
+
+	/*
+	 * Called from getModelData, which can run on a chunk meshing thread: read only, through access, and never
+	 * write to the level, the tile or the render state.
+	 */
+	protected IExtendedBlockState handleAdditionalProperties(IExtendedBlockState state, T tileEntity, BlockGetter access) {
+		return handleAdditionalProperties(state, tileEntity);
 	}
 }

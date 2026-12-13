@@ -1094,20 +1094,6 @@
           "value": "ancientwarfare:chests/enchanted_book"
         }
       ]
-    },
-    {
-      "rolls": 5,
-      "entries": [
-        {
-          "type": "minecraft:empty",
-          "weight": 8
-        },
-        {
-          "type": "minecraft:loot_table",
-          "weight": 1,
-          "value": "ancientwarfare:chests/research_note"
-        }
-      ]
     }
   ]
 }

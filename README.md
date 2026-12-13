@@ -1,14 +1,16 @@
 # Ancient Warfare 2: Reforged
 
-An unofficial port of the Minecraft mod Ancient Warfare 2 (2.7.0 for Minecraft 1.12.2, by Shadowmage, P3pp3rF1y and
-contributors) to Minecraft 1.21.1 on NeoForge. It is not made or endorsed by the original authors. Status:
-2.0.0-beta.3, the third beta of the 2.0 redesign, and 1.0.1 is the stable release. Keep backups of worlds you care about.
+<img src="docs/img/logo-banner.png" alt="Ancient Warfare 2: Reforged" width="640">
 
-## 2.0 beta: a redesigned progression
+An unofficial port of the Minecraft mod Ancient Warfare 2 (2.7.0 for Minecraft 1.12.2, by Shadowmage, P3pp3rF1y and
+contributors) to Minecraft 1.21.1 on NeoForge. It is not made or endorsed by the original authors. Status: 2.0.0,
+the 2.0 redesign, is the stable release. 1.0.1 is the previous one. Keep backups of worlds you care about.
+
+## 2.0: a redesigned progression
 
 The 2.0 line changes how the mod progresses, so that working NPCs come first:
-- **No research:** every item can be crafted from the start, most of them in the ordinary crafting table. The research
-  book and station are still in the game but do nothing in this beta.
+- **No research:** no item needs research, and most are made in the ordinary crafting table. The research
+  book and station are still in the game but have no function and cannot be crafted.
 - **NPC tiers:** NPCs are promoted to higher tiers from level 10 and keep the levels they earned as a bonus.
 - **Easier to command:** a command wheel for the baton (hold H), a look-at panel for your NPCs and worksites, worksites
   that say why they are idle, and workers you can send to a worksite.
@@ -18,7 +20,7 @@ The 2.0 line changes how the mod progresses, so that working NPCs come first:
   warehouse, the Warehouse Port serves pipes and hoppers, and the Network Link is for AE2 and Refined Storage 2.
 - **Shorter, smarter waits** when NPCs can't reach the armoury, a worksite or a bed, and the look-at panel says what
   an NPC is waiting for.
-- **FTB Teams (new, untested):** party members are teammates, mutual allies are friends.
+- **FTB Teams:** party members are teammates, mutual allies are friends. Tried on a dedicated server with two players.
 - **New in beta 2:** a population cap that conquering structures raises, capital halls in the walled faction towns,
   capital recruits with their own abilities, and town hall tabs that list your NPCs and nearby unclaimed structures.
 - **New in beta 3:** structures made for missing 1.12 mods are filled with renamed or similar blocks, creatures and
@@ -28,11 +30,15 @@ The 2.0 line changes how the mod progresses, so that working NPCs come first:
   new ground structures step into the terrain at their edges instead of a cut box and keep 48 blocks from other structures,
   and operators can generate a whole town on command. Guaranteed capitals: new land gets a walled capital of each
   faction in every 3 x 3 block of capital regions where fitting free land is left.
-- **A world opened in the beta cannot go back to 1.0.x.** Back it up first.
+- **New in 2.0.0 since beta 3:** fixes for water left inside new towns, a client crash with Sodium near torque shafts,
+  tree farm shears, fish farm treasure, and windmills that vanished while on screen (flywheels and waterwheels got the
+  same fix, not yet seen in a client). The research station and book can no longer be crafted, traders no longer sell
+  the book. A new logo.
+- **A world opened in 2.0 cannot go back to 1.0.x.** Back it up first.
 
-What changed in beta 3 (structures from missing mods, claimed structures, guaranteed capitals, terrain blending, fixes, the town command): [docs/RELEASE-NOTES-2.0.0-beta.3.md](docs/RELEASE-NOTES-2.0.0-beta.3.md).
-The features of beta 2, known gaps and config keys: [docs/RELEASE-NOTES-2.0.0-beta.2.md](docs/RELEASE-NOTES-2.0.0-beta.2.md).
-The first beta's notes: [docs/RELEASE-NOTES-2.0.0-beta.1.md](docs/RELEASE-NOTES-2.0.0-beta.1.md).
+What 2.0 is for a player coming from 1.0.1, how to upgrade, and the known limits: [docs/RELEASE-NOTES-2.0.0.md](docs/RELEASE-NOTES-2.0.0.md).
+The notes of the three betas, as history: [beta 3](docs/RELEASE-NOTES-2.0.0-beta.3.md), [beta 2](docs/RELEASE-NOTES-2.0.0-beta.2.md) (with the
+config keys of the conquest features), [beta 1](docs/RELEASE-NOTES-2.0.0-beta.1.md) (with the config keys of the 2.0 base).
 
 ## Why this port
 
@@ -45,7 +51,7 @@ react a little faster to changes, aiming should be a little more precise, etc. E
 
 ## In short
 
-- **Requirements:** Minecraft 1.21.1 and NeoForge 21.1, the same jar on the server and every client.
+- **Requirements:** Minecraft 1.21.1 and NeoForge 21.1.122 or newer, the same jar on the server and every client.
 - **Not ported from 1.12:** mobile siege weapons, boats, the battering ram, the chest cart, vehicle upgrades and armour.
 - **Problems:** report them at https://github.com/Mahd-Labs/AncientWarfare2-Reforged/issues, not to the original authors.
 - **Building:** with a Java 21 JDK, `./gradlew releaseJar` (the jar is in `build/release/`).

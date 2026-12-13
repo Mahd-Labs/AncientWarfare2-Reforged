@@ -10,11 +10,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Warehouse is meant as an upgradeable self-sorting and auto-organizing mass item storage area. It has work bounds like other Worksites, but is also a Multi-block structure in that it requires other blocks for its functionality. The Warehouse comprises four different types of blocks – the Warehouse Control Block, Warehouse Storage blocks, Warehouse Interface blocks, and Warehouse Stock Viewer Signs. Additionally there is a Warehouse Crafting Table to allow a Player to use items directly from the warehouse for crafting, and the Stock Linker for controlling production in the AW system."
-    },
-    {
-      "content_type": "text",
-      "text": "\n\n\n "
+      "text": "The Warehouse is meant as an upgradeable self-sorting and auto-organizing mass item storage area. It has work bounds like other Worksites, but is also a Multi-block structure in that it requires other blocks for its functionality. The Warehouse is made of the Warehouse Control Block, Warehouse Storage blocks, Warehouse Interface blocks, Warehouse Stock Viewer Signs, the Warehouse Port and the Warehouse Network Link. Additionally there is a Warehouse Crafting Table to allow a Player to use items directly from the warehouse for crafting, the Stock Linker for controlling production in the AW system, and the Warehouse Armoury that equips your NPCs."
     },
     {
       "content_type": "item",
@@ -27,7 +23,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Warehouse Control Block serves as the core of the Warehouse Multiblock system. Similarly to the Machines, the Control Block manages the bounds of the Warehouse, and is the target for energy input, either by a Torque Generating Machine, or a Craftsman NPC. In of itself, the Control Block does not provide any storage, and storage must be provided by the Warehouse Storage Blocks. The Control Block has does not have ANY accessible inventories, and cannot be accessed for automatic item transfer, which must be done through the Warehouse Interfaces. While the Control Block does not have any storage or actual inventories, it provides the means to see any and all items within the Warehouse, filter view by item name, and manually input and withdraw items from the Storage Blocks \nWithout any upgrades, the Control Block has default bounds of 5x5x4 blocks, but this can be increased by using the Bounds Upgrades, same as the Machines. Once in the Control Block, the bounds can be adjusted in the “Bounds” button in the GUI."
+      "text": "The Warehouse Control Block serves as the core of the Warehouse Multiblock system. Similarly to the Machines, the Control Block manages the bounds of the Warehouse, and is the target for energy input, either by a Torque Generating Machine, or a Craftsman NPC. In of itself, the Control Block does not provide any storage, and storage must be provided by the Warehouse Storage Blocks. The Control Block has does not have ANY accessible inventories, and cannot be accessed for automatic item transfer, which must be done through the Warehouse Interfaces. While the Control Block does not have any storage or actual inventories, it provides the means to see any and all items within the Warehouse, filter view by item name, and manually input and withdraw items from the Storage Blocks \nWithout any upgrades, the Control Block has default bounds of 5 blocks wide, 4 deep and 4 tall, but this can be increased by using the Bounds Upgrades, same as the Machines. Once in the Control Block, the bounds can be adjusted in the “Bounds” button in the GUI."
     },
     {
       "content_type": "item",
@@ -76,27 +72,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Stock Linker is a sign-like block that is designed to communicate between the Warehouse and Machines out in the fields. It can be used to tell Machines to cease operating based on the quantities of items in the Warehouse. Therefore, it does not belong within the bounds of the Warehouse, but does need to be linked to a Warehouse. To do so, hold the Stock Linker in your hand, and then sneak-right click on the Warehouse you want it to link to. There will be a message stating the Warehouse for the Stock Linker is set, and will display its coordinates. Now the Stock Linker is ready to be placed, and in order to work properly, the Stock Linker MUST be placed on any side of the Machine, which can be done by sneak-placing on the Machine. \n \nNext, you can right click the Stock Linker to open its GUI, which is similar to the Warehouse Interfaces. You must add a new filter, set the item you want to track, set the equality sign, and the comparison value. This works by checking the amount of the item, the item that is set in the filter, in the linked Warehouse, and comparing it to the value set in the comparison value via the equality sign. Once the equality value is met, the Stock Linker will emit a form of Redstone that will disable the Machine it is attached to. If the equality is no longer met, the Stock Linker will cease emitting its signal, and will allow the Machine to function. Up to four filters can be put on a single Stock Linker, and the top one has the highest priority, the bottom one has the lowest priority."
-    },
-    {
-      "content_type": "text",
-      "text": "\n\n\n\n\n\n\n\n\n "
-    },
-    {
-      "content_type": "image",
-      "path": "/images/Stock_Linker_GUI1.jpg",
-      "width": 757,
-      "height": 238
-    },
-    {
-      "content_type": "image",
-      "path": "/images/Stock_Linker1.jpg",
-      "width": 757,
-      "height": 408
-    },
-    {
-      "content_type": "text",
-      "text": "\n\n\n "
+      "text": "The Stock Linker is a sign-like block that is designed to communicate between the Warehouse and Machines out in the fields. It can be used to tell Machines to cease operating based on the quantities of items in the Warehouse. Therefore, it does not belong within the bounds of the Warehouse, but does need to be linked to a Warehouse. To do so, hold the Stock Linker in your hand, and then sneak-right click on the Warehouse you want it to link to. There will be a message stating the Warehouse for the Stock Linker is set, and will display its coordinates. Now the Stock Linker is ready to be placed, and in order to work properly, the Stock Linker MUST be placed on any side of the Machine, which can be done by sneak-placing on the Machine. \n \nNext, you can right click the Stock Linker to open its GUI, which is similar to the Warehouse Interfaces. You must add a new filter, set the item you want to track, set the equality sign, and the comparison value. This works by checking the amount of the item, the item that is set in the filter, in the linked Warehouse, and comparing it to the value set in the comparison value via the equality sign. Once the equality value is met, the Stock Linker will emit a form of Redstone that will disable the Machine it is attached to. If the equality is no longer met, the Stock Linker will cease emitting its signal, and will allow the Machine to function. Up to four filters can be put on a single Stock Linker. It gives its signal when any one of them is met. It gives no signal while it is not linked to a warehouse."
     },
     {
       "content_type": "item",
@@ -123,6 +99,45 @@
     {
       "content_type": "text",
       "text": "Allows for creating a ‘sign’ that will display the quantity of specific items stored in a warehouse.  It must be placed inside or on the side of block inside the warehouse bounds. It has a configurable list of what items it will display; these are setup similar to the warehouse interface filters. "
+    },
+    {
+      "content_type": "item",
+      "name": "ancientwarfare:armoury"
+    },
+    {
+      "content_type": "heading",
+      "text": "Warehouse Armoury",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "The Warehouse Armoury equips your NPCs from the warehouse's stock. Place it inside a warehouse's work area. An NPC in its range that lacks a weapon, tool, armour or arrows walks over when it is idle and takes the best item the warehouse has for each empty slot. It does not hand out food."
+    },
+    {
+      "content_type": "item",
+      "name": "ancientwarfare:warehouse_port"
+    },
+    {
+      "content_type": "heading",
+      "text": "Warehouse Port",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "The Warehouse Port lets pipes and hoppers reach the warehouse. Place it inside a warehouse's work area. By default it is Out only, so items can only be taken out. Set it to In only or In and out to put items in, also by a Courier. Its filter of nine slots can allow or block items."
+    },
+    {
+      "content_type": "item",
+      "name": "ancientwarfare:warehouse_network_link"
+    },
+    {
+      "content_type": "heading",
+      "text": "Warehouse Network Link",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "The Warehouse Network Link connects the warehouse to Applied Energistics 2 and Refined Storage 2. Place it inside a warehouse's work area."
     }
   ]
 }

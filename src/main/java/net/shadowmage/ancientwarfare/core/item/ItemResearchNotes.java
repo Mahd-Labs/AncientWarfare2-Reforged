@@ -39,6 +39,8 @@ public class ItemResearchNotes extends ItemBaseCore {
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
 		tooltip.addAll(tooltipLines(stack, clientPlayerName.get()));
+		//research gates nothing in this version: the same line the research book and the research station show
+		tooltip.add(Component.translatable("guistrings.research.no_function").withStyle(net.minecraft.ChatFormatting.GOLD));
 	}
 
 	/*

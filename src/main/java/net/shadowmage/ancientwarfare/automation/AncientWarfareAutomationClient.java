@@ -187,6 +187,11 @@ public final class AncientWarfareAutomationClient {
 		event.registerBlockEntityRenderer(AWAutomationBlocks.STIRLING_GENERATOR_TILE.get(), ctx -> new TorqueAnimationRenderer<>(StirlingGeneratorRenderer.INSTANCE));
 		event.registerBlockEntityRenderer(AWAutomationBlocks.WATERWHEEL_GENERATOR_TILE.get(), ctx -> new TorqueAnimationRenderer<TileWaterwheelGenerator>(WaterwheelGeneratorRenderer.INSTANCE) {
 			@Override
+			public net.minecraft.world.phys.AABB getRenderBoundingBox(TileWaterwheelGenerator te) {
+				return te.getRenderBoundingBox();
+			}
+
+			@Override
 			protected IExtendedBlockState updateAdditionalProperties(IExtendedBlockState state, TileTorqueBase te) {
 				if (te instanceof TileWaterwheelGenerator) {
 					return state.withProperty(BlockWaterwheelGenerator.VALID_SETUP, ((TileWaterwheelGenerator) te).validSetup);

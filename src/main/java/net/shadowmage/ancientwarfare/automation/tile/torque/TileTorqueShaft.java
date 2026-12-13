@@ -1,6 +1,8 @@
 package net.shadowmage.ancientwarfare.automation.tile.torque;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
@@ -109,6 +111,21 @@ public abstract class TileTorqueShaft extends TileTorqueSingleCell {
 			}
 		}
 		return prev;
+	}
+
+	/*
+	 * The joined look for the block model: true when a shaft of the same kind sits behind this one and feeds it.
+	 * The model asks while a chunk section is meshed, which can run on a worker thread (Sodium, issue 9). So this only
+	 * reads, through the getter the model was given, and never touches the link cache or sends a block update the
+	 * way prev() does. A neighbour shaft placed or removed re-meshes this section anyway (the block change marks the
+	 * sections around it dirty), so the look follows without a notify from here.
+	 */
+	public boolean hasPreviousShaftIn(BlockGetter access) {
+		if (!canInputTorque(orientation.getOpposite())) {
+			return false;
+		}
+		BlockEntity behind = access.getBlockEntity(worldPosition.relative(orientation.getOpposite()));
+		return behind instanceof TileTorqueShaft shaft && shaft.getClass() == this.getClass() && shaft.canOutputTorque(orientation);
 	}
 
 	@Nullable

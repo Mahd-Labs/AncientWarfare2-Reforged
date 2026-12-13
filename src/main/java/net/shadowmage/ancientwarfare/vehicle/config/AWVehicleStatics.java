@@ -204,11 +204,11 @@ public class AWVehicleStatics extends ModConfiguration {
 		ammoHwachaRocketDamageValue = config.comment("Hwacha Rocket Damage").defineInRange("ammo_hwacha_rocket_damage", 6, 1, 80);
 		ammoHwachaRocketFlameDamageValue = config.comment("Hwacha Rocket Flame Damage").defineInRange("ammo_hwacha_rocket_flame_damage", 5, 1, 80);
 		ammoHwachaRocketExplosiveDamageValue = config.comment("Hwacha Rocket Explosive Damage").defineInRange("ammo_hwacha_rocket_explosive_damage", 4, 1, 80);
-		vehicleBallistaHealthValue = config.comment("Determines the health of the Ballista vehicles (mobile fixed, stand turret and stand fixed)").defineInRange("vehicle_ballista_health", 100, 50, 500);
-		vehicleCatapultHealthValue = config.comment("Determines the health of the Catapult vehicles (mobile fixed, stand turret and stand fixed)").defineInRange("vehicle_catapult_health", 100, 50, 500);
-		vehicleCannonHealthValue = config.comment("Determines the health of the Cannon vehicles (mobile fixed, stand turret and stand fixed). There is no Boat Cannon in the mod.").defineInRange("vehicle_cannon_health", 100, 50, 500);
+		vehicleBallistaHealthValue = config.comment("Determines the health of the Ballista vehicles (stand fixed and stand turret). There are no mobile vehicles in this version.").defineInRange("vehicle_ballista_health", 100, 50, 500);
+		vehicleCatapultHealthValue = config.comment("Determines the health of the Catapult vehicles (stand fixed and stand turret). There are no mobile vehicles in this version.").defineInRange("vehicle_catapult_health", 100, 50, 500);
+		vehicleCannonHealthValue = config.comment("Determines the health of the Cannon vehicles (stand fixed and stand turret). There are no mobile vehicles and no Boat Cannon in this version.").defineInRange("vehicle_cannon_health", 100, 50, 500);
 		vehicleHwachaHealthValue = config.comment("Determines the health of the Hwacha vehicle").defineInRange("vehicle_hwacha_health", 100, 50, 500);
-		vehicleTrebuchetHealthValue = config.comment("Determines the health of the Trebuchet vehicles (mobile fixed, stand turret and stand fixed)").defineInRange("vehicle_trebuchet_health", 100, 50, 500);
+		vehicleTrebuchetHealthValue = config.comment("Determines the health of the Trebuchet vehicles (stand fixed and stand turret). There are no mobile vehicles in this version.").defineInRange("vehicle_trebuchet_health", 100, 50, 500);
 		vehicleGiantTrebuchetHealthValue = config.comment("Determines the health of the Giant Trebuchet vehicle").defineInRange("vehicle_giant_trebuchet_health", 175, 50, 500);
 		config.pop();
 	}

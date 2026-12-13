@@ -15,11 +15,7 @@
     },
     {
       "content_type": "text",
-      "text": "Ancient Warfare provides a vehicles for both combat and civilian use, allowing you to destroy your rival’s castle or transport your items with great ease. \nCombat Vehicles tend to come in three variations, or a mix of the variations. These variations are Fixed, Mobile, and Turret. Fixed means the vehicle cannot be moved without repacking, and is harder to turn. Mobile means the vehicle has wheels, and can be moved about without repacking. Turret means that the vehicle’s weapon is capable of moving independently of movement, and is also easier to turn. These variations can mix, such as Fixed Turreted or Turreted Mobile, or even “Fixed” Mobile. Vehicle variations also come in four Material Levels. Each level increases the hitpoints of the vehicle, and also enables it to fire heavier ammos. \nEvery vehicle will take some amount of time to setup once placed. Once the setup is complete, the Vehicles GUI can be accessed by Shift Right-Clicking, where you can repack the vehicle and place Ammo, Armor, and Upgrades.  Most Combat Vehicles require ammunition to be loaded into them in order to fire. The Vehicle controls can be found in the Key Binding Menu, and by default the “Attack key” is the space bar."
-    },
-    {
-      "content_type": "text",
-      "text": "\n\n\n\n\n\n\n "
+      "text": "Ancient Warfare provides siege weapons, allowing you to destroy your rival’s castle. \nEvery siege weapon is a stand: it has no wheels and cannot be driven. While you ride one, A and D turn it in place. A Turret's weapon also turns on its own, with Z and X. Siege weapons come in five Material Levels, 0 to 4, crafted in the Engineering Bench. Each level increases the hitpoints of the vehicle, and also enables it to fire heavier ammos. \nEvery vehicle will take some amount of time to setup once placed. Once the setup is complete, Shift Right-Clicking opens its screen, where you can load ammo and repack it. Most siege weapons need ammunition to fire. While riding, Space fires, R and F aim up and down, T and G choose the ammo, C switches mouse aim and V opens the ammo list. The keys can be changed in the Key Binding Menu."
     },
     {
       "content_type": "heading",
@@ -28,13 +24,7 @@
     },
     {
       "content_type": "text",
-      "text": "Catapults are the classic rock launcher, using very simply torsion mechanics. Catapults take Stone Shots, Flame Shots, Explosive Shots, Napalm Shots, Cluster Shot, and Pebble Shot as ammo. Catapults come in Fixed, Fixed Turret, Fixed Mobile, and Mobile Turret variations. Catapults can make use of Armor upgrades, and all of the various Upgrades, where applicable."
-    },
-    {
-      "content_type": "image",
-      "path": "/images/Catapult1.jpg",
-      "width": 756,
-      "height": 413
+      "text": "Catapults are the classic rock launcher, using very simply torsion mechanics. Catapults take Stone Shots, Flame Shots, Explosive Shots, Napalm Shots, Cluster Shot, and Pebble Shot as ammo. Catapults come as the Catapult Stand and the Catapult Stand Turret."
     },
     {
       "content_type": "heading",
@@ -43,13 +33,7 @@
     },
     {
       "content_type": "text",
-      "text": "Trebuchets are marvels of engineering launching projectiles at high speeds over long distances. Trebuchets take Stone Shots, Flame Shots, Explosive Shots, Napalm Shots, Cluster Shot, and Pebble Shot as ammo. Trebuchets come in Fixed, Fixed Turret, Mobile Fixed, and Giant Trebuchet variations. All of the Armor upgrades, and the Upgrades can be used where applicable."
-    },
-    {
-      "content_type": "image",
-      "path": "/images/Trebuchet1.jpg",
-      "width": 756,
-      "height": 413
+      "text": "Trebuchets are marvels of engineering launching projectiles at high speeds over long distances. Trebuchets take Stone Shots, Flame Shots, Explosive Shots, Napalm Shots, Cluster Shot, and Pebble Shot as ammo. Trebuchets come as the Trebuchet Stand, the Trebuchet Stand Turret and the Giant Trebuchet."
     },
     {
       "content_type": "heading",
@@ -58,13 +42,7 @@
     },
     {
       "content_type": "text",
-      "text": "Ballistas are enormous crossbows, taking the idea of the bow and making use of high torsion arms to launch huge Bolts across huge distances. Ballista come in Fixed, Fixed Turret, Fixed Mobile, and Mobile Turret variations. Ballistas take Ballista Bolts, Ballista Flame Bolts, Ballista Explosive Bolts as ammo. All of the Armor upgrades, and the Upgrades can be used where applicable. "
-    },
-    {
-      "content_type": "image",
-      "path": "/images/Ballista1.jpg",
-      "width": 756,
-      "height": 414
+      "text": "Ballistas are enormous crossbows, taking the idea of the bow and making use of high torsion arms to launch huge Bolts across huge distances. Ballistas come as the Ballista Stand and the Ballista Stand Turret. Ballistas take Ballista Bolts, Ballista Flame Bolts, Ballista Explosive Bolts as ammo. "
     },
     {
       "content_type": "heading",
@@ -73,13 +51,7 @@
     },
     {
       "content_type": "text",
-      "text": "Cannons make use of gunpowder harvested from the mysterious Creepers, whose explosive power is greatly feared, to launch iron cannonballs at tremendous speeds. Cannons come in Fixed, Turret, Mobile Fixed variations. Cannons can make use Iron Shots, Canister Shots, and Grapeshot as ammo. All of the Armor upgrades, and the Upgrades can be used where applicable."
-    },
-    {
-      "content_type": "image",
-      "path": "/images/Cannons1.jpg",
-      "width": 756,
-      "height": 413
+      "text": "Cannons make use of gunpowder harvested from the mysterious Creepers, whose explosive power is greatly feared, to launch iron cannonballs at tremendous speeds. Cannons come as the Cannon Stand and the Cannon Stand Turret. Cannons can make use Iron Shots, Canister Shots, and Grapeshot as ammo."
     },
     {
       "content_type": "heading",
@@ -88,13 +60,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Hwacha also makes use of gunpowder in the form of rockets. The Hwacha can rapidly launch rockets to cover a great deal of area in damage. Hwachas make use of Standard Rockets, Flame Rockets, Explosive Rockets, and Airburst Rockets as ammo. Hwachas only come in the four material levels, and are Mobile Fixed units. All of the Armor upgrades, and the Upgrades can be used where applicable."
-    },
-    {
-      "content_type": "image",
-      "path": "/images/Hwacha1.jpg",
-      "width": 756,
-      "height": 413
+      "text": "The Hwacha also makes use of gunpowder in the form of rockets. The Hwacha can rapidly launch rockets to cover a great deal of area in damage. Hwachas make use of Standard Rockets, Flame Rockets, Explosive Rockets, and Airburst Rockets as ammo. Hwachas come in the five material levels and stand in place like the other siege weapons."
     }
   ]
 }

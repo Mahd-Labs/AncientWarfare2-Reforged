@@ -1,0 +1,57 @@
+{
+  "type": "manual_content",
+  "lang": "de_DE",
+  "category": "decoration",
+  "content": [
+    {
+      "content_type": "heading",
+      "text": "Dekorationsblöcke",
+      "level": 1
+    },
+    {
+      "content_type": "heading",
+      "text": "Zierblöcke für Bauwerke",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "Ancient Warfare hat eine ständig wachsende Zahl an Zierblöcken, die für das mitgelieferte Fraktions- und Bauwerkspaket gedacht sind. Du kannst sie aber verwenden, wie und wofür du willst.\nFeuerstellen: Es gibt drei Arten von Feuerstellen, die Holz Feuerstelle, die runde Feuerstelle und die Quadratische Feuerstelle. Im Kreativmodus gibt es sie unbeleuchtet und beleuchtet. Unbeleuchtete Feuerstellen lassen sich mit einem Feuerzeug anzünden.\n \nTotems und Irminsuln: Totems und Irminsuln sind den Totempfählen der amerikanischen Ureinwohner und der germanisch-nordischen Irminsul nachempfunden. Sie bestehen aus Sockeln, Mittelteilen und Kopfteilen. Du kannst sie anordnen, wie du willst, und so hoch bauen, wie du willst.\n \nAltarteile: Es gibt Altäre mit Tüchern in jeder Vanilla-Farbe und in zwei Ausführungen, mit kurzem und mit langem Tuch. Dazu kommen Altarkerzen in jeder Vanilla-Farbe, die Lichtstufe 12 geben (eine Fackel gibt 14). Schließlich gibt es das Altarpult, das einfach ein Buch auf einem Pult zeigt und deine Kirche abrundet.\n \nStompi-Lumpa: Stompi-Lumpa ist das Elefantengott-Idol der Fraktion Zimba, aber du kannst seine majestätische Erscheinung verwenden, wie du möchtest.\n \nDie Schätze der Xoltec: Die Altarsonne, die Statue des Xoltec-Idols und das Goldene Idol sind die Glanzstücke in den Tempeln der Xoltec. Verwende sie, wie du willst.\n \nFeuerschalen: Die Feuerschalen dienen vor allem als Beleuchtung und Dekoration. Es gibt sie in zwei Ausführungen, als Feuerbecken und als Glutbecken. Das Feuerbecken brennt mit offener, voller Flamme und gibt mehr Licht, gut für draußen. Das Glutbecken ist eher Dekoration und gibt weniger Licht, gut für Verliese.\n"
+    },
+    {
+      "content_type": "heading",
+      "text": "Möbelblöcke",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "Damit das Grundpaket der Bauwerke von AW ohne andere Mods auskommt, bringt Ancient Warfare viele allgemeine und speziellere Möbelblöcke mit. Es gibt Tische, Stühle und Hocker in sechs Holzarten (Eiche, Fichte, Birke, Tropenholz, Akazie und Schwarzeiche). Auf die Stühle und Hocker kannst du dich mit einem Rechtsklick setzen."
+    },
+    {
+      "content_type": "heading",
+      "text": "Dekorative Beutebehälter",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "Die Beutebehälter von AW gehen inzwischen über die einfache Truhe hinaus. Es gibt Holzsärge in sechs Ausführungen, Steinsärge in vier Ausführungen, Grabsteine in fünf Ausführungen, Runensteine in drei Ausführungen, einen geflochtenen Korb und eine Urne. Alle diese Blöcke verhalten sich ähnlich wie gewöhnliche Beutetruhen, ein Rechtsklick genügt, um an die Beute zu kommen."
+    },
+    {
+      "content_type": "heading",
+      "text": "Verlies-Requisiten",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "AW bietet einige Requisiten für die Ausstattung von Verliesen, etwa den Galgen, den Eisenkäfig, den Pfahl und die Streckbank. Zum jetzigen Stand bietet nur der Pfahl den vollen Umfang: Du kannst ein Wesen wählen, das in der Requisite gezeigt wird, und weitere besondere Einstellungen treffen. Dieses Wesen ist nicht wirklich als Wesen vorhanden, mit dem man etwas tun kann, es wird nur als Teil des Blocks gezeigt."
+    },
+    {
+      "content_type": "heading",
+      "text": "Münzstapel",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "Münzstapel sind Dekorationsblöcke in vier Arten: Stapel Kupfereulen, Stapel Silberhirsche, Stapel Golddrachen und Stapel alter Münzen. Sie werden in einer gewöhnlichen Werkbank hergestellt."
+    }
+  ]
+}

@@ -33,6 +33,8 @@ Everything good in this mod comes from the people below. The port only carries t
 - **SirSquidly** (Squidly) - coin stack and obsidian macuahuitl models, textures.
 - **Mohawky** - the Ancient Warfare 2 logo, faction and skin updates.
 - **Landar, Arcuriel (SciuridaeBrowser)** - building and art contributions (as credited by Mohawky).
+- **Reforged logo** (`aw2-reforged-logo.png`, the mod list logo of this port) - new pixel art made for this port with
+  AI assistance: drawn by a small deterministic script that an agent wrote, not by an AI image model.
 
 ## Structures (template pack MohawkyPack1.12.2V72)
 

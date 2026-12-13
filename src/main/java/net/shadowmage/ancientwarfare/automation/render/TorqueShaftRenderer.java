@@ -3,6 +3,7 @@ package net.shadowmage.ancientwarfare.automation.render;
 import java.util.Collection;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 import net.shadowmage.ancientwarfare.automation.render.property.AutomationProperties;
 import net.shadowmage.ancientwarfare.automation.tile.torque.TileTorqueShaft;
 import net.shadowmage.ancientwarfare.core.render.lib.CCModel;
@@ -68,11 +69,10 @@ public class TorqueShaftRenderer extends TorqueTieredRenderer<TileTorqueShaft> {
 	}
 
 	@Override
-	protected IExtendedBlockState handleAdditionalProperties(IExtendedBlockState state, TileTorqueShaft tileEntity) {
-		state = super.handleAdditionalProperties(state, tileEntity);
-		TileTorqueShaft prev = tileEntity.prev();
+	protected IExtendedBlockState handleAdditionalProperties(IExtendedBlockState state, TileTorqueShaft tileEntity, BlockGetter access) {
+		state = super.handleAdditionalProperties(state, tileEntity, access);
 		state = state.withProperty(AutomationProperties.HAS_NEXT, false);
-		state = state.withProperty(AutomationProperties.HAS_PREVIOUS, prev != null);
+		state = state.withProperty(AutomationProperties.HAS_PREVIOUS, tileEntity.hasPreviousShaftIn(access));
 		state = state.withProperty(AutomationProperties.USE_INPUT, false);
 		state = state.withProperty(AutomationProperties.INPUT_ROTATION, 0f);
 		return state;

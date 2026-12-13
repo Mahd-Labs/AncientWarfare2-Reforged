@@ -98,6 +98,11 @@ public class TileStake extends TileUpdatable {
 	}
 
 	public AABB getRenderBoundingBox() {
-		return new AABB(Vec3.atLowerCornerOf(worldPosition), Vec3.atLowerCornerOf(worldPosition.offset(0, 3, 0)));
+		return renderBox(worldPosition);
+	}
+
+	/* the stake and what is tied to it: one block wide, three high (1.12 gave a line with no width) */
+	public static AABB renderBox(BlockPos pos) {
+		return new AABB(Vec3.atLowerCornerOf(pos), Vec3.atLowerCornerOf(pos.offset(1, 3, 1)));
 	}
 }

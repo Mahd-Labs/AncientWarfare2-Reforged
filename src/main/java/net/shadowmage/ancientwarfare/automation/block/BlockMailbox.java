@@ -2,6 +2,7 @@ package net.shadowmage.ancientwarfare.automation.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -51,6 +52,11 @@ public class BlockMailbox extends BlockBaseAutomation implements IRotatableBlock
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit) {
 		if (!world.isClientSide) {
+			//a private box opens for its owner and for server operators only (the container checks again)
+			if (world.getBlockEntity(pos) instanceof TileMailbox box && !box.mayOpen(player)) {
+				player.displayClientMessage(Component.translatableWithFallback("guistrings.mailbox.private_refused", "This private mailbox belongs to another player."), true);
+				return InteractionResult.CONSUME;
+			}
 			NetworkHandler.INSTANCE.openGui(player, NetworkHandler.GUI_MAILBOX_INVENTORY, pos.getX(), pos.getY(), pos.getZ());
 		}
 		return InteractionResult.sidedSuccess(world.isClientSide);

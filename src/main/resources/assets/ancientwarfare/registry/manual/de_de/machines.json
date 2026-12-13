@@ -10,7 +10,7 @@
     },
     {
       "content_type": "text",
-      "text": "Die Ancient Warfare Machinen sind eine Möglichkeit, die meisten Funktionen in Minecraft zu automatisieren. Sie verwenden Drehmoment als Energie, um ihre Aufgabe zu erfüllen. Alle Maschinen verwenden eine Seite des blockspezifischen Inventarsystems, die die meisten Maschinen über mehrere Inventare hat. Diese Seiten können angepasst werden. Standardmäßig ist das obere Inventar auf den unteren Rand des Blocks eingestellt. \nAncient Warfare ist bestrebt, mit so vielen Mods wie möglich kompatibel zu sein. Wenn Sie jedoch einen Mod haben den AW nicht unterstützt, wenden Sie sich bitte an das AW Dev-Team!"
+      "text": "Die Ancient Warfare Maschinen sind eine Möglichkeit, die meisten Funktionen in Minecraft zu automatisieren. Sie verwenden Drehmoment als Energie, um ihre Aufgabe zu erfüllen. An den Maschinen kann auch ein passender NPC-Arbeiter arbeiten. Alle Maschinen verwenden ein Inventarsystem, das von der Seite des Blocks abhängt, denn die meisten Maschinen haben mehrere Inventare, und die Seite des Blocks bestimmt, welches Inventar dort erreicht wird. Diese Seiten kannst du auf dem Reiter „Seiten“ (das Trichter-Symbol) im Fenster einer Maschine anpassen. Standardmäßig liegt das Inventar „Oben“ an der Unterseite des Blocks, das Inventar „Mitte“ an der Vorderseite des Blocks und das Inventar „Unten“ an der Oberseite des Blocks.\nPflanzen aus anderen Mods funktionieren, wenn sie sich wie Vanilla-Pflanzen verhalten: Setzlinge, Feldfrüchte, die mit Knochenmehl wachsen, und Früchte, die man per Rechtsklick pflückt."
     },
     {
       "content_type": "item",
@@ -18,12 +18,12 @@
     },
     {
       "content_type": "heading",
-      "text": "Pflanzen Farm",
+      "text": "Pflanzenfarm",
       "level": 2
     },
     {
       "content_type": "text",
-      "text": "Die Fläche der Blöcke, die bearbeitet /gepflanzt /geerntet werden, können in der Anpassungs-GUI ‘Bounds’ angepasst werden. Geerntete Ressourcen werden in den oberen Lagerbereich gelegt. Pflanzen die gepflanzt werden sollen, sollten in den mittleren Lagerbereich eingefügt werden. Der untere Bereich ist für Knochenmehl reserviert, der verwendet wird, um das Wachstum von Feldfrüchten zu beschleunigen, nachdem die Pflanzung abgeschlossen ist. Kann verzauberte Werkzeuge und Upgrades für Qualitätswerkzeuge verwenden."
+      "text": "Die Pflanzenfarm pflanzt und erntet alle Vanilla-Feldfrüchte, Zuckerrohr, Pilze und Kakteen, solange die Fläche innerhalb des Bereichs für die jeweiligen Pflanzen passend vorbereitet ist. Die Fläche der Blöcke, die bearbeitet /gepflanzt /geerntet werden, können in der Anpassungs-GUI ‘Bereich’ angepasst werden. Geerntete Ressourcen werden in den oberen Lagerbereich gelegt. Samen, die gepflanzt werden sollen, sollten in den mittleren Lagerbereich eingefügt werden. Der untere Bereich ist für Knochenmehl reserviert, der verwendet wird, um das Wachstum von Feldfrüchten zu beschleunigen, nachdem die Pflanzung abgeschlossen ist. Kann Bereichs-Upgrades, Upgrades für verzauberte Werkzeuge und Upgrades für Qualitätswerkzeuge verwenden."
     },
     {
       "content_type": "item",
@@ -36,7 +36,7 @@
     },
     {
       "content_type": "text",
-      "text": "Die Obst Farm pflanzt und erntet Obst in Vanilla und viele modifizierte Früchte wie Ernte Craft Früchte, sofern der Bereich innerhalb der Grenzen der jeweiligen Früchte, die gepflanzt und geerntet werden eingehalten wird. Die Fläche der Blöcke die abgeerntet werden können in der Anpassungs-GUI angepasst werden. Geerntete Früchte werden in den oberen Lagerbereich gelegt. Die gepflanzt werden sollen, sollten in den mittleren Lagerbereich eingefügt werden. Kann verzauberte Werkzeuge und Upgrades für Qualitätswerkzeuge verwenden."
+      "text": "Die Obst Farm pflanzt und erntet Kakaobohnen und Früchte aus anderen Mods, die man per Rechtsklick pflückt, solange die Fläche innerhalb des Bereichs für die jeweiligen Früchte passend vorbereitet ist. Die Fläche der Blöcke die abgeerntet werden können in der Anpassungs-GUI ‘Bereich’ angepasst werden. Geerntete Früchte werden in den oberen Lagerbereich gelegt. Samen, die gepflanzt werden sollen, sollten in den mittleren Lagerbereich eingefügt werden. Der untere Bereich ist für Knochenmehl reserviert, das verwendet wird, um das Wachstum der Pflanzen zu beschleunigen. Kann Bereichs-Upgrades, Upgrades für verzauberte Werkzeuge und Upgrades für Qualitätswerkzeuge verwenden."
     },
     {
       "content_type": "item",
@@ -49,7 +49,7 @@
     },
     {
       "content_type": "text",
-      "text": "Die Baum Farm pflanzt Setzlinge und erntet Holz von Bäumen. Die zu bepflanzenden und zu ernteten Blöcke können in der Anpassungs-GUI ‘Bounds’ angepasst werden. Geerntetes Holz wird in den oberen Lagerbereich gelegt. Setzlinge, die gepflanzt werden sollen, werden in den mittleren Lagerbereich gebracht. Kann verzauberte Werkzeuge und Upgrades für Qualitätswerkzeuge verwenden. \nDie Baum Farm kann auch den Anbau von riesigen Pilzen in einer geeigneten Anbauumgebung bewältigen."
+      "text": "Die Baum Farm pflanzt Setzlinge und erntet Holz von Bäumen. Die zu bepflanzenden und zu ernteten Blöcke können in der Anpassungs-GUI ‘Bereich’ angepasst werden. Geerntetes Holz wird in den oberen Lagerbereich gelegt. Setzlinge, die gepflanzt werden sollen, werden in den mittleren Lagerbereich gebracht. Der untere Bereich ist für Knochenmehl reserviert, das verwendet wird, um das Wachstum der Setzlinge nach dem Pflanzen zu beschleunigen. Kann Bereichs-Upgrades, Upgrades für verzauberte Werkzeuge und Upgrades für Qualitätswerkzeuge verwenden. Du kannst festlegen, wo die Baum Farm Setzlinge pflanzt, indem du im Fenster ‘Bereich’ auf die roten Quadrate klickst. Das markiert sie, und die Baum Farm pflanzt dort nicht."
     },
     {
       "content_type": "item",
@@ -62,7 +62,7 @@
     },
     {
       "content_type": "text",
-      "text": "Die Tier Farm ermöglicht die automatisierte Fütterung und Ernte von Vieh. Die maximal zulässige Anzahl von Tieren pro Typ kann über die Schaltfläche  ”Andere” in der Haupt-GUI konfiguriert werden. Geerntete Ressourcen werden in den obersten Lagerbereich gelegt. Futtermittel für die Tiere können im mittleren Lagerbereich platziert werden. Der untere Lagerbereich kann für Eimer zum Melken von Kühen und Scheren von Schafen verwendet werden. Tiere werden nur dann gefüttert, wenn zwei erwachsene, zuchtbereite Tiere zur Verfügung stehen. Kann verzauberte Werkzeuge und Upgrades für Qualitätswerkzeuge verwenden. \n \n \n \n \n \n"
+      "text": "Die Tier Farm ermöglicht die automatisierte Fütterung und Ernte von Vieh. Die maximal zulässige Anzahl von erwachsenen Tieren pro Typ kann auf dem Reiter „Herde“ konfiguriert werden. Geerntete Ressourcen werden in den obersten Lagerbereich gelegt. Futtermittel für die Tiere können im mittleren Lagerbereich platziert werden. Der untere Lagerbereich kann für Eimer zum Melken von Kühen und Scheren von Schafen verwendet werden. Tiere werden nur dann gefüttert, wenn zwei erwachsene, zuchtbereite Tiere zur Verfügung stehen. Kann Bereichs-Upgrades, Upgrades für verzauberte Werkzeuge und Upgrades für Qualitätswerkzeuge verwenden."
     },
     {
       "content_type": "item",
@@ -75,7 +75,7 @@
     },
     {
       "content_type": "text",
-      "text": "Die Fisch Farm bietet ein automatisiertes Mittel zum Fangen von Fisch und Tintenfisch. Mehr Wasser in und unterhalb der Grenzen der Fisch Farm führt zu einer schnelleren Produktion. Das Fangen von Fisch und/oder Tintenfisch kann über die GUI ”Andere” aktiviert/ deaktiviert werden.\n \n \n"
+      "text": "Die Fisch Farm bietet ein automatisiertes Mittel zum Fangen von Fisch (alle Vanilla-Arten) und Tinte. Mehr Wasser in und unterhalb der Grenzen der Fisch Farm führt zu einer schnelleren Produktion. Das Fangen von Fisch und/oder Tinte kann auf dem Reiter „Fang“ aktiviert/ deaktiviert werden. Kann Bereichs-Upgrades, Upgrades für verzauberte Werkzeuge und Upgrades für Qualitätswerkzeuge verwenden."
     },
     {
       "content_type": "item",
@@ -83,12 +83,12 @@
     },
     {
       "content_type": "heading",
-      "text": "Bergbau Farm",
+      "text": "Steinbruch",
       "level": 2
     },
     {
       "content_type": "text",
-      "text": "Die Bergbau Farm erntet Blöcke. Standardmäßig kann der Steinbruch jeden Block ernten der mit einer Steinhacke geerntet werden kann. Upgrades stehen zur Verfügung, um härtere Blöcke zu ernten. Im oberen Inventarbereich werden die geernteten Ressourcen platziert. Der Steinbruch entfernt Wasserquellenblöcke, erntet jedoch nicht unterhalb von Lava. \n \n \n \n"
+      "text": "Der Steinbruch erntet Blöcke. Standardmäßig kann der Steinbruch jeden Block ernten, der mit einer Steinspitzhacke geerntet werden kann. Upgrades stehen zur Verfügung, um härtere Blöcke zu ernten. Im oberen Inventarbereich werden die geernteten Ressourcen platziert. Der Steinbruch überspringt Wasser, Lava und jede andere Flüssigkeit. Sein Reiter „Tiefe“ legt fest, wie weit er hinab gräbt. Standardmäßig gräbt er von einem Block unter sich bis zum Boden der Welt. Kann Bereichs-Upgrades, Upgrades für verzauberte Werkzeuge und Upgrades für Qualitätswerkzeuge verwenden. "
     },
     {
       "content_type": "item",
@@ -96,12 +96,12 @@
     },
     {
       "content_type": "heading",
-      "text": "Auto Crafting Tisch",
+      "text": "Automatische Werkbank",
       "level": 2
     },
     {
       "content_type": "text",
-      "text": "Der Auto Crafting Tisch ist ein Tisch der Automatisierung des Handwerks gewidmet. Er verfügt über drei Bestandsbereiche: Rohwarenlagerung, Rezeptlayout und Fertigungsausgabe. Für jede Arbeitseinheit mit Energieeingabe wird ein Gegenstand hergestellt. Um den Auto Crafting Tisch zu verwenden legen Sie Ihr gewünschtes Rezept im Rezeptraster ab. Nur Items aus dem Rohmaterial-Inventarbereich werden beim Herstellen verwendet. Nachdem Ihr Rezept wie geplant angelegt wurde, sollte das zu produzierende Element im Ausgabebereich angezeigt werden. Legen Sie alle Items für die Herstellung des Rezepts ab. Das Eingangsinventar ist das große zweireihige Inventar und ist von oberhalb der Station zu erreichen, während das Ausgangsinventar das kleinere einreihige Inventar direkt von der Fertigungsstraße nach unten ist."
+      "text": "Die Automatische Werkbank ist eine Arbeitsstätte, die der Automatisierung des Herstellens gewidmet ist. Sie verfügt über drei Bestandsbereiche: Rohwarenlagerung, Rezeptlayout und Fertigungsausgabe. Für jede Arbeitseinheit mit Energieeingabe wird ein Gegenstand hergestellt und in den Ausgabebereich gelegt. Um die Automatische Werkbank zu verwenden legen Sie Ihr gewünschtes Rezept im Rezeptraster ab. Gegenstände im Rezeptraster werden beim Herstellen nicht verbraucht. Nur Items aus dem Rohmaterial-Inventarbereich werden beim Herstellen verwendet. Nachdem Ihr Rezept wie geplant angelegt wurde, sollte das zu produzierende Element im Ausgabebereich angezeigt werden. Lege alle Ressourcen, die das Rezept braucht, in den Rohwarenbereich. Das Eingangsinventar ist das große zweireihige Inventar und von der Oberseite (Oben) der Station aus erreichbar, während das Ausgangsinventar das kleinere einreihige Inventar direkt unter dem Rezeptraster ist und von der Unterseite (Unten) der Station aus erreichbar ist."
     },
     {
       "content_type": "item",
@@ -109,12 +109,12 @@
     },
     {
       "content_type": "heading",
-      "text": "Mailbox",
+      "text": "Briefkasten",
       "level": 2
     },
     {
       "content_type": "text",
-      "text": "Mailboxen dienen im Spiel zum Teleportieren von Gegenständen. Die Zeitdauer des Items wird anhand der Entfernung festgelegt. Mailboxen können entweder für das öffentliche Netzwerk oder für ein privates Netzwerk für jeden Spieler gekennzeichnet werden. Mailboxen brauchen keine Energieeingabe oder -interaktion, außer dem Hinzufügen von Elementen zum Senden und Entfernen von empfangenen Elementen. Mit öffentlichen Mailboxen kann von jedermann unabhängig vom Team oder dem Besitzer der Mailbox interagiert werden. Öffentliche Mailboxen können von jeder anderen öffentlichen Mailbox gesendet werden. Jeder kann die vollständige Liste der öffentlichen Mailboxnamen sehen. Private Mailboxen können nur von ihrem Besitzer benutzt werden. Private Mailboxen können nur eine andere private Mailboxe besitzen und von dieser empfangen. Nur der Besitzer eines privaten Netzwerks kann Mailboxnamen hinzufügen oder entfernen."
+      "text": "Briefkästen dienen vom späten Spiel bis zum Endspiel als System zum Teleportieren von Gegenständen. Die Reisezeit der Gegenstände richtet sich nach der Entfernung (10 Ticks pro Block und 100 Ticks zwischen Dimensionen, eingestellt über mailbox_travel_time_per_block und mailbox_travel_time_per_dimension). Briefkästen können entweder für das ‘öffentliche’ Netzwerk oder für ein ‘privates’ Netzwerk für jeden Spieler gekennzeichnet werden. Briefkästen brauchen keine Energieeingabe oder -interaktion, außer dem Hinzufügen von Elementen zum Senden und Entfernen von empfangenen Elementen. Mit öffentlichen Briefkästen kann von jedermann unabhängig vom Team oder dem Besitzer des Briefkastens interagiert werden. Öffentliche Briefkästen können an jeden anderen öffentlichen Briefkasten senden und von ihm empfangen. Jeder kann die vollständige Liste der öffentlichen Briefkastennamen sehen und Namen zu dieser Liste hinzufügen oder daraus entfernen. Private Briefkästen können nur von ihrem Besitzer benutzt werden. Private Briefkästen können nur an andere private Briefkästen desselben Besitzers senden und von ihnen empfangen. Nur der Besitzer eines privaten Netzwerks kann Briefkastennamen hinzufügen oder entfernen oder einem Briefkasten einen bestimmten privaten Namen zuweisen."
     },
     {
       "content_type": "item",
@@ -134,7 +134,7 @@
     },
     {
       "content_type": "text",
-      "text": "Chunkloader zwingen Minecraft, bestimmte Weltstücke zu laden und zu ticken. Die Anforderung ist, dass ein Spieler in der Nähe sein muss. Dies ermöglicht es den Maschinen, die Arbeit fortzusetzen und das Spiel läuft für die betroffenen Chunks wie gewohnt. Der 'Simple Chunk Loader' lädt einen 3x3-Chunk-Bereich von der Mitte des Chunks ein, in dem er platziert wird. Der 'Deluxe Chunk Loader' verfügt über eine GUI, welche Chunks geladen werden sollen. Alle Chunks können in einem 5x5-Bereich geladen werden, auch insgesamt bis zu 25 Chunks."
+      "text": "Chunkloader zwingen Minecraft, bestimmte Weltstücke zu laden und zu ticken. Dadurch muss kein Spieler in der Nähe sein, damit die Welt aktiv bleibt, aber nur in den Chunks, die der Chunkloader erfasst. Dies ermöglicht es den Arbeitsstätten, weiter zu funktionieren, den NPCs, weiter ihrer Tätigkeit nachzugehen, und das Spiel läuft für die betroffenen Chunks wie gewohnt. Der ‘Einfache Chunk Loader’ lädt einen 3x3-Chunk-Bereich rund um den Chunk, in dem er platziert wird. Der ‘Hochwertige Chunk Loader’ hat ein Fenster, in dem du einstellen kannst, welche Chunks um ihn herum geladen werden sollen (der obere Rand des Fensters zeigt nach Norden, der Chunkloader ist in der Mitte). Er kann beliebige Chunks in einem 5x5-Bereich laden, insgesamt bis zu 25 Chunks."
     },
     {
       "content_type": "item",
@@ -181,12 +181,12 @@
     },
     {
       "content_type": "heading",
-      "text": "Bounds Upgrades, Tool Upgrades, Worksite Chunkloaders und verzauberte Tool Upgrades",
+      "text": "Bereichs-Upgrades, Werkzeug-Upgrades, Chunkloader und Upgrades für verzauberte Werkzeuge",
       "level": 2
     },
     {
       "content_type": "text",
-      "text": "Die verschiedenen Maschinen-Upgrades bieten Boni für Maschinen und können in die meisten Maschinen eingefügt werden, indem Sie mit der rechten Maustaste auf den Steuerblock der Maschinen klicken. Bounds Upgrades für die meisten Maschinen gibt es in zwei Größen: Medium, wodurch die maximalen Grenzen auf 9x9 und Large erhöht werden, wodurch die maximalen Grenzen auf 16x16 erhöht werden. Alle Farm-Maschinen können Bounds-Upgrades durchführen, was im Bounds-Bildschirm einstellbar ist. Der Steinbruch hat seine eigenen Bounds-Upgrades, die ebenfalls in zwei Größen erhältlich sind: Quarry Medium, das die maximalen Grenzen auf 32x32 erhöht, und Quarry Large, wodurch die maximalen Grenzen auf 64x64 \nWerkzeugqualitäts-Upgrades gibt es in drei Stufen: Basic, Intermediate und Advanced, die die Effizienz der Maschine in zunehmendem Maße steigern. Wenn es in Steinbrüchen angelegt ist, bietet es die Möglichkeit auf eine Zwischenstufe zu wechseln. Von der Zwischenstufe auf die Berechtigung, von einer Diamant-Spitzhacke auf die Fortgeschrittene. Bis 25 insgesamt Chunks. Es gibt auch Chunkloader-Upgrades für Maschinen, die alle Chunks laden, die Maschinensteuerblöcke oder ihre Begrenzungen überschneiden. Dadurch kann diese Machine normal funktionieren, ohne dass sich Spieler in der Nähe befinden. Dies kann für große Steinbrüche nützlich sein. Die verzauberten Tool-Upgrades sind in zwei Stufen erhältlich, leicht verzaubert und stark verzaubert, die die Effizienz der Maschinen erhöht. Das leicht verzauberte Upgrade ergibt das Äquivalent von “Plündern I” und Glück I” zum Ernten von Blöcken oder zum Töten von Tieren. Das stark verzauberte Upgrade ergibt das Äquivalent von “Plündern II” und “Glück II” "
+      "text": "Die verschiedenen Maschinen-Upgrades bieten Boni für Maschinen und können in die meisten Maschinen eingefügt werden, indem Sie beim Schleichen mit der rechten Maustaste auf den Steuerblock der Maschinen klicken. Bereichs-Upgrades für die meisten Maschinen gibt es in zwei Größen: Mittel, wodurch der maximale Bereich auf 9x9 erhöht wird, und Groß, wodurch der maximale Bereich auf 16x16 erhöht wird. Alle Farm-Maschinen können Bereichs-Upgrades aufnehmen, der Bereich ist im Fenster „Arbeitsbereich“ einstellbar. Der Steinbruch hat seine eigenen Bereichs-Upgrades, die ebenfalls in zwei Größen erhältlich sind: Mittlerer Steinbruch, das den maximalen Bereich auf 32x32 erhöht, und Großer Steinbruch, das den maximalen Bereich auf 64x64 erhöht.\nWerkzeugqualitäts-Upgrades gibt es in drei Stufen: Einfach, Hochwertig und Erweitert, die die Effizienz der Maschine in zunehmendem Maße steigern. In Steinbrüchen gibt das einfache Upgrade die Fähigkeit, wie mit einer Eisenspitzhacke abzubauen, das hochwertige die Fähigkeit, wie mit einer Diamantspitzhacke abzubauen, und das erweiterte die Fähigkeit, jeden abbaubaren Block abzubauen.\nEs gibt auch Chunkloader-Upgrades für Maschinen, die alle Chunks laden, die der Steuerblock der Maschine oder ihr Bereich berührt. Dadurch kann diese Maschine normal funktionieren, ohne dass sich Spieler in der Nähe befinden. Das Steinbruch Chunkloader Upgrade tut dasselbe für den Steinbruch. Dies kann für große Steinbrüche nützlich sein.\nDie Upgrades für verzauberte Werkzeuge sind in zwei Stufen erhältlich, leicht verzaubert und hochverzaubert, die die Effizienz der Maschinen in zunehmendem Maße erhöhen (weniger als die Qualitäts-Upgrades). Das leicht verzauberte Upgrade ergibt das Äquivalent von “Plünderung I” und “Glück I” zum Ernten von Blöcken oder zum Töten von Tieren. Das hochverzauberte Upgrade ergibt das Äquivalent von “Plünderung II” und “Glück II” zum Ernten von Blöcken oder zum Töten von Tieren."
     }
   ]
 }

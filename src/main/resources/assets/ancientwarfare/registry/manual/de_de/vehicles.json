@@ -1,0 +1,66 @@
+{
+  "type": "manual_content",
+  "lang": "de_DE",
+  "category": "vehicles",
+  "content": [
+    {
+      "content_type": "heading",
+      "text": "Fahrzeuge",
+      "level": 1
+    },
+    {
+      "content_type": "heading",
+      "text": "Einführung",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "Ancient Warfare bringt Belagerungswaffen mit, mit denen du die Burg deines Rivalen zerstören kannst.\nJede Belagerungswaffe ist ein Standgeschütz: Sie hat keine Räder und kann nicht gefahren werden. Während du auf einer sitzt, drehst du sie mit A und D auf der Stelle. Bei einer Waffe mit Turm dreht sich außerdem die Waffe für sich, mit Z und X. Belagerungswaffen gibt es in fünf Materialstufen, 0 bis 4, hergestellt in der Ingenieursstation. Jede Stufe erhöht die Lebenspunkte des Fahrzeugs und lässt es außerdem schwerere Munition verschießen.\nJedes Fahrzeug braucht nach dem Platzieren einige Zeit für den Aufbau. Ist der Aufbau fertig, öffnest du mit Shift + Rechtsklick sein Fenster, in dem du Munition laden und es wieder abbauen kannst. Die meisten Belagerungswaffen brauchen Munition zum Schießen. Während du darauf sitzt, feuert die Leertaste, R und F zielen höher und tiefer, T und G wählen die Munition, C schaltet das Zielen mit der Maus um und V öffnet die Munitionsliste. Die Tasten lassen sich im Menü Tastenbelegung ändern."
+    },
+    {
+      "content_type": "heading",
+      "text": "Katapulte",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "Katapulte sind die klassischen Steinschleudern und arbeiten mit ganz einfacher Torsionsmechanik. Als Munition nehmen Katapulte Steinschuss, Flammenschuß, Explosiver Schuss, Napalm Schuss, Klumpenschuss und Kieselstein Schuss. Katapulte gibt es als Standkatapult ohne Turm und als Standkatapult mit Turm."
+    },
+    {
+      "content_type": "heading",
+      "text": "Trebuchets",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "Trebuchets sind Wunderwerke der Ingenieurskunst, die Geschosse mit hoher Geschwindigkeit über weite Entfernungen schleudern. Als Munition nehmen Trebuchets Steinschuss, Flammenschuß, Explosiver Schuss, Napalm Schuss, Klumpenschuss und Kieselstein Schuss. Trebuchets gibt es als Standtrebuchet ohne Turm, als Standtrebuchet mit Turm und als Riesiges Trebuchet."
+    },
+    {
+      "content_type": "heading",
+      "text": "Ballisten",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "Ballisten sind riesige Armbrüste. Sie greifen die Idee des Bogens auf und schleudern mit stark verdrehten Wurfarmen riesige Bolzen über riesige Entfernungen. Ballisten gibt es als Standballiste ohne Turm und als Standballiste mit Turm. Als Munition nehmen Ballisten Ballista Bolzen, Ballista Flammenbolzen und Ballista Sprengbolzen. "
+    },
+    {
+      "content_type": "heading",
+      "text": "Kanonen",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "Kanonen nutzen Schwarzpulver, das von den geheimnisvollen Creepern stammt, deren Sprengkraft sehr gefürchtet ist, und verschießen damit eiserne Kanonenkugeln mit ungeheurer Geschwindigkeit. Kanonen gibt es als Standkanone ohne Turm und als Standkanone mit Turm. Als Munition nehmen Kanonen Eisenschuss, Büchse Geschoss und Sprengschuss."
+    },
+    {
+      "content_type": "heading",
+      "text": "Hwachas",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "Auch die Hwacha nutzt Schwarzpulver, und zwar in Form von Raketen. Die Hwacha kann Raketen in schneller Folge abfeuern und so eine große Fläche mit Schaden eindecken. Als Munition nehmen Hwachas Hwacha-Raketen, Hwacha Flammenraketen, explosive Hwacha-Raketen und Hwacha-Airburst-Raketen. Hwachas gibt es in den fünf Materialstufen, und sie stehen fest an ihrem Platz wie die anderen Belagerungswaffen."
+    }
+  ]
+}

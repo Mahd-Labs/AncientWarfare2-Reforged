@@ -110,6 +110,9 @@ public class AWJEIPlugin implements IModPlugin {
 		}
 		registration.addRecipes(ShapedResearchRecipeCategory.TYPE, shaped);
 		registration.addRecipes(ShapelessResearchRecipeCategory.TYPE, shapeless);
+		//the research station and book stay in the game (placed blocks, structures, old stacks) but have no recipe
+		registration.addIngredientInfo(new ItemStack(AWCoreBlocks.RESEARCH_STATION.get()), VanillaTypes.ITEM_STACK, net.minecraft.network.chat.Component.translatable("guistrings.research.no_function_info"));
+		registration.addIngredientInfo(new ItemStack(net.shadowmage.ancientwarfare.core.init.AWCoreItems.RESEARCH_BOOK.get()), VanillaTypes.ITEM_STACK, net.minecraft.network.chat.Component.translatable("guistrings.research.no_function_info"));
 
 		List<RecipeHolder<CraftingRecipe>> regular = new ArrayList<>();
 		for (ResearchRecipeBase recipe : AWCraftingManager.getRegularRecipes(level)) {

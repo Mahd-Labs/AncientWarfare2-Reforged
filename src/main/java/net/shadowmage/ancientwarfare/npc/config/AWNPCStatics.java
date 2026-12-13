@@ -414,7 +414,7 @@ public class AWNPCStatics extends ModConfiguration {
 		config.pop();
 
 		config.push(serverOptions);
-		maxNpcLevelValue = config.comment("[DEPRECATED] Max NPC Level\nDefault=" + maxNpcLevel + "\n" + "How high can NPCs level up?  Npcs gain more health, attack damage, and overall\n" + "improved stats with each level.  Levels can go very high, but higher values may\n" + "result in overpowered NPCs once leveled up.").defineInRange("npc_max_level", maxNpcLevel, Integer.MIN_VALUE, Integer.MAX_VALUE);
+		maxNpcLevelValue = config.comment("Max NPC Level\nDefault=" + maxNpcLevel + "\n" + "Not used in this version: nothing reads this value. Use npc_worker_max_level and the other\n" + "per-kind level settings in this section. The key is kept so that old config files still load.").defineInRange("npc_max_level", maxNpcLevel, Integer.MIN_VALUE, Integer.MAX_VALUE);
 
 		maxNpcWorkerLevelValue = config.comment("Max Worker NPC Level\nDefault=" + maxNpcWorkerLevel + "\n" + "How high Worker can NPCs level up?  Npcs gain more health and overall\n" + "improved stats with each level.  Levels can go very high, but higher values may\n" + "result in overpowered NPCs once leveled up.").defineInRange("npc_worker_max_level", maxNpcWorkerLevel, Integer.MIN_VALUE, Integer.MAX_VALUE);
 

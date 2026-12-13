@@ -19,16 +19,13 @@ public class ContainerSpawnerAdvancedInventoryItem extends ContainerSpawnerAdvan
 		settings = new SpawnerSettings();
 		ItemStack item = EntityTools.getItemFromEitherHand(player, ItemBlockAdvancedSpawner.class);
 		if (!item.isEmpty()) {
-			//noinspection ConstantConditions
-			if (!ItemTools.hasTag(item) || !ItemTools.getTag(item).contains(SPAWNER_SETTINGS_TAG)) {
-				throw new IllegalArgumentException("stack must have correct data!!");
-			}
-			settings.readFromNBT(ItemTools.getTag(item).getCompound(SPAWNER_SETTINGS_TAG));
+			settings.readFromNBT(ItemBlockAdvancedSpawner.getOrCreateSettingsTag(item));
 		} else {
 			item = EntityTools.getItemFromEitherHand(player, ItemSpawnerPlacer.class);
-			if (!ItemSpawnerPlacer.hasSpawnerData(item)) {
-				player.sendSystemMessage(Component.literal("Must have an entity set first!"));
+			if (ItemSpawnerPlacer.hasSpawnerData(item)) {
 				settings.readFromNBT(ItemSpawnerPlacer.getSpawnerData(item));
+			} else {
+				player.sendSystemMessage(Component.literal("Must have an entity set first!"));
 			}
 		}
 		inventory = settings.getInventory();

@@ -340,6 +340,10 @@ public final class NetworkHandler {
 				PENDING.remove();
 				return ContainerBase.createPlaceholder(player, type, windowId);
 			}
+			if (e instanceof net.shadowmage.ancientwarfare.core.container.ContainerRefusedException) {
+				AncientWarfare.LOG.debug("GUI {} at {} {} {} refused for {}: {}", id, x, y, z, player.getGameProfile().getName(), e.getMessage());
+				return null;
+			}
 			AncientWarfare.LOG.error("Error instantiating GUI container {} on server: ", id, e);
 			return null;
 		}

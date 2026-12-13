@@ -149,8 +149,12 @@ public class TileWaterwheelGenerator extends TileTorqueSingleCell {
 		return 0;//TODO get rid of these magic numbers
 	}
 
+	/* the renderer's culling box: the wheel turns in front of the block (RenderBoxGameTests) */
 	public AABB getRenderBoundingBox() {
-		BlockPos pos = worldPosition;
+		return renderBox(worldPosition);
+	}
+
+	public static AABB renderBox(BlockPos pos) {
 		return new AABB(pos.getX() - 3, pos.getY() - 3, pos.getZ() - 3, pos.getX() + 4, pos.getY() + 4, pos.getZ() + 4);
 	}
 

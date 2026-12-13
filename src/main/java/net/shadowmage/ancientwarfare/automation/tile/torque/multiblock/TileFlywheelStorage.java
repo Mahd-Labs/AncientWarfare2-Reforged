@@ -292,8 +292,14 @@ public class TileFlywheelStorage extends TileUpdatable implements ITickableTile 
 		tag.putDouble("storedEnergy", storedEnergy);
 	}
 
+	/* the renderer's culling box: the control tile (bottom centre) draws the whole stack (RenderBoxGameTests) */
 	public AABB getRenderBoundingBox() {
-		return new AABB(pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1, pos.getX() + 2, pos.getY() + setHeight, pos.getZ() + 2);
+		return renderBox(pos, setHeight);
+	}
+
+	/* 3x3 around the control column. The top spindle reaches 1/8 block above the stack (1.12 stopped at the stack top) */
+	public static AABB renderBox(BlockPos pos, int setHeight) {
+		return new AABB(pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1, pos.getX() + 2, pos.getY() + setHeight + 1, pos.getZ() + 2);
 	}
 
 }

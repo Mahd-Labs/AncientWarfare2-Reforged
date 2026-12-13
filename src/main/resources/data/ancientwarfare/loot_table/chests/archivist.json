@@ -31,11 +31,6 @@
         {
           "type": "minecraft:item",
           "weight": 1,
-          "name": "ancientwarfare:research_book"
-        },
-        {
-          "type": "minecraft:item",
-          "weight": 1,
           "name": "minecraft:knowledge_book"
         },
         {
@@ -110,41 +105,6 @@
         },
         {
           "type": "minecraft:item",
-          "weight": 4,
-          "name": "ancientwarfare:wooden_quill",
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 1,
-                "max": 2
-              }
-            }
-          ]
-        },
-        {
-          "type": "minecraft:item",
-          "weight": 2,
-          "name": "ancientwarfare:stone_quill",
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": {
-                "type": "minecraft:uniform",
-                "min": 1,
-                "max": 2
-              }
-            }
-          ]
-        },
-        {
-          "type": "minecraft:item",
-          "weight": 1,
-          "name": "ancientwarfare:iron_quill"
-        },
-        {
-          "type": "minecraft:item",
           "weight": 2,
           "name": "minecraft:map"
         },
@@ -196,20 +156,6 @@
           "type": "minecraft:loot_table",
           "weight": 1,
           "value": "ancientwarfare:chests/enchanted_book"
-        }
-      ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        {
-          "type": "minecraft:empty",
-          "weight": 20
-        },
-        {
-          "type": "minecraft:loot_table",
-          "weight": 1,
-          "value": "ancientwarfare:chests/research_note"
         }
       ]
     },

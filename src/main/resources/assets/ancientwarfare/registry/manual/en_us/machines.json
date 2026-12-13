@@ -10,17 +10,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Ancient Warfare Machines are a way to automate most functions in Minecraft, and all of them use Torque as energy to perform its task. The Machines can also be worked on by an appropriate NPC worker. All Machines use a side of the block specific inventory system, since most Machines have multiple inventories, and the side of the block determines which inventory items are going to be located. These Sides can be customized by clicking on the button “Sides” located on the bottom left corner of most Machine GUIs. By default, the “Top” inventory is set to the bottom of the block, the “Middle” inventory is set to the front of the block, and the “Bottom” inventory is set to the top of the block. \nAncient Warfare strives to be compatible with as many mods as possible, and is currently directly compatible with Biomes O’ Plenty’s trees, fruits, and grass (for tilling) , Forestry’s trees, Harvestcrafts fruits, Immersive Engineering’s hemp, Natura’s crops, trees, and fruits, Ore Berries’ fruits, Ore Shrubs’ fruits, Rustic’s trees and fruits, and Random Thing’s fertilized dirt. If you have a mod that AW does not support, please do contact the AW Dev team!"
-    },
-    {
-      "content_type": "image",
-      "path": "/images/Sides_GUI1.jpg",
-      "width": 764,
-      "height": 421
-    },
-    {
-      "content_type": "text",
-      "text": "\n\n\n "
+      "text": "The Ancient Warfare Machines are a way to automate most functions in Minecraft, and all of them use Torque as energy to perform its task. The Machines can also be worked on by an appropriate NPC worker. All Machines use a side of the block specific inventory system, since most Machines have multiple inventories, and the side of the block determines which inventory items are going to be located. These Sides can be customized on the Sides tab (the hopper icon) of a Machine's screen. By default, the “Top” inventory is set to the bottom of the block, the “Middle” inventory is set to the front of the block, and the “Bottom” inventory is set to the top of the block. \nPlants from other mods work when they behave like vanilla ones: saplings, crops that bone meal can grow, and fruit that is picked by right-clicking it."
     },
     {
       "content_type": "item",
@@ -36,10 +26,6 @@
       "text": "The Crop Farm plants and harvests all vanilla crops, sugarcane, mushrooms, and cactus, as long as the area within the bounds is properly set up for the particular crops to be planted. The area of the blocks to be tilled / planted / harvested may be adjusted in the ‘Bounds’ adjustment GUI.  Harvested resources will be placed into the upper inventory area.  Seeds to be planted should be inserted into the middle inventory area.  The lower area is reserved for Bonemeal, which will be used to speed the growth of any crops after tilling/planting has been done.  Can use bounds, enchanted tools, and quality tools upgrades."
     },
     {
-      "content_type": "text",
-      "text": "\n\n\n "
-    },
-    {
       "content_type": "item",
       "name": "ancientwarfare:fruit_farm"
     },
@@ -50,11 +36,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Fruit Farm plants and harvests cocoa beans in vanilla, and many modded fruits, such as Harvestcraft’s fruits, as long as the area within the bounds is properly set up for the particular fruits to be planted and harvested. The area of the blocks to be harvested may be adjusted in the ‘Bounds’ adjustment GUI.  Harvested resources will be placed into the upper inventory area.  Seeds to be planted should be inserted into the middle inventory area.  The lower area is reserved for Bonemeal, which will be used to speed the growth of any crops.  Can use bounds, enchanted tools, and quality tools upgrades."
-    },
-    {
-      "content_type": "text",
-      "text": "\n\n\n "
+      "text": "The Fruit Farm plants and harvests cocoa beans, and fruit from other mods that is picked by right-clicking it, as long as the area within the bounds is properly set up for the particular fruits to be planted and harvested. The area of the blocks to be harvested may be adjusted in the ‘Bounds’ adjustment GUI.  Harvested resources will be placed into the upper inventory area.  Seeds to be planted should be inserted into the middle inventory area.  The lower area is reserved for Bonemeal, which will be used to speed the growth of any crops.  Can use bounds, enchanted tools, and quality tools upgrades."
     },
     {
       "content_type": "item",
@@ -67,17 +49,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Tree Farm plants saplings and harvests logs from grown trees. The blocks to be planted and harvested may be adjusted in the ‘Bounds’ adjustment GUI. Harvested resources will be placed into the upper inventory area.  Saplings to be planted should be inserted into the middle inventory area.  The lower area is reserved for Bonemeal, which will be used to speed the growth of any saplings after planting has been done. Can use bounds, enchanted tools, and quality tools upgrades. The player can customize where the tree farm will plant saplings by clicking the Red squares in the Bounds GUI, turning them Black, and preventing the tree farm from planting there."
-    },
-    {
-      "content_type": "image",
-      "path": "/images/Tree_Farm_Bounds1.jpg",
-      "width": 453,
-      "height": 426
-    },
-    {
-      "content_type": "text",
-      "text": "\n "
+      "text": "The Tree Farm plants saplings and harvests logs from grown trees. The blocks to be planted and harvested may be adjusted in the ‘Bounds’ adjustment GUI. Harvested resources will be placed into the upper inventory area.  Saplings to be planted should be inserted into the middle inventory area.  The lower area is reserved for Bonemeal, which will be used to speed the growth of any saplings after planting has been done. Can use bounds, enchanted tools, and quality tools upgrades. The player can customize where the tree farm will plant saplings by clicking the Red squares in the Bounds GUI, which marks them, and preventing the tree farm from planting there."
     },
     {
       "content_type": "item",
@@ -90,11 +62,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Animal Farm allows for the automated feeding and harvesting of livestock. The maximum number of allowed adult animals per type is configurable via the “Other” button in the main GUI.  Harvested items are placed into the top inventory area.  Feed items for the animals may be placed into the middle inventory area. The lower inventory can be used for buckets for milking cows, and shears for shearing sheep. Animals will only be fed if there are two adult and breed-ready animals available. Can use bounds, enchanted tools, and quality tools upgrades."
-    },
-    {
-      "content_type": "text",
-      "text": "\n\n\n "
+      "text": "The Animal Farm allows for the automated feeding and harvesting of livestock. The maximum number of allowed adult animals per type is configurable on the “Herd” tab.  Harvested items are placed into the top inventory area.  Feed items for the animals may be placed into the middle inventory area. The lower inventory can be used for buckets for milking cows, and shears for shearing sheep. Animals will only be fed if there are two adult and breed-ready animals available. Can use bounds, enchanted tools, and quality tools upgrades."
     },
     {
       "content_type": "item",
@@ -107,7 +75,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Fish Farm provides an automated means for catching fish (all vanilla types) as well as ink.  More water in and below the bounds of the fish farm will result in faster production.  Can enable/disable the catching of fish and/or ink through the “Other” GUI.  Can use bounds, enchanted tools, and quality tools upgrades."
+      "text": "The Fish Farm provides an automated means for catching fish (all vanilla types) as well as ink.  More water in and below the bounds of the fish farm will result in faster production.  Can enable/disable the catching of fish and/or ink on the “Catch” tab.  Can use bounds, enchanted tools, and quality tools upgrades."
     },
     {
       "content_type": "item",
@@ -120,7 +88,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Quarry harvests blocks.  By default the Quarry can harvest any block harvestable with a stone pickaxe.  Upgrades are available to harvest harder blocks.  The upper inventory area is where harvested resources will be placed.  The Quarry will remove water source blocks, but will not harvest below lava. The Quarry has a “Height” GUI that can be used to customize the height of the quarry’s bounds, which by default is the Y-height of the quarry.  Can use bounds, enchanted tools, and quality tools upgrades. "
+      "text": "The Quarry harvests blocks.  By default the Quarry can harvest any block harvestable with a stone pickaxe.  Upgrades are available to harvest harder blocks.  The upper inventory area is where harvested resources will be placed.  The Quarry skips water, lava and every other liquid. Its “Depth” tab sets how far down it digs. By default it digs from one block below itself down to the bottom of the world.  Can use bounds, enchanted tools, and quality tools upgrades. "
     },
     {
       "content_type": "item",
@@ -146,7 +114,7 @@
     },
     {
       "content_type": "text",
-      "text": "Mailboxes serve as a late to end-game item-teleportation system.  Item travel time is determined by distance (20 ticks/block, configurable/60 seconds cross dimension, configurable).  Mailboxes can be flagged for either the ‘public’ network, or a ‘private’ network for each player.  Mailboxes do not require any power input or interaction other than adding items to send and remove items received. Public mailboxes can be interacted with by anyone regardless of team or the owner of the mailbox.  Public mailboxes can send to, and receive from, any other public mailbox.  Everyone can see the full list of public mailbox names, and add/remove names from this list. Private mailboxes can only be interacted with by their owner.  Private mailboxes can only send to and receive from other private mailboxes of the same owner.  Only the owner of a private network can add or remove mailbox names or assign a box a particular private name."
+      "text": "Mailboxes serve as a late to end-game item-teleportation system.  Item travel time is determined by distance (10 ticks per block, and 100 ticks between dimensions, set by mailbox_travel_time_per_block and mailbox_travel_time_per_dimension).  Mailboxes can be flagged for either the ‘public’ network, or a ‘private’ network for each player.  Mailboxes do not require any power input or interaction other than adding items to send and remove items received. Public mailboxes can be interacted with by anyone regardless of team or the owner of the mailbox.  Public mailboxes can send to, and receive from, any other public mailbox.  Everyone can see the full list of public mailbox names, and add/remove names from this list. Private mailboxes can only be interacted with by their owner.  Private mailboxes can only send to and receive from other private mailboxes of the same owner.  Only the owner of a private network can add or remove mailbox names or assign a box a particular private name."
     },
     {
       "content_type": "item",
@@ -218,7 +186,7 @@
     },
     {
       "content_type": "text",
-      "text": "The various Machine Upgrades provide bonuses to Machines, and can be placed into most machines by shift right-clicking on the Machines control block. Bounds Upgrades for most machines come in two sizes, Medium, which increases the max bounds to 9x9, and Large, which increases the max bounds to 16x16. All farm type machines can take Bounds Upgrades, which is adjustable in the Bounds screen. The Quarry has its own Bounds Upgrades, which also come in two sizes, Quarry Medium, which increases the max bounds to 32x32, and Quarry Large, which increases the max bounds to 64x64. \nTool Quality Upgrades come in three tiers, Basic, Intermediate, and Advanced, which increase the efficiency of the machine in increasing amounts. When placed in quarries, Basic gives the ability to harvest at an Iron pickaxe level, the Intermediate gives the ability to harvest at a Diamond pickaxe level, and the Advanced gives the ability to harvest any breakable block.  to 25 total chunks. \n There are also Chunkloader upgrades for Machines, which load all chunks that the Machine control block or its bounds intersect, this will allow that Machine to function as normal without any players nearby. Similarly, the Quarry Chunkloader does the same thing for the Quarry. This can be useful for large Quarries. \n The Enchanted Tools Upgrades come in two levels, Lightly Enchanted and Heavily Enchanted, which increase efficiency of the machines increasing amounts (smaller than the Quality Upgrades). The Lightly Enchanted upgrade gives the equivalent of “Looting I” and “Fortune I” for harvesting blocks or killing animals. The Heavily Enchanted upgrade gives the equivalent of “Looting II” and “Fortune II” for harvesting blocks or killing animals."
+      "text": "The various Machine Upgrades provide bonuses to Machines, and can be placed into most machines by shift right-clicking on the Machines control block. Bounds Upgrades for most machines come in two sizes, Medium, which increases the max bounds to 9x9, and Large, which increases the max bounds to 16x16. All farm type machines can take Bounds Upgrades, which is adjustable in the Bounds screen. The Quarry has its own Bounds Upgrades, which also come in two sizes, Quarry Medium, which increases the max bounds to 32x32, and Quarry Large, which increases the max bounds to 64x64. \nTool Quality Upgrades come in three tiers, Basic, Intermediate, and Advanced, which increase the efficiency of the machine in increasing amounts. When placed in quarries, Basic gives the ability to harvest at an Iron pickaxe level, the Intermediate gives the ability to harvest at a Diamond pickaxe level, and the Advanced gives the ability to harvest any breakable block. \n There are also Chunkloader upgrades for Machines, which load all chunks that the Machine control block or its bounds intersect, this will allow that Machine to function as normal without any players nearby. Similarly, the Quarry Chunkloader does the same thing for the Quarry. This can be useful for large Quarries. \n The Enchanted Tools Upgrades come in two levels, Lightly Enchanted and Highly Enchanted, which increase efficiency of the machines increasing amounts (smaller than the Quality Upgrades). The Lightly Enchanted upgrade gives the equivalent of “Looting I” and “Fortune I” for harvesting blocks or killing animals. The Highly Enchanted upgrade gives the equivalent of “Looting II” and “Fortune II” for harvesting blocks or killing animals."
     }
   ]
 }

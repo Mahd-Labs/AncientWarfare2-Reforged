@@ -1511,6 +1511,340 @@ public class AutomationGameTests {
 		helper.succeed();
 	}
 
+	//private mailbox: who may open it (owner and server operators only; 1.12 let everyone in)
+
+	private static final int MAILBOX_GUI = net.shadowmage.ancientwarfare.core.network.NetworkHandler.GUI_MAILBOX_INVENTORY;
+
+	private static TileMailbox privateBoxOf(GameTestHelper helper, BlockPos pos, net.minecraft.world.entity.player.Player owner, boolean privateBox) {
+		helper.setBlock(pos, AWAutomationBlocks.MAILBOX.get());
+		TileMailbox box = helper.getBlockEntity(pos);
+		box.setOwner(owner);
+		box.setPrivateBox(privateBox);
+		return box;
+	}
+
+	private static net.minecraft.world.InteractionResult clickMailbox(GameTestHelper helper, BlockPos pos, net.minecraft.world.entity.player.Player player) {
+		BlockPos at = helper.absolutePos(pos);
+		return helper.getLevel().getBlockState(at).useWithoutItem(helper.getLevel(), player,
+				new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.UP, at, false));
+	}
+
+	/*
+	 * The container the server builds when the mailbox opens for an allowed player. The block click itself is not run
+	 * for them: it ends in the open-screen payload, which a mock player's connection cannot take.
+	 */
+	private static net.shadowmage.ancientwarfare.automation.container.ContainerMailbox openMailbox(GameTestHelper helper, BlockPos pos, net.minecraft.world.entity.player.Player player) {
+		BlockPos at = helper.absolutePos(pos);
+		return (net.shadowmage.ancientwarfare.automation.container.ContainerMailbox) net.shadowmage.ancientwarfare.core.network.NetworkHandler.createContainerForTest(MAILBOX_GUI, player, at.getX(), at.getY(), at.getZ());
+	}
+
+	/* the owner of a private mailbox gets its container and edits their private names */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = "mailboxSides")
+	public static void privateMailboxOpensForOwner(GameTestHelper helper) {
+		if (net.shadowmage.ancientwarfare.gametest.GameTestSupport.skipMockServerPlayerTestWithEpicFight(helper, "privateMailboxOpensForOwner")) {
+			return;
+		}
+		BlockPos pos = new BlockPos(1, 2, 1);
+		BlockPos at = helper.absolutePos(pos);
+		net.minecraft.server.level.ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+		try {
+			owner.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+			TileMailbox box = privateBoxOf(helper, pos, owner, true);
+			check(helper, box.mayOpen(owner), "the owner may open their private box");
+			var c = openMailbox(helper, pos, owner);
+			check(helper, c != null && c.stillValid(owner), "the mailbox opens for its owner and stays valid");
+			net.minecraft.nbt.CompoundTag add = new net.minecraft.nbt.CompoundTag();
+			add.putString("addMailbox", "owner-name-235");
+			c.handlePacketData(add);
+			MailboxData data = AWGameData.INSTANCE.getData(helper.getLevel(), MailboxData.class);
+			check(helper, data.getPrivateBoxNames(box.getOwner().getName()).contains("owner-name-235"), "the owner adds a private name");
+			data.deleteMailbox(box.getOwner().getName(), "owner-name-235");
+		}
+		finally {
+			helper.getLevel().getServer().getPlayerList().remove(owner);
+		}
+		helper.succeed();
+	}
+
+	/*
+	 * Another player (no operator) is refused at a private mailbox: the block click opens nothing, the server builds
+	 * no container for a request that did not come from the click, a container held from before the box turned private
+	 * is no longer valid and its messages change nothing, and one message cannot turn a public box private and edit
+	 * the owner's private names in the same step.
+	 */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = "mailboxSides")
+	public static void privateMailboxRefusesOtherPlayer(GameTestHelper helper) {
+		if (net.shadowmage.ancientwarfare.gametest.GameTestSupport.skipMockServerPlayerTestWithEpicFight(helper, "privateMailboxRefusesOtherPlayer")) {
+			return;
+		}
+		BlockPos pos = new BlockPos(1, 2, 1);
+		BlockPos at = helper.absolutePos(pos);
+		net.minecraft.server.level.ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+		net.minecraft.server.level.ServerPlayer other = helper.makeMockServerPlayerInLevel();
+		try {
+			other.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+			check(helper, !other.hasPermissions(2), "the mock player is no operator");
+			TileMailbox box = privateBoxOf(helper, pos, owner, false);
+			MailboxData data = AWGameData.INSTANCE.getData(helper.getLevel(), MailboxData.class);
+			String ownerName = box.getOwner().getName();
+			//a container the other player got while the box was public
+			var held = openMailbox(helper, pos, other);
+			check(helper, held != null && held.stillValid(other), "a public box opens for another player");
+			//one message that turns the box private and adds a name: the name is not added to the owner's private names
+			net.minecraft.nbt.CompoundTag both = new net.minecraft.nbt.CompoundTag();
+			both.putBoolean("privateBox", true);
+			both.putString("addMailbox", "forged-235-a");
+			held.handlePacketData(both);
+			check(helper, !box.isPrivateBox(), "the switch does nothing for another player");
+			check(helper, !data.getPrivateBoxNames(ownerName).contains("forged-235-a"), "a name sent together with the private switch is not added to the owner's private names");
+			data.deleteMailbox(null, "forged-235-a"); //it went to the public names, as any name added at a public box
+			box.setPrivateBox(true); //the owner switches
+			check(helper, !box.mayOpen(other), "another player may not open a private box");
+			check(helper, !held.stillValid(other), "the held container is no longer valid for the other player");
+			net.minecraft.nbt.CompoundTag add = new net.minecraft.nbt.CompoundTag();
+			add.putString("addMailbox", "forged-235-b");
+			add.putBoolean("privateBox", false);
+			add.putBoolean("autoExport", true);
+			held.handlePacketData(add);
+			check(helper, box.isPrivateBox() && !box.isAutoExport(), "a message from the held container changes nothing on the box");
+			check(helper, !data.getPrivateBoxNames(ownerName).contains("forged-235-b"), "a message from the held container adds no private name");
+			//the block click
+			clickMailbox(helper, pos, other);
+			check(helper, !(other.containerMenu instanceof net.shadowmage.ancientwarfare.core.container.ContainerBase),
+					"the block click opens nothing for another player, open is " + other.containerMenu.getClass().getSimpleName());
+			//a request that does not come from the block click (the path a GUI packet takes)
+			check(helper, openMailbox(helper, pos, other) == null,
+					"the server builds no container of a private box for another player");
+			net.shadowmage.ancientwarfare.core.network.NetworkHandler.INSTANCE.openGui(other, MAILBOX_GUI, at.getX(), at.getY(), at.getZ());
+			check(helper, !(other.containerMenu instanceof net.shadowmage.ancientwarfare.core.container.ContainerBase),
+					"openGui opens nothing for another player, open is " + other.containerMenu.getClass().getSimpleName());
+		}
+		finally {
+			helper.getLevel().getServer().getPlayerList().remove(owner);
+			helper.getLevel().getServer().getPlayerList().remove(other);
+		}
+		helper.succeed();
+	}
+
+	/*
+	 * The Private switch is the owner's and an operator's. Another player at a public box sends the switch message: the box
+	 * stays public and keeps its name and target, and the rest of the public box still works for them. The owner's own
+	 * message switches it.
+	 */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = "mailboxSides")
+	public static void publicMailboxSwitchOnlyForOwner(GameTestHelper helper) {
+		if (net.shadowmage.ancientwarfare.gametest.GameTestSupport.skipMockServerPlayerTestWithEpicFight(helper, "publicMailboxSwitchOnlyForOwner")) {
+			return;
+		}
+		BlockPos pos = new BlockPos(1, 2, 1);
+		BlockPos at = helper.absolutePos(pos);
+		BlockPos unowned = new BlockPos(3, 2, 1);
+		net.minecraft.server.level.ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+		net.minecraft.server.level.ServerPlayer other = helper.makeMockServerPlayerInLevel();
+		try {
+			owner.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+			other.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+			TileMailbox box = privateBoxOf(helper, pos, owner, false);
+			box.setMailboxName("switch-235-name");
+			box.setTargetName("switch-235-target");
+			var c = openMailbox(helper, pos, other);
+			check(helper, c != null && !c.privateSwitchAllowed, "the screen of another player is told the switch is not theirs");
+			net.minecraft.nbt.CompoundTag flip = new net.minecraft.nbt.CompoundTag();
+			flip.putBoolean("privateBox", true);
+			c.handlePacketData(flip);
+			check(helper, !box.isPrivateBox(), "the box stays public");
+			check(helper, "switch-235-name".equals(box.getMailboxName()) && "switch-235-target".equals(box.getTargetName()),
+					"the box keeps its name and target: " + box.getMailboxName() + " / " + box.getTargetName());
+			check(helper, c.stillValid(other), "the public box stays open for the other player");
+			net.minecraft.nbt.CompoundTag export = new net.minecraft.nbt.CompoundTag();
+			export.putBoolean("autoExport", true);
+			c.handlePacketData(export);
+			check(helper, box.isAutoExport(), "the rest of a public box still works for another player");
+
+			var mine = openMailbox(helper, pos, owner);
+			check(helper, mine != null && mine.privateSwitchAllowed, "the owner's screen has the switch");
+			mine.handlePacketData(flip);
+			check(helper, box.isPrivateBox() && box.getMailboxName() == null, "the owner's message switches the box to private");
+			net.minecraft.nbt.CompoundTag back = new net.minecraft.nbt.CompoundTag();
+			back.putBoolean("privateBox", false);
+			c.handlePacketData(back);
+			check(helper, box.isPrivateBox(), "another player cannot switch it back either");
+
+			helper.setBlock(unowned, AWAutomationBlocks.MAILBOX.get());
+			TileMailbox noOwner = helper.getBlockEntity(unowned);
+			check(helper, noOwner.maySwitchPrivate(other), "a box without an owner is switched by everyone, as before");
+		}
+		finally {
+			helper.getLevel().getServer().getPlayerList().remove(owner);
+			helper.getLevel().getServer().getPlayerList().remove(other);
+		}
+		helper.succeed();
+	}
+
+	/* a server operator opens another player's private mailbox */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = "mailboxSides")
+	public static void privateMailboxOpensForOperator(GameTestHelper helper) {
+		if (net.shadowmage.ancientwarfare.gametest.GameTestSupport.skipMockServerPlayerTestWithEpicFight(helper, "privateMailboxOpensForOperator")) {
+			return;
+		}
+		BlockPos pos = new BlockPos(1, 2, 1);
+		BlockPos at = helper.absolutePos(pos);
+		net.minecraft.server.level.ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+		net.minecraft.server.level.ServerPlayer operator = helper.makeMockServerPlayerInLevel();
+		net.minecraft.server.players.PlayerList players = helper.getLevel().getServer().getPlayerList();
+		try {
+			operator.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+			TileMailbox box = privateBoxOf(helper, pos, owner, true);
+			check(helper, !box.mayOpen(operator), "before being made operator the player is refused");
+			//PlayerList.op would give the level of GameTestServer.getOperatorUserPermissionLevel, which is 0
+			players.getOps().add(new net.minecraft.server.players.ServerOpListEntry(operator.getGameProfile(), 2, false));
+			check(helper, operator.hasPermissions(2), "the player is an operator now");
+			check(helper, box.mayOpen(operator), "an operator may open a private box");
+			var c = openMailbox(helper, pos, operator);
+			check(helper, c != null && c.stillValid(operator), "the mailbox opens for an operator and stays valid");
+		}
+		finally {
+			players.getOps().remove(operator.getGameProfile());
+			players.remove(owner);
+			players.remove(operator);
+		}
+		helper.succeed();
+	}
+
+	private static net.minecraft.server.level.ServerPlayer namedPlayerAt(GameTestHelper helper, BlockPos pos, String name) {
+		BlockPos at = helper.absolutePos(pos);
+		net.minecraft.server.level.ServerPlayer p = net.neoforged.neoforge.common.util.FakePlayerFactory.get(helper.getLevel(),
+				new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8)), name));
+		p.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+		return p;
+	}
+
+	/*
+	 * A scoreboard team mate of the owner is refused at a private mailbox like any other player: no container, the block
+	 * click opens nothing, no Private switch. The same player opens the box while it is public, so the refusal comes from
+	 * the private rule.
+	 */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = "mailboxSides")
+	public static void privateMailboxRefusesTeamMate(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(1, 2, 1);
+		net.minecraft.world.scores.Scoreboard board = helper.getLevel().getScoreboard();
+		net.minecraft.world.scores.PlayerTeam team = board.getPlayerTeam("aw_mail_team") != null ? board.getPlayerTeam("aw_mail_team") : board.addPlayerTeam("aw_mail_team");
+		try {
+			net.minecraft.server.level.ServerPlayer mate = namedPlayerAt(helper, pos, "GTMailMate");
+			java.util.UUID ownerId = java.util.UUID.nameUUIDFromBytes("GTMailOwner".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+			board.addPlayerToTeam("GTMailOwner", team);
+			board.addPlayerToTeam("GTMailMate", team);
+			check(helper, net.shadowmage.ancientwarfare.core.owner.TeamViewerRegistry.areTeamMates(helper.getLevel(), ownerId, mate.getUUID(), "GTMailOwner", "GTMailMate"),
+					"the two players are team mates");
+			check(helper, !mate.hasPermissions(2), "the team mate is no operator");
+			helper.setBlock(pos, AWAutomationBlocks.MAILBOX.get());
+			TileMailbox box = helper.getBlockEntity(pos);
+			box.setOwner(net.shadowmage.ancientwarfare.core.owner.Owner.of(ownerId, "GTMailOwner"));
+			box.setPrivateBox(false);
+			check(helper, box.mayOpen(mate) && openMailbox(helper, pos, mate) != null, "the public box opens for the team mate");
+			box.setPrivateBox(true);
+			check(helper, !box.mayOpen(mate), "a team mate may not open a private box");
+			check(helper, openMailbox(helper, pos, mate) == null, "the server builds no container of a private box for a team mate");
+			clickMailbox(helper, pos, mate);
+			check(helper, !(mate.containerMenu instanceof net.shadowmage.ancientwarfare.core.container.ContainerBase),
+					"the block click opens nothing for a team mate, open is " + mate.containerMenu.getClass().getSimpleName());
+			check(helper, !box.maySwitchPrivate(mate), "a team mate may not flip the Private switch");
+		}
+		finally {
+			board.removePlayerTeam(team);
+		}
+		helper.succeed();
+	}
+
+	/* a private mailbox that no player owns opens for any player */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = "mailboxSides")
+	public static void ownerlessPrivateMailboxOpensForAll(GameTestHelper helper) {
+		if (net.shadowmage.ancientwarfare.gametest.GameTestSupport.skipMockServerPlayerTestWithEpicFight(helper, "ownerlessPrivateMailboxOpensForAll")) {
+			return;
+		}
+		BlockPos pos = new BlockPos(1, 2, 1);
+		BlockPos at = helper.absolutePos(pos);
+		net.minecraft.server.level.ServerPlayer anyone = helper.makeMockServerPlayerInLevel();
+		try {
+			anyone.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+			check(helper, !anyone.hasPermissions(2), "the mock player is no operator");
+			helper.setBlock(pos, AWAutomationBlocks.MAILBOX.get());
+			TileMailbox box = helper.getBlockEntity(pos);
+			box.setPrivateBox(true);
+			check(helper, box.isPrivateBox() && box.getOwner() == net.shadowmage.ancientwarfare.core.owner.Owner.EMPTY, "the box is private and has no owner");
+			check(helper, box.mayOpen(anyone), "any player may open a private box with no owner");
+			var c = openMailbox(helper, pos, anyone);
+			check(helper, c != null && c.stillValid(anyone), "the ownerless private box opens and stays valid");
+		}
+		finally {
+			helper.getLevel().getServer().getPlayerList().remove(anyone);
+		}
+		helper.succeed();
+	}
+
+	/*
+	 * An owner known by name only (an owner tag with a name and no id) is matched by the player's name: the player with
+	 * that name opens the private box, a player with another name does not.
+	 */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = "mailboxSides")
+	public static void privateMailboxOwnerByNameOnly(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(1, 2, 1);
+		net.minecraft.server.level.ServerPlayer named = namedPlayerAt(helper, pos, "GTMailByName");
+		net.minecraft.server.level.ServerPlayer other = namedPlayerAt(helper, pos, "GTMailNotIt");
+		helper.setBlock(pos, AWAutomationBlocks.MAILBOX.get());
+		TileMailbox box = helper.getBlockEntity(pos);
+		net.minecraft.nbt.CompoundTag ownerTag = new net.minecraft.nbt.CompoundTag();
+		ownerTag.putString("ownerName", "GTMailByName");
+		net.shadowmage.ancientwarfare.core.owner.Owner byName = net.shadowmage.ancientwarfare.core.owner.Owner.deserializeFromNBT(ownerTag);
+		check(helper, byName != net.shadowmage.ancientwarfare.core.owner.Owner.EMPTY && byName.getUUID().getMostSignificantBits() == 0L
+				&& byName.getUUID().getLeastSignificantBits() == 0L && "GTMailByName".equals(byName.getName()), "an owner tag with a name and no id reads as a name-only owner");
+		box.setOwner(byName);
+		box.setPrivateBox(true);
+		check(helper, !other.hasPermissions(2) && !named.hasPermissions(2), "neither player is an operator");
+		check(helper, box.mayOpen(named), "the player with the owner's name may open the box");
+		var c = openMailbox(helper, pos, named);
+		check(helper, c != null && c.stillValid(named), "the box opens for the player with the owner's name");
+		check(helper, !box.mayOpen(other), "a player with another name may not open the box");
+		check(helper, openMailbox(helper, pos, other) == null, "the server builds no container for a player with another name");
+		helper.succeed();
+	}
+
+	/* a public mailbox opens for everyone, as before; so does a private box that no player owns (placed by a structure) */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = "mailboxSides")
+	public static void publicMailboxOpensForAll(GameTestHelper helper) {
+		if (net.shadowmage.ancientwarfare.gametest.GameTestSupport.skipMockServerPlayerTestWithEpicFight(helper, "publicMailboxOpensForAll")) {
+			return;
+		}
+		BlockPos pos = new BlockPos(1, 2, 1);
+		BlockPos at = helper.absolutePos(pos);
+		BlockPos unowned = new BlockPos(3, 2, 1);
+		net.minecraft.server.level.ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+		net.minecraft.server.level.ServerPlayer other = helper.makeMockServerPlayerInLevel();
+		try {
+			other.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+			TileMailbox box = privateBoxOf(helper, pos, owner, false);
+			check(helper, box.mayOpen(other) && box.mayOpen(owner), "a public box is open to all");
+			var c = openMailbox(helper, pos, other);
+			check(helper, c != null && c.stillValid(other), "a public mailbox opens for another player and stays valid");
+			net.minecraft.nbt.CompoundTag add = new net.minecraft.nbt.CompoundTag();
+			add.putString("addMailbox", "public-name-235");
+			c.handlePacketData(add);
+			MailboxData data = AWGameData.INSTANCE.getData(helper.getLevel(), MailboxData.class);
+			check(helper, data.getPublicBoxNames().contains("public-name-235"), "another player adds a public name at a public box");
+			data.deleteMailbox(null, "public-name-235");
+
+			helper.setBlock(unowned, AWAutomationBlocks.MAILBOX.get());
+			TileMailbox noOwner = helper.getBlockEntity(unowned);
+			noOwner.setPrivateBox(true);
+			check(helper, noOwner.mayOpen(other), "a private box without an owner is open to all");
+		}
+		finally {
+			helper.getLevel().getServer().getPlayerList().remove(owner);
+			helper.getLevel().getServer().getPlayerList().remove(other);
+		}
+		helper.succeed();
+	}
+
 	/* shift-click in the mailbox: player -> send slots, received -> player, send -> player; never into the received slots */
 	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = "mailboxSides")
 	public static void mailboxShiftClickMovesItems(GameTestHelper helper) {

@@ -26,12 +26,11 @@ import net.shadowmage.ancientwarfare.core.util.WorldTools;
 
 public class BlockResearchStation extends BlockBaseCore implements EntityBlock {
 
-	/* research has no use in the beta; the station's item says so */
+	/* research has no use in this version and the station has no recipe: the station's item says so */
 	@Override
 	public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
 		super.appendHoverText(stack, context, tooltip, flag);
-		tooltip.add(net.minecraft.network.chat.Component.translatable("guistrings.research.beta_no_use").withStyle(net.minecraft.ChatFormatting.GOLD));
-		tooltip.add(net.minecraft.network.chat.Component.translatable("guistrings.research.beta_undecided").withStyle(net.minecraft.ChatFormatting.GRAY));
+		tooltip.add(net.minecraft.network.chat.Component.translatable("guistrings.research.no_function").withStyle(net.minecraft.ChatFormatting.GOLD));
 	}
 
 	/* the property 1.12 took from CoreProperties.FACING (BlockHorizontal.FACING) */

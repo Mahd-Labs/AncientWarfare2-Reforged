@@ -85,8 +85,8 @@ public class GuiRoutingOrder extends GuiContainerBase<ContainerRoutingOrder> {
 	@Override
 	public void initElements() {
 		addGuiElement(new Painter(this::paint));
-		statusStrip = new StatusStrip(1, STRIP_Y, W - 2).idle(() -> StripText.of(point() == null ? Component.translatable("guistrings.npc.ord.empty") : rowText(selected),
-				Component.translatable("guistrings.npc.wo.idle2")));
+		statusStrip = new StatusStrip(1, STRIP_Y, W - 2).idle(() -> courierHint() != null ? StripText.refused(rowText(selected), courierHint())
+				: StripText.of(point() == null ? Component.translatable("guistrings.npc.ord.empty") : rowText(selected), Component.translatable("guistrings.npc.wo.idle2")));
 		scroll = new RowScroll(ROWS * ROW_H, ROWS, this::count);
 		addVanillaWidget(scroll, 250, ROW_Y);
 		for (int r = 0; r < ROWS; r++) {
@@ -125,7 +125,8 @@ public class GuiRoutingOrder extends GuiContainerBase<ContainerRoutingOrder> {
 				getContainer().routingOrder.changeBlockSide(selected);
 			}
 			hasChanged = true;
-		}).text(this::sideName).rightClicks().strip(() -> StripText.of(Component.translatable("guistrings.npc.ro.s.side", sideName()), sideLine2()));
+		}).text(this::sideName).rightClicks().strip(() -> courierHint() == null ? StripText.of(Component.translatable("guistrings.npc.ro.s.side", sideName()), sideLine2())
+				: StripText.refused(Component.translatable("guistrings.npc.ro.s.side", sideName()), courierHint()));
 		type = new Tile(84, 16, Component.empty(), b -> {
 			getContainer().routingOrder.changeRouteType(selected, b == 1);
 			hasChanged = true;
@@ -240,7 +241,15 @@ public class GuiRoutingOrder extends GuiContainerBase<ContainerRoutingOrder> {
 		return Component.translatable("guistrings.inventory.direction." + dir.getName());
 	}
 
-	/* on a worksite, the face as its Sides screen names it (Front, Back, Left, ...) */
+	/* the selected point's courier hint (Out only port, a face with no item slots), or null: display only, read from the client level */
+	@Nullable
+	private Component courierHint() {
+		RoutePoint point = point();
+		String key = point == null ? null : net.shadowmage.ancientwarfare.npc.orders.RoutingOrder.courierHintKey(level(), point);
+		return key == null ? null : Component.translatable(key);
+	}
+
+	/* on a worksite or a mailbox, the face as its Sides screen names it (Front, Back, Left, ...) */
 	private Component sideLine2() {
 		RoutePoint point = point();
 		if (point != null && loaded(point.getTarget())) {
@@ -248,7 +257,8 @@ public class GuiRoutingOrder extends GuiContainerBase<ContainerRoutingOrder> {
 			if (state.hasProperty(BlockWorksiteBase.FACING)) {
 				BlockRotationHandler.RelativeSide face = BlockRotationHandler.RelativeSide.getSideViewed(BlockRotationHandler.RotationType.FOUR_WAY,
 						state.getValue(BlockWorksiteBase.FACING), point.getBlockSide());
-				return Component.translatable("guistrings.npc.ro.s.side_ws", Component.translatable(face.getTranslationKey()));
+				String key = state.getBlock() instanceof BlockWorksiteBase ? "guistrings.npc.ro.s.side_ws" : "guistrings.npc.ro.s.side_block";
+				return Component.translatable(key, Component.translatable(face.getTranslationKey()));
 			}
 		}
 		return Component.translatable("guistrings.npc.uo.s.side2");

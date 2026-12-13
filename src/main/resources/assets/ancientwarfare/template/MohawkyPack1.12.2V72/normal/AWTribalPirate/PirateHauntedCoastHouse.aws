@@ -694,7 +694,7 @@ rule:
 plugin=blockTile
 number=21
 data:
-JSON:{blockState:{blockName:"minecraft:command_block",properties:{conditional:"false",facing:"down"}},teData:{conditionMet:0b,auto:0b,powered:0b,CustomName:"@",Command:"/setblock ~ ~-5 ~ redstone_block 0 replace ",id:"minecraft:command_block",SuccessCount:1,LastOutput:"{\"extra\":[{\"translate\":\"commands.setblock.success\"}],\"text\":\"[18:58:14] \"}",TrackOutput:1b,UpdateLastExecution:1b}}
+JSON:{blockState:{blockName:"minecraft:command_block",properties:{conditional:"false",facing:"down"}},teData:{conditionMet:0b,auto:0b,powered:0b,CustomName:"@",Command:"/setblock ~ ~-5 ~ minecraft:redstone_block replace",id:"minecraft:command_block",SuccessCount:1,LastOutput:"{\"extra\":[{\"translate\":\"commands.setblock.success\"}],\"text\":\"[18:58:14] \"}",TrackOutput:1b,UpdateLastExecution:1b}}
 :enddata
 :endrule
 

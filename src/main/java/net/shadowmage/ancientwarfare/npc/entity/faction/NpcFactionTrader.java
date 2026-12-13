@@ -142,6 +142,14 @@ public class NpcFactionTrader extends NpcFaction {
 	public void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
 		tradeList.deserializeNBT(tag.getCompound("tradeList"));
+		//research has no function in this version: traders from structure templates and from old worlds no longer offer the research book
+		tradeList.removeTradesWithOutput(net.shadowmage.ancientwarfare.core.init.AWCoreItems.RESEARCH_BOOK.get());
+		//the same for the quills, the researcher's tool
+		tradeList.removeTradesWithOutput(net.shadowmage.ancientwarfare.core.init.AWCoreItems.WOODEN_QUILL.get());
+		tradeList.removeTradesWithOutput(net.shadowmage.ancientwarfare.core.init.AWCoreItems.STONE_QUILL.get());
+		tradeList.removeTradesWithOutput(net.shadowmage.ancientwarfare.core.init.AWCoreItems.IRON_QUILL.get());
+		tradeList.removeTradesWithOutput(net.shadowmage.ancientwarfare.core.init.AWCoreItems.GOLD_QUILL.get());
+		tradeList.removeTradesWithOutput(net.shadowmage.ancientwarfare.core.init.AWCoreItems.DIAMOND_QUILL.get());
 		//the showcase harness creates variants through an NBT load (port-only flag); keep those on stage
 		keepWithoutTrades = tag.getBoolean(KEEP_WITHOUT_TRADES_TAG);
 		noTradesDespawn = !tag.getBoolean(APPLY_DEFAULTS_TAG) && !keepWithoutTrades;

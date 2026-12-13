@@ -31,11 +31,12 @@ public class ConquerHelper {
 	private ConquerHelper() {}
 
 	private static boolean checkBBConquered(Level world, StructureBB bb) {
-		return checkBBConquered(world, bb, npc -> {}, pos -> {});
+		return checkBBConquered(world, bb, npc -> {}, pos -> {}, pos -> {});
 	}
 
 	public static boolean checkBBConquered(Player player, StructureBB bb) {
-		return checkBBConquered(player.level(), bb, npc -> markNpcAndMessagePlayer(player, npc), pos -> markSpawnerAndMessagePlayer(player, pos));
+		return checkBBConquered(player.level(), bb, npc -> markNpcAndMessagePlayer(player, npc), pos -> markSpawnerAndMessagePlayer(player, pos),
+				pos -> player.displayClientMessage(Component.translatableWithFallback("gui.ancientwarfarestructure.structure_not_loaded", "Can't conquer yet: part of this structure is not loaded. Stand nearer its middle and try again."), true));
 	}
 
 	private static void markSpawnerAndMessagePlayer(Player player, BlockPos pos) {
@@ -49,7 +50,7 @@ public class ConquerHelper {
 				TextUtils.getSimpleBlockPosString(npc.blockPosition())), true);
 	}
 
-	private static boolean checkBBConquered(Level world, StructureBB bb, Consumer<NpcFaction> onHostileNpcFound, Consumer<BlockPos> onHostileSpawnerFound) {
+	private static boolean checkBBConquered(Level world, StructureBB bb, Consumer<NpcFaction> onHostileNpcFound, Consumer<BlockPos> onHostileSpawnerFound, Consumer<BlockPos> onNotLoaded) {
 		AABB boundingBox = bb.getAABB();
 		for (NpcFaction factionNpc : world.getEntitiesOfClass(NpcFaction.class, boundingBox)) {
 			if (!factionNpc.isPassive()) {
@@ -60,6 +61,8 @@ public class ConquerHelper {
 
 		for (BlockPos blockPos : BlockPos.betweenClosed(bb.min, bb.max)) {
 			if (!world.isLoaded(blockPos)) {
+				//part of the box is in a chunk that is not loaded: refused, and said so instead of nothing
+				onNotLoaded.accept(blockPos);
 				return false;
 			}
 			if (world.getBlockState(blockPos).getBlock() == AWStructureBlocks.ADVANCED_SPAWNER.get() &&

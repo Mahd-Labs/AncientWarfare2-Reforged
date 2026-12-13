@@ -121,7 +121,7 @@ public final class PopulationCap {
 				continue;
 			}
 			if (p != claimer) {
-				p.sendSystemMessage(Component.translatable("guistrings.npc.pop.team_claim", claimer.getGameProfile().getName(), name));
+				p.sendSystemMessage(Component.translatable("guistrings.npc.pop.team_claim", claimer.getGameProfile().getName(), ScoutReport.splitName(name)));
 			}
 			p.sendSystemMessage(claimLine(cap, cap - capBefore, data.conquests(id), worth));
 		}

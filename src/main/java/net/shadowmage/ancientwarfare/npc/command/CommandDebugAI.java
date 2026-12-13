@@ -39,7 +39,7 @@ public class CommandDebugAI {
 			throw NO_DATA.create();
 		}
 		d.set("NpcAIDebugMode", AWNPCStatics.npcAIDebugMode);
-		var1.sendSystemMessage(Component.translatable("command.aw.npcdebug.used"));
+		var1.sendSystemMessage(Component.translatableWithFallback("command.aw.npcdebug.used", "Toggled the NPC AI debug mode."));
 		return 1;
 	}
 }

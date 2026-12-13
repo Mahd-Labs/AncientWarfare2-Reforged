@@ -42,6 +42,30 @@ public class BudgetedPlacementGameTests {
 	//a pack template with block entities (spawners, chests, furnace, beds, signs) and entities (gates, a vehicle, an armor stand)
 	private static final String PACK_TEMPLATE = "EmpireBorderTower";
 
+	//the wait for the forced chunks: at most this many ticks, each of them up to this long
+	private static final int CHUNK_WAIT_TICKS = 1200;
+	private static final long CHUNK_WAIT_NANOS_PER_TICK = 50000000L;
+
+	private static boolean allEntityTicking(ServerLevel level, List<ChunkPos> chunks) {
+		for (ChunkPos c : chunks) {
+			if (!level.isPositionEntityTicking(c.getWorldPosition())) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static String notEntityTicking(ServerLevel level, List<ChunkPos> chunks, List<ChunkPos> forcedHere) {
+		StringBuilder out = new StringBuilder();
+		for (ChunkPos c : chunks) {
+			if (!level.isPositionEntityTicking(c.getWorldPosition())) {
+				out.append(' ').append(c).append(" forced ").append(level.getForcedChunks().contains(c.toLong())).append(", forced by this test ").append(forcedHere.contains(c))
+						.append(", loaded ").append(level.getChunkSource().getChunkNow(c.x, c.z) != null);
+			}
+		}
+		return out.toString();
+	}
+
 	private static void check(GameTestHelper helper, boolean condition, String message) {
 		if (!condition) {
 			helper.fail(message);
@@ -78,6 +102,7 @@ public class BudgetedPlacementGameTests {
 			}
 		});
 		Snapshot[] expected = {null};
+		int[] waitedTicks = {0};
 		BudgetedBuild budgeted = new BudgetedBuild(budgetedBuilder, null, null, false);
 		AtomicBoolean compared = new AtomicBoolean();
 		helper.onEachTick(() -> {
@@ -85,7 +110,24 @@ public class BudgetedPlacementGameTests {
 				return;
 			}
 			if (expected[0] == null) {
-				if (!chunks.stream().allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition()))) {
+				if (!allEntityTicking(level, chunks)) {
+					//the GameTest server does not wait between ticks (1500 ticks can pass in under a second), and a chunk
+					//this test had to force loads in the background in real time: give the chunk tasks up to 50 ms of
+					//this tick, as a server at 20 ticks per second would
+					long until = System.nanoTime() + CHUNK_WAIT_NANOS_PER_TICK;
+					while (!allEntityTicking(level, chunks) && System.nanoTime() - until < 0) {
+						if (!level.getChunkSource().pollTask()) {
+							java.util.concurrent.locks.LockSupport.parkNanos(1000000L);
+						}
+					}
+				}
+				if (!allEntityTicking(level, chunks)) {
+					if (++waitedTicks[0] >= CHUNK_WAIT_TICKS) {
+						compared.set(true);
+						String missing = notEntityTicking(level, chunks, forcedHere);
+						forcedHere.forEach(c -> level.setChunkForced(c.x, c.z, false));
+						helper.fail("the chunks of the two copies were not entity-ticking after " + waitedTicks[0] + " ticks:" + missing);
+					}
 					return;
 				}
 				instant.instantConstruction();
@@ -113,7 +155,7 @@ public class BudgetedPlacementGameTests {
 					check(helper, e.getValue().equals(other), "block entity at offset " + e.getKey() + ": instant " + e.getValue() + ", budgeted " + other);
 				}
 				check(helper, expected0.entities.equals(actual.entities), "entities: instant " + expected0.entities + ", budgeted " + actual.entities);
-				AncientWarfare.LOG.info("improvementBudgetedPlacementMatchesInstantBuild: {} built in {} ticks with 1 ms per tick (longest slice {} ms), {} positions, {} block entities, entities {}", PACK_TEMPLATE, budgeted.getPlacingTicks(), budgeted.getLongestSliceNanos() / 1000000, actual.states.size(), actual.blockEntities, actual.entities);
+				AncientWarfare.LOG.info("improvementBudgetedPlacementMatchesInstantBuild: {} built in {} ticks with 1 ms per tick (longest slice {} ms), {} positions, {} block entities, entities {}; {} of {} chunks forced by this test, {} ticks waiting for them", PACK_TEMPLATE, budgeted.getPlacingTicks(), budgeted.getLongestSliceNanos() / 1000000, actual.states.size(), actual.blockEntities, actual.entities, forcedHere.size(), chunks.size(), waitedTicks[0]);
 				helper.succeed();
 			}
 			finally {

@@ -76,14 +76,14 @@ public class AWCoreStatics extends ModConfiguration {
 
 		config.push(serverOptions);
 		fireBlockBreakEventsValue = config.comment("Fire Block Break Events If set to false, block-break-events will not be posted for _any_ operations\n" + "effectively negating any block-protection mods/mechanims in place on the server.\n" + "If left at true, block-break events will be posted for any automation or vehicles\n" + "which are changing blocks in the world.  Most will use a reference to their owners-name\n" + "for permissions systems.").define("fire_block_break_events", fireBlockBreakEvents);
-		includeResearchInChestsValue = config.comment("Include Research In Dungeon Loot Chests\n" + "If set to true, Research Note items will be added to dungeon-chest loot tables.\n" + "If set to false, no research will be added.\n" + "This is the global setting.  Individual research may be toggled in the Research\n" + "section of the config file.").define("include_research_in_chests", includeResearchInChests);
+		includeResearchInChestsValue = config.comment("Include Research In Dungeon Loot Chests\n" + "Not used in this version: nothing reads this value. The key is kept so that old config files still load.").define("include_research_in_chests", includeResearchInChests);
 		energyPerWorkUnitValue = config.comment("Energy Per Work Unit\nDefault = 50\n" + "How much Torque energy is generated per worker work tick.\n" + "This is the base number and is further adjusted per worker by worker effectiveness.\n" + "Setting to 0 or below effectively disables  workers.").defineInRange("energy_per_work_unit", energyPerWorkUnit, -Double.MAX_VALUE, Double.MAX_VALUE);
 		serverCoreFullTicksValue = config.comment("Full ticks under ServerCore\nDefault=true\n" + "Only matters when the mod ServerCore is installed. Its activation range lets an entity with no player within 16 blocks\n" + "tick only once a second, so NPCs, siege vehicles and their missiles would walk, work, aim and fly 20 times slower out of sight.\n" + "With this on, each of them gets ServerCore's own \"exclude_ear\" tag when it is created or loaded, which keeps it at full ticks.\n" + "With this off, the tag is taken off them when they are next loaded (after a chunk reload or a restart).").define("servercore_full_ticks", serverCoreFullTicks);
 		config.pop();
 
 		config.push(researchSettings);
-		energyPerResearchUnitValue = config.comment("Energy Per Research Unit\nDefault = 1\n" + "How much energy is consumed per research tick.\n" + "Research generally ticks every game-tick if being worked at.\n" + "Setting to 0 will eliminate the energy/worker requirements for research.\n" + "Setting to higher than 1 will increase the amount of energy needed for research,\n" + "increasing the amount of time/resources required for all research.").defineInRange("energy_used_per_research_tick", energyPerResearchUnit, -Double.MAX_VALUE, Double.MAX_VALUE);
-		enableResearchResourceUseValue = config.comment("If set to false, research system will not use resources for research.").define("use_research_resources", enableResearchResourceUse);
+		energyPerResearchUnitValue = config.comment("Energy Per Research Unit\nDefault = 1\n" + "Research unlocks nothing in this version (no recipe needs it), so this value has no effect on play.\n" + "It is only read by the Research Station block, which is kept for old worlds:\n" + "how much energy the station uses per research tick.").defineInRange("energy_used_per_research_tick", energyPerResearchUnit, -Double.MAX_VALUE, Double.MAX_VALUE);
+		enableResearchResourceUseValue = config.comment("Research unlocks nothing in this version (no recipe needs it), so this value has no effect on play.\n" + "It is only read by the Research Station block, which is kept for old worlds:\n" + "if set to false, the station uses no items for research.").define("use_research_resources", enableResearchResourceUse);
 		config.pop();
 
 		config.push(recipeDetailSettings);
@@ -96,7 +96,7 @@ public class AWCoreStatics extends ModConfiguration {
 	public void initializeCategories() {
 		config.comment("General Options\n" + "Affect both client and server.  These configs must match for client and server, or\n" + "strange and probably BAD things WILL happen.").push(generalOptions).pop();
 		config.comment("Server Options\n" + "Affect only server-side operations.  Will need to be set for dedicated servers, and single\n" + "player (or LAN worlds).  Clients playing on remote servers can ignore these settings.").push(serverOptions).pop();
-		config.comment("Research Settings Section\n" + "Affect both client and server.  These configs must match for client and server, or\n" + "strange and probably BAD things WILL happen.").push(researchSettings).pop();
+		config.comment("Research Settings Section\n" + "Research unlocks nothing in this version (no recipe needs it). These values are only read by the\n" + "Research Station block, which is kept for old worlds.").push(researchSettings).pop();
 		config.comment("Recipe Detail Settings Section\n" + "Configure recipe enable/disable per item.\n" + "Disabling the recipe effectively disables that item.\n" + "Affect both client and server.  These configs must match for client and server, or\n" + "strange and probably BAD things WILL happen.").push(recipeDetailSettings).pop();
 	}
 

@@ -2,8 +2,11 @@ package net.shadowmage.ancientwarfare.core.gametest;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.shadowmage.ancientwarfare.AncientWarfare;
@@ -71,6 +74,26 @@ public class LangGameTests {
 		}
 		if (!problems.isEmpty()) {
 			helper.fail(String.join("; ", problems));
+		}
+		helper.succeed();
+	}
+
+	/*
+	 * Every block of the mod has an English name, so no block shows its raw description id (for example in a mod
+	 * that lists the block looked at). Skips the gametest_ stand-in blocks, which exist only outside production.
+	 */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE)
+	public static void everyBlockHasAnEnglishName(GameTestHelper helper) {
+		JsonObject english = read("en_us");
+		List<String> problems = new ArrayList<>();
+		for (Block block : BuiltInRegistries.BLOCK) {
+			ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+			if (id.getNamespace().equals(AncientWarfare.MOD_ID) && !id.getPath().startsWith("gametest_") && !english.has(block.getDescriptionId())) {
+				problems.add(id.getPath() + " (" + block.getDescriptionId() + ")");
+			}
+		}
+		if (!problems.isEmpty()) {
+			helper.fail("blocks without an en_us name: " + String.join(", ", problems));
 		}
 		helper.succeed();
 	}

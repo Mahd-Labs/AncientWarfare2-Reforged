@@ -31,11 +31,15 @@
           "category_link": "factions"
         },
         {
-          "text": "Structures",
+          "text": "Bauwerke",
           "category_link": "structures"
         },
         {
-          "text": "Vehicles",
+          "text": "Dekorationsblöcke",
+          "category_link": "decoration"
+        },
+        {
+          "text": "Fahrzeuge",
           "category_link": "vehicles"
         }
       ]

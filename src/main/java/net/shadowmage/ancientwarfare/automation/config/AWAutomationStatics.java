@@ -170,7 +170,7 @@ public class AWAutomationStatics extends ModConfiguration {
 	@Override
 	public void initializeValues() {
 		config.push(generalOptions);
-		torqueToRfValue = dbl("rf_energy_conversion_factor", torqueToRf, "How much rf energy units for one unit of torque based energy.\n" + "Default= " + torqueToRf + "\n" + "Zero or negative values stop rf energy from being used in automated blocks.");
+		torqueToRfValue = dbl("rf_energy_conversion_factor", torqueToRf, "Not used in this version: there is no RF energy support, nothing reads this value.\n" + "Default= " + torqueToRf + "\n" + "The key is kept so that old config files still load.");
 		energyMinNetworkUpdateFrequencyValue = integer("energy_network_update_frequency", energyMinNetworkUpdateFrequency, "Alter the frequency at which network updates are sent to clients.\n" + "Default= " + energyMinNetworkUpdateFrequency + "\n" + "Lower values send data more often.\nHigher values send less often.\nZero or negative values send every tick.");
 		config.pop();
 

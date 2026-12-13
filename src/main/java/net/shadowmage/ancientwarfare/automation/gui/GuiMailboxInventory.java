@@ -150,6 +150,7 @@ public class GuiMailboxInventory extends GuiContainerBase<ContainerMailbox> {
 		privateToggle = new Tile(72, 14, Component.empty(), b -> getContainer().handlePrivateBoxToggle(!getContainer().privateBox))
 				.text(() -> Component.translatable(getContainer().privateBox ? "guistrings.mailbox.private_on" : "guistrings.mailbox.private_off"))
 				.selected(() -> getContainer().privateBox)
+				.greyed(() -> getContainer().privateSwitchAllowed ? null : Component.translatable("guistrings.mailbox.s.private_owner"))
 				.strip(() -> StripText.of(Component.translatable(getContainer().privateBox ? "guistrings.mailbox.s.private" : "guistrings.mailbox.s.public"),
 						Component.translatable("guistrings.mailbox.s.private2")));
 		addVanillaWidget(privateToggle, 8, 48);

@@ -23,11 +23,14 @@ import net.shadowmage.ancientwarfare.core.tile.IBlockBreakHandler;
 import net.shadowmage.ancientwarfare.core.tile.TileOwned;
 import net.shadowmage.ancientwarfare.core.util.InventoryTools;
 
+import net.minecraft.world.entity.player.Player;
+import net.shadowmage.ancientwarfare.core.owner.Owner;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 public class TileMailbox extends TileOwned implements ISidedItemHandlerTile, IRotatableTile, ITickableTile, IBlockBreakHandler {
@@ -137,6 +140,37 @@ public class TileMailbox extends TileOwned implements ISidedItemHandlerTile, IRo
 
 	public boolean isPrivateBox() {
 		return privateBox;
+	}
+
+	/*
+	 * Who may open this box and change it. A public box: everyone (as in 1.12). A private box: the player who placed it
+	 * and server operators (permission level 2 and up), nobody else, team members included. 1.12 let every player open a
+	 * private box and edit the owner's private names. A private box without an owner (placed by a structure, not by a
+	 * player) has nobody to keep others out for and stays open to all.
+	 */
+	public boolean mayOpen(Player player) {
+		if (!privateBox || getOwner() == Owner.EMPTY) {
+			return true;
+		}
+		return isPlacedBy(player) || player.hasPermissions(2);
+	}
+
+	/*
+	 * Who may press the Private switch, in either direction: the player who placed the box and server operators. A box
+	 * without an owner (placed by a structure) is switched by everyone, as before.
+	 */
+	public boolean maySwitchPrivate(Player player) {
+		return getOwner() == Owner.EMPTY || isPlacedBy(player) || player.hasPermissions(2);
+	}
+
+	private boolean isPlacedBy(Player player) {
+		Owner owner = getOwner();
+		UUID id = owner.getUUID();
+		//an owner known by name only (id 0-0) is matched by name
+		if (id.getMostSignificantBits() == 0L && id.getLeastSignificantBits() == 0L) {
+			return owner.getName().equals(player.getGameProfile().getName());
+		}
+		return id.equals(player.getUUID());
 	}
 
 	public void setAutoExport(boolean val) {

@@ -27,12 +27,16 @@
           "category_link": "npcs"
         },
         {
-          "text": "派系",
+          "text": "部落与文明",
           "category_link": "factions"
         },
         {
           "text": "结构",
           "category_link": "structures"
+        },
+        {
+          "text": "装饰方块",
+          "category_link": "decoration"
         },
         {
           "text": "攻城器械",

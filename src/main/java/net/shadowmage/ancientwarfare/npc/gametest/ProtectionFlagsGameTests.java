@@ -509,4 +509,41 @@ public class ProtectionFlagsGameTests {
 		check(second.equals("gui.ancientwarfarestructure.structure_conquered(aw_pf_claimmsg)"), "last flag: '" + second + "'");
 		helper.succeed();
 	}
+
+	/* the claim line uses the spaced display name, "CovenPumpkinCrypt" -> "Coven Pumpkin Crypt" */
+	@GameTest(template = TEMPLATE, timeoutTicks = 40, batch = "protectionFlags")
+	public static void flagClaimNamesStructureWithSpaces(GameTestHelper helper) {
+		Town t = town(helper, "AwPfSpacedCrypt");
+		Watching owner = new Watching(helper, "aw_pf_spaced_owner");
+		t.a().onActivatedBy(owner);
+		t.b().onActivatedBy(owner);
+		String last = owner.lastBar();
+		check(last.equals("gui.ancientwarfarestructure.structure_conquered(Aw Pf Spaced Crypt)"), "spaced name: '" + last + "'");
+		helper.succeed();
+	}
+
+	/* a flag in no structure: the click says there is nothing to conquer instead of nothing */
+	@GameTest(template = TEMPLATE, timeoutTicks = 40, batch = "protectionFlags")
+	public static void flagInNoStructureSaysSo(GameTestHelper helper) {
+		floor(helper);
+		TileProtectionFlag a = flag(helper, FLAG_A);
+		Watching player = new Watching(helper, "aw_pf_nostruct");
+		a.onActivatedBy(player);
+		check(player.lastBar().equals("gui.ancientwarfarestructure.flag_no_structure()"), "no structure: '" + player.lastBar() + "'");
+		check(!a.isPlayerOwned(), "the flag was taken");
+		helper.succeed();
+	}
+
+	/* a box reaching into chunks that are not loaded is refused with a line, not silently */
+	@GameTest(template = TEMPLATE, timeoutTicks = 40, batch = "protectionFlags")
+	public static void claimWithUnloadedPartSaysSo(GameTestHelper helper) {
+		BlockPos min = helper.absolutePos(new BlockPos(2, 2, 2));
+		StructureBB far = new StructureBB(min, min.offset(0, 0, 4000));
+		check(!helper.getLevel().isLoaded(min.offset(0, 0, 4000)), "setup: the far end is loaded");
+		Watching player = new Watching(helper, "aw_pf_unloaded");
+		boolean conquered = net.shadowmage.ancientwarfare.structure.util.ConquerHelper.checkBBConquered(player, far);
+		check(!conquered, "a box with an unloaded part counted as clear");
+		check(player.lastBar().equals("gui.ancientwarfarestructure.structure_not_loaded()"), "not loaded: '" + player.lastBar() + "'");
+		helper.succeed();
+	}
 }

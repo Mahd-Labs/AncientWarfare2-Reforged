@@ -9,8 +9,13 @@
       "level": 1
     },
     {
+      "content_type": "heading",
+      "text": "Spielerteams und Beziehungen zu Fraktionen",
+      "level": 2
+    },
+    {
       "content_type": "text",
-      "text": "Willkommen im Kastellans Leitfaden der Völker und Kreaturen in Ancient Warfare. In der Welt von AW treffen Spieler auf viele verschiedene Zivilisationen und Stämme. Einige werden freundlich, andere neutral und andere feindselig sein."
+      "text": "Jede Maschine, jedes Lager und jeder NPC, den ein Spieler platziert, gehört diesem Spieler und ist für andere Spieler zunächst nicht zugänglich. Damit deine Freunde auf deine Blöcke und NPCs zugreifen können, musst du sie in dein Team aufnehmen. Dazu trittst du zusammen mit ihnen über die Scoreboard-Befehle von Vanilla-Minecraft demselben Team bei. Im Grunde brauchst du die Befehle „/team add YOUR_TEAM_NAME“ und „/team join YOUR_TEAM_NAME“. Der Befehl zum Anlegen des Teams muss nur einmal ausgeführt werden, danach können du und alle anderen dem Team mit dem zweiten Befehl beitreten. Weitere Team-Optionen findest du, wenn du den team-Befehl im Minecraft Wiki nachschlägst. Du kannst einem Team auch über eine Gruppe der Mod FTB Teams beitreten.\nEs gibt keine Möglichkeit, einer Zivilisation oder einem Stamm beizutreten, und das ist so gewollt. Die Fraktionen sollen eine präsente, unabhängige Macht in deiner Welt sein, nichts, dem du einfach beitreten oder das du von innen übernehmen kannst."
     },
     {
       "content_type": "heading",
@@ -19,7 +24,7 @@
     },
     {
       "content_type": "text",
-      "text": "Zivilisierte Fraktionen werden als Zivilisationen eingestuft, da sie neben ihren Strukturen, die in normalen Weltregionen vorkommen auch ihre eigenen, nicht besetzten Städte und ummauerten Städte generieren werden. Noggs-Flagge (Smaragdgrün), Empire-Flagge (Lila), Witchbane-Flagge (Weiß), Xoltec-Flagge (Orange), Norska-Flagge (Hellblau), Sarkonids-Flagge (Rot)"
+      "text": "„Zivilisierte“ Fraktionen werden als Zivilisationen eingestuft, da sie neben ihren Bauwerken, die in der normalen Weltgenerierung vorkommen, auch eigene Städte ohne Mauern und ummauerte Städte erzeugen. Außerdem setzen sie zu deren Verteidigung häufig Belagerungsgeschütze ein.\nNoggs-Flagge (Smaragdgrün)\nEmpire-Flagge (Lila)\nWitchbane-Flagge (Weiß)\nXoltec-Flagge (Orange)\nNorska-Flagge (Hellblau)\nSarkonids-Flagge (Rot)"
     },
     {
       "content_type": "heading",
@@ -28,7 +33,7 @@
     },
     {
       "content_type": "text",
-      "text": "Stammes-Fraktionen werden als Stammesangehörige eingestuft, weil sie keine unbesetzte Städte oder ummauerten Städte erzeugen. \nZimba-Flagge (Gelb) \nKongs-Flagge (Dunkelgrün) \nBuffloka-Flagge (Grün) \nPiraten-Flagge (Ocker) \nBriganden-Flagge (Braun) \nOrcs-Flagge (Dunkelgrau) \nDemons-Flagge (Scharlachrot) \nDie Untoten-Flagge (Hellgrau) \nDie Bosheit (Übel)-Flagge (Schwarz) \nThe Guardians (Good) -Flagge (Hellgrün)"
+      "text": "„Stammes“-Fraktionen werden als Stämme eingestuft, weil sie keine Städte ohne Mauern und keine ummauerten Städte erzeugen und meist kleinere Stammesdörfer haben. Belagerungsgeschütze haben sie in der Regel nicht.\nZimba-Flagge (Gelb)\nKongs-Flagge (Dunkelgrün)\nBuffloka-Flagge (Grün)\nPiraten-Flagge (Ocker)\nBriganden-Flagge (Braun)\nOrcs-Flagge (Dunkelgrau)\nDemons-Flagge (Scharlachrot)\nDie Untoten-Flagge (Hellgrau)\nDie Malice (Böse)-Flagge (Schwarz)\nDie Guardians (Gut)-Flagge (Hellgrün)"
     },
     {
       "content_type": "heading",
@@ -37,7 +42,7 @@
     },
     {
       "content_type": "text",
-      "text": "Flaggenfarbe (hellblau) \nNorska-Krieger sind hart wie Stahl und wohnen in den kalten Schneeländern des Nordens. Ihre Siedlungen sind gut befestigt und verteidigt, mit Wachtürmen und Leuchtfeuertürmen, und ihre Städte sind mit festen Baumstämmen ummauert. \nNorska-Adlige- Jarls genannt - haben die Jarls-Hallen mit einem Schatz gefüllt; Die Berserker-Krieger, die ihnen dienen, sind im Kampf grausam und können Schaden erleiden, der jeden normalen Mann fünfmal töten würde. Sie sterben bei tapferen Taten, um sich einen Platz bei Odin in Walhalla zu verdienen. \nIm Land der Norska herrschen die alten nordischen Götter der Reisenden, die in den Tempel von Odin, Thor und Freya eintauchen, während der Krieger, der die Prüfung des Kriegers abschließen kann, große Belohnung erwartet. \nNorka Runecasters sind furchterregende Priester. Sie können Walküren gegen Eindringlinge beschwören. Norska-Räuber können auf See in ihren schrecklichen, von Drachen besetzten Langschiffen angetroffen werden. In Norska kann man überall, besonders in der Nähe von Flüssen oder Küsten, Gruppen entdecken-vielleicht sind sie auf dem Weg, um ihre Behausung zu plündern, selbst während Sie dies lesen? \nNorskas sind fast alle, die keine Liebe zu Orks, Imperien oder Witchbanern haben. \nNorska-Händler verkaufen in nördlichen Wäldern, Pelze und Leder, Bernstein und Waffen."
+      "text": "Flaggenfarbe (hellblau)\nNorska-Krieger sind hart wie Stahl und wohnen in den kalten Schneeländern des Nordens. Ihre Siedlungen sind gut befestigt und verteidigt, mit Wachtürmen und Leuchtfeuertürmen, und ihre Städte sind mit festen Baumstämmen ummauert.\nNorska-Adlige - Jarls genannt - haben Jarlshallen voller Schätze, die sie auf ihren Raubzügen durch die Lande angehäuft haben. Die Berserker-Krieger, die ihnen dienen, sind im Kampf grausam und können Schaden erleiden, der jeden normalen Mann fünfmal töten würde. Die Norska leben für den Kampf, die Schlacht ist für sie der Sinn des Lebens, und sie sterben bei tapferen Taten, um sich einen Platz an Odins Seite in Walhalla zu verdienen.\nIm Land der Norska herrschen die alten nordischen Götter, und wehe dem Reisenden, der in die Tempel von Odin, Thor und Freya eindringt. Den Krieger aber, der die Prüfung der Krieger im Tempel Odins besteht, erwartet große Belohnung.\nNorska Runecasters sind Priester von furchterregender Macht.\nNorska-Plünderer können auf See in ihren schrecklichen Langschiffen mit Drachenbug angetroffen werden. Raubtrupps der Norska können überall auftauchen, besonders in der Nähe von Flüssen oder Küsten. Vielleicht sind sie gerade auf dem Weg, deine bescheidene Behausung zu plündern, während du dies liest?\nNorskas sind die Feinde der meisten Fraktionen.\nNorska-Händler sind auf nordische Hölzer, Pelze und Leder, Bernstein und Waffen spezialisiert."
     },
     {
       "content_type": "heading",
@@ -46,7 +51,7 @@
     },
     {
       "content_type": "text",
-      "text": "Flaggenfarbe (Grün) \nIn den Ebenen und in den Akazien- und Ahornwäldern der Welt können die wandernden Clan-Dörfer der noblen Bufflokas entdeckt werden. Die stolzen und zähen Pferdekrieger jagen Büffel und Biber. Sie bauen Mais und Reis an. Buffloka-Lager bestehen aus Wigwams und Hütten. Durch die große Anzahl von Kriegern, die jedes Lager unterstützt und Verstärkung anfordern können, sind sie so gefährlich. Buffloka-Häuptlinge sind tapfer und schwer zu tötende Krieger. Buffloka-Schamanen haben heilende Fähigkeiten und können Totem-Geister herbeirufen, um ein Dorf zu verteidigen. Buffloka-Händler sind auf Pelz, Leder und Rindsteaks spezialisiert."
+      "text": "Flaggenfarbe (Grün)\nIn den Ebenen und Prärien und in den Mammutbaum- und Ahornwäldern der Welt können die wandernden Clan-Dörfer der noblen Bufflokas entdeckt werden. Die stolzen und zähen Pferdekrieger jagen Büffel und Biber. Sie bauen Mais und Reis an. Buffloka-Lager bestehen aus Wigwams und Hütten. Sie sind stark verteidigt, nicht durch Befestigungen, sondern durch die große Zahl an Kriegern, die jedes Lager unterhält und als Verstärkung herbeirufen kann.\nBuffloka-Häuptlinge sind tapfer und schwer zu tötende Krieger. Buffloka-Schamanen haben heilende Fähigkeiten.\nBuffloka-Händler sind auf Pelz, Leder und Rindsteaks spezialisiert und nehmen im Tausch Werkzeuge und Waffen an."
     },
     {
       "content_type": "heading",
@@ -55,7 +60,7 @@
     },
     {
       "content_type": "text",
-      "text": "Flaggenfarbe (Orange) \nXolteken werden in Tafelbergen gefunden, wo Sie in riesigen Zigguraten anzutreffen sind und die Dämonen des Nether, mit Blutopfern verehren. \nXoltec-Siedlungen befinden sich auf dem Mesa-Plateau, wo komplexe Bewässerungssysteme den Anbau von Kulturpflanzen ermöglichen. Sie sind auch erfahrene Bergleute. Xoltec-Siedlungen werden von Minen und Tunneln durchzogen, von denen aus sie die reichhaltigen Adern aus Mineralien und Metallen nutzen. \nDie Xoltecs sind eine Militärgesellschaft mit vielen Kasten von Kriegern, die zu unterschiedlichen Orden gehören. Die Jaguar Knights und Eagle Knights gehören zu den erfahrensten und grausamsten. Xoltec-Waffen bestehen aus Obsidian und können großen Schaden anrichten. \nXoltecs sind insular und werden selten außerhalb ihrer hochkarätigen Mesa gefunden. \nXoltec-Todespriester sind die wahren Herrscher der Xoltec-Gesellschaft und werden sehr gefürchtet. Sie sind mit den Kämpfern ausgestattet, um Eindringlinge anzugreifen und ihre Tempel sind mit Schätzen gefüllt. Xoltecs werden von anderen Stämmen und Reichen wegen ihrer Gewohnheit, Reisende ihren dämonischen Göttern zu opfern, gefürchtet und befinden sich im Krieg mit jedem. \nDie Händler von Xoltec bieten Edelsteine, Obsidian, bunte Farben und die Produkte ihrer intensiven Landwirtschaft an."
+      "text": "Flaggenfarbe (Orange)\nXoltecs findet man im trockenen Tafelbergland, wo sie zum Ruhm ihrer dunklen Götter riesige, massige Zikkurate errichten. Diese Götter sind die Dämonen des Nether, die sie mit Blutopfern verehren.\nXoltec-Siedlungen befinden sich auf dem Mesa-Plateau, wo komplexe Bewässerungssysteme den Anbau von Kulturpflanzen ermöglichen. Sie sind auch erfahrene Bergleute. Xoltec-Siedlungen werden von Minen und Tunneln durchzogen, von denen aus sie die reichhaltigen Adern aus Mineralien und Metallen nutzen.\nDie Xoltecs sind eine Militärgesellschaft mit vielen Kasten von Kriegern, die zu unterschiedlichen Orden gehören. Die Jaguarritter und Adlerritter gehören zu den erfahrensten und grausamsten. Xoltec-Waffen bestehen aus Obsidian und können großen Schaden anrichten.\nXoltecs leben abgeschieden und werden selten außerhalb ihrer hohen, kargen Tafelberge angetroffen.\nXoltec-Todespriester sind die wahren Herrscher der Xoltec-Gesellschaft und werden sehr gefürchtet. Ihre Tempel sind mit Schätzen gefüllt. Reisende und Abenteurer sollten sich jedoch in Acht nehmen, denn die Tempel werden auch von vielen Wächtern, Tricks und Fallen geschützt.\nXoltecs werden von anderen Stämmen und Reichen wegen ihrer Gewohnheit, Reisende ihren dämonischen Göttern zu opfern, gefürchtet.\nDie Händler von Xoltec bieten Edelsteine, Obsidian, bunte Farben und die Produkte ihrer intensiven Landwirtschaft an."
     },
     {
       "content_type": "heading",
@@ -64,7 +69,7 @@
     },
     {
       "content_type": "text",
-      "text": "Flaggenfarbe (Dunkelgrün) \nDie dampfenden, stinkenden Dschungel werden durch das frenetische Geräusch schlagender Trommeln geweckt, in die Reisende im Stammesland der furchterregenden Kongs geraten. Die Kongs schärfen ihre Zähne, umso besser ihre Opfer (meist sind es Reisende und Abenteurer) beim nächsten Mittagessen zu verspeisen, vielleicht mit Guava-Bohnen und einem schönen Chianti. \nDie Kongs wohnen in Baumhäusern, die zwischen den hohen Ästen großer Dschungelbäume sind. Unachtsame Reisende werden in einem ihrer vielen überdachten Gruben unter ihnen gefangen, die sie als Fallen verwenden. Obwohl über die Kongs wenig bekannt ist, wird von ihnen angeblich ein riesiger Affe angebetet und ihm bei Vollmond Jungfern geopfert. \nDie Kongs sind primitive Krieger und brauchen Bogen und Pfeile um aus der Ferne zu kämpfen. Aber Achtung - manchmal können ihre Pfeile vergiftet sein. \nKong-Schamanen sollen riesige Affen beschwören können und vielleicht können die höchsten und mächtigsten unter ihnen allen ihren schrecklichen Gott selbst beschwören - den König von Kongs! \nKong-Händler sind in Dschungelwäldern anzutreffen und auf Kakao und Leder spezialisiert. Sie haben eine Vorliebe für faules Fleisch jeglicher Art."
+      "text": "Flaggenfarbe (Dunkelgrün)\nTief im dampfenden, stinkenden Dschungel warnt der frenetische Klang schlagender Trommeln den Reisenden, dass er das Stammesland der furchterregenden Kongs betritt. Die Kongs feilen ihre Zähne spitz, um ihre gefangenen Opfer besser verspeisen zu können, denn die Kongs sind Kannibalen, die Reisende und Abenteurer als ihr nächstes Mittagessen betrachten, vielleicht serviert mit Guava-Bohnen und einem schönen Chianti.\nDie Kongs wohnen in Baumhäusern, die zwischen den hohen Ästen großer Dschungelbäume sind. Unachtsame Reisende werden in einem ihrer vielen überdachten Gruben unter ihnen gefangen, die sie als Fallen verwenden.\nObwohl über die Kongs wenig bekannt ist, wird von ihnen angeblich ein riesiger Affe angebetet und ihm bei Vollmond Jungfern geopfert.\nDie Kongs sind primitive Krieger und verlassen sich auf Pfeil und Bogen und Speere, um aus der Ferne zu kämpfen. Aber Achtung - manchmal können ihre Pfeile vergiftet sein.\nKong-Händler sind auf Tropenhölzer, Kakao und Leder spezialisiert. Sie haben eine Vorliebe für faules Fleisch jeglicher Art."
     },
     {
       "content_type": "heading",
@@ -73,7 +78,7 @@
     },
     {
       "content_type": "text",
-      "text": "Flaggenfarbe (Gelb) \nIn den weiten Savannen, inmitten Herden von Elefanten, Büffeln und Zebras, finden sich die Stammesdörfer der mächtigen Zimba. Obwohl die Zimba als friedliebende Landbevölkerung bekannt ist, gibt es viele talentierte und mutige Krieger. Ihre Leopardenkrieger werden von denen, die ihnen begegnen, sehr gefürchtet. \nDie Zimba können in ihren Dörfern angetroffen werden, ihre Patrouillen können auf der Hochebene der Savanne und der Savanne angetroffen werden. Zimba-Reiter sind flink und ihre Bogenschüsse lang und präzise - sie sind vor Eindringlingen in ihrem Land gut vorbereitet.\nZimba-Hexendoktoren haben heilende Kräfte und können Löwen heraufbeschwören um ihre Krieger gegen Eindringlinge zu unterstützen. \nZimba-Händler sind auf Weizen und Tierfleisch spezialisiert. Sie verlangen Leder und Häute und wie Metalle im Gegenzug."
+      "text": "Flaggenfarbe (Gelb)\nIn den weiten Savannen, inmitten Herden von Elefanten, Büffeln und Zebras, finden sich die Stammesdörfer der mächtigen Zimba. Obwohl die Zimba als friedliebende Landbevölkerung bekannt ist, gibt es viele talentierte und mutige Krieger. Ihre Leopardenkrieger werden von denen, die ihnen begegnen, sehr gefürchtet.\nDie Zimba können in ihren Dörfern angetroffen werden, ihre Patrouillen können auf der Hochebene der Savanne und der Savanne angetroffen werden. Zimba-Reiter sind flink und ihre Bogenschüsse weitreichend und präzise. Eindringlingen in ihr Land begegnen sie mit Misstrauen und greifen sie manchmal an, manchmal nicht.\nZimba-Hexendoktoren haben heilende Kräfte.\nZimba-Händler sind auf Weizen, Tierfleisch, Leder und Häute spezialisiert und nehmen im Gegenzug gern Metalle."
     },
     {
       "content_type": "heading",
@@ -82,7 +87,7 @@
     },
     {
       "content_type": "text",
-      "text": "Flaggenfarbe (Lila) \nDas Imperium ist ewig, es ist die beherrschende Macht in der Welt, seine Städte befinden sich in Wiesen, Birkenwäldern und Obstplantagen. Imperien sind gut besiedelt und reich an Bauernhöfen, Mühlen, Schmieden, Kaufmannshäusern und Kirchen. \nEmpire-Truppen bestehen aus den Empire Guards den Elitekämpfern der Imperator-Legionen und den Empire Knights, deren von Lanzen bewaffnetes, gepanzertes Können von vielen für unbesiegbar gehalten wird. Sie werden von treuen Hellebardisten und Langbogenschützen sowie von berittenen Grenzschutzpferdeschützen unterstützt. \nEmpire Burgen, Außenposten und Türme schützen ihr Land und verfügen über einen scheinbar unerschöpflichen Vorrat an Soldaten. \nDas Imperium ist mit der Hexenbann-Fraktion verbündet und den Wächtern und Nogg-Fraktionen gegenüber neutral. \nEmpire Trader verfügt über eine große Auswahl an Waren und Materialien. Sie akzeptieren jedoch nur anderes Material oder Empire Coins als Gegenleistung."
+      "text": "Flaggenfarbe (Lila)\nDas Imperium ist ewig, so verkünden es zumindest seine Herren, und viele auf der ganzen Welt glauben es. Das Imperium ist die beherrschende Macht der Welt, und seine Siedlungen, Städte und Burgen stehen fest in Wiesen, Ebenen, Birkenwäldern und Obstgärten und halten das Land für den Imperator und seinen Hof. Die Lande des Imperiums sind gut besiedelt und reich an Bauernhöfen, Mühlen, Schmieden, Kaufmannshäusern und Kirchen.\nDie Truppen des Imperiums bestehen aus den Empire Guards, den Elitekämpfern der Legionen des Imperators, und den Imperiums-Rittern, deren gepanzerte Kampfkunst mit der Lanze von vielen für unbesiegbar gehalten wird. Sie werden von treuen Hellebardisten und Langbogenschützen sowie von berittenen Grenzschutzpferdeschützen unterstützt.\nEmpire Burgen, Außenposten und Türme schützen ihr Land und verfügen über einen scheinbar unerschöpflichen Vorrat an Soldaten.\nDas Imperium ist mit der Witchbane-Fraktion verbündet und den Guardians gegenüber neutral.\nEmpire Trader verfügt über eine große Auswahl an Waren und Materialien. Sie akzeptieren jedoch nur anderes Material oder Münzen als Gegenleistung."
     },
     {
       "content_type": "heading",
@@ -91,7 +96,7 @@
     },
     {
       "content_type": "text",
-      "text": "Flaggenfarbe (Smaragdgrün) \nNogg-Siedlungen sind weit und breit zu finden. Die Nogg sind vielleicht die freundlichsten Menschen, die ein Reisender treffen kann. Die Noggs sind ein Landwirtschafts- und Minenvolk mit einer stolzen Holzfäller-Tradition. Ihre Siedlungen sind meistens befestigte Weiler oder kleine Handelsstädte. \nNoggs haben durchschnittliche Krieger und verlassen sich auf eine reichhaltige Bürgermiliz von Speerkämpfern, Schwertkämpfern und Bogenschützen. Nogg-Adlige, bekannt als Noggins, sind erfahrene Reiter und ihre Gefolgsleute sind Pferdeschützen. \nNogg-Händler verfügen oft über eine große Auswahl an Materialien und Gütern zum Tausch und akzeptieren häufig viele andere Dinge."
+      "text": "Flaggenfarbe (Smaragdgrün)\nNogg-Siedlungen sind weit und breit zu finden. Die Nogg sind vielleicht die freundlichsten Menschen, die ein Reisender treffen kann. Die Noggs sind ein Landwirtschafts- und Minenvolk mit einer stolzen Holzfäller-Tradition. Ihre Siedlungen sind meistens befestigte Weiler oder kleine Handelsstädte.\nNoggs haben durchschnittliche Krieger und verlassen sich auf eine reichhaltige Bürgermiliz von Speerkämpfern, Schwertkämpfern und Bogenschützen. Nogg-Adlige, bekannt als Noggins, sind erfahrene Reiter und ihre Gefolgsleute sind Pferdeschützen.\nNogg-Priester sind für ihr fröhliches und heiteres Wesen bekannt, und ihre Heilkräfte sind gut.\nNogg-Händler verfügen oft über eine große Auswahl an Materialien und Gütern zum Tausch und akzeptieren häufig viele andere Dinge."
     },
     {
       "content_type": "heading",
@@ -100,7 +105,7 @@
     },
     {
       "content_type": "text",
-      "text": "Flaggenfarbe (Weiß) \nDie Religion des Imperiums ist die Heilige Kirche und bildet eine separate verbündete Fraktion des Imperiums. Immer auf der Suche nach dem Bösen, den Untoten und allen anderen Monstern, ist es nicht möglich, die Tempel und die Anbetungsstätten anderer Götter zu zerstören. In gewissem Sinne ist das Hexenross eine aggressive Kreuzzug der Empires Expansion. Witchbane-Festungen sind normalerweise Schlösser und können bei vielen Verteidigern schwer zu erobern sein. Der militärische Arm der Reichskirche, der die heidnischen Stämme und Nationen erobern und bekehren soll. Sie sind gepanzerte und effiziente Krieger und schwer zu überwinden. \nWitchbane-Priester haben starke heilende Fähigkeiten. Die besten können auch einen Engelskrieger herbeirufen, der ihnen hilft. \nWitchbane-Händler sind auf Bücher, Papier, Federn und Tintenbeutel spezialisiert."
+      "text": "Flaggenfarbe (Weiß)\nDie Religion des Imperiums ist die Heilige Kirche und bildet eine separate verbündete Fraktion des Imperiums. Sie trachtet stets danach, das Böse, die Untoten und alles Nichtmenschliche zu vernichten, und versucht auch, die Tempel und Kultstätten aller anderen Götter zu zerstören. In gewissem Sinne ist Witchbane der aggressive Kreuzzugsarm der Expansion des Imperiums. Witchbane-Festungen sind normalerweise Burgen und können riesige Anlagen mit sehr vielen Verteidigern sein.\nWitchbaners sind der militärische Arm der Kirche des Imperiums, der die heidnischen Stämme und Nationen erobern und bekehren soll. Sie sind gepanzerte und effiziente Krieger und schwer zu überwinden.\nWitchbane-Priester haben starke heilende Fähigkeiten.\nWitchbane-Händler sind auf Bücher, Papier, Federn und Tintenbeutel spezialisiert. Im Tausch nehmen sie Münzen und einige Materialien an."
     },
     {
       "content_type": "heading",
@@ -109,7 +114,7 @@
     },
     {
       "content_type": "text",
-      "text": "Flaggenfarbe (Rot) \nIn brodelnden Wüsten können die Wüstenfestungen der Sarkoniden gefunden werden. Diese heftigen Wüstenkrieger verteidigen entschlossen ihre sonnenverwöhnten Territorien. Sarkoniden sind in abgelegenen Dörfern, Außenposten und in Burgen und ummauerten Städten zu finden. \nSarkoniden sind eine freundliche Nation, versuchen sich aber bei einem Angriff gewaltsam verteidigen. \nSarkonid Emirs sind geschickte und gerissene Kämpfer und aufgrund ihrer Geschwindigkeit schwer zu schlagen. \nSarkoniden-Priester können gefallene Sarkoniden im Kampf wiederbeleben und Wüsten-Dschinns beschwören um ihnen zu helfen. \nSarkonid-Händler haben eine sehr große Auswahl an Materialien und Gegenständen für den Handel."
+      "text": "Flaggenfarbe (Rot)\nIn brodelnden Wüsten können die Wüstenfestungen der Sarkoniden gefunden werden. Diese heftigen Wüstenkrieger verteidigen entschlossen ihre sonnenverwöhnten Territorien. Sarkoniden sind in abgelegenen Dörfern, Außenposten und in Burgen und ummauerten Städten zu finden.\nSarkoniden-Krieger sind jedem Spieler feindlich gesinnt. Nur ihre Händler sind friedlich.\nSarkonid Emirs sind geschickte und gerissene Kämpfer und aufgrund ihrer Geschwindigkeit schwer zu schlagen.\nSarkonid-Händler haben eine sehr große Auswahl an Materialien und Gegenständen für den Handel, und die Basare der Sarkoniden sind legendäre Orte für Besuch und Handel."
     },
     {
       "content_type": "heading",
@@ -118,7 +123,7 @@
     },
     {
       "content_type": "text",
-      "text": "Flaggenfarbe (ocker) Als das Reich seine Expansion begann und seine Militärkolonien auf der ganzen Welt etabliert, waren die Schiffsflotten die es für den Transport seiner Kolonisten hatte, zahlreich und stark. Aber manchmal meuterten die Besatzungen gegen die strenge und repressive Herrschaft der Empire Captains und so wurde die Piratenbruderschaft geboren. Piraten können auf See in Schiffen oder auf Inselpiratenfestungen angetroffen werden. Piraten nehmen keine Gefangenen, sie wollen nur Beute und Chaos, trinken viel Rum, singen und tanzen über den kalten Leichen ihrer Gegner. Piratenchefs können notorisch schwer zu besiegende Krieger sein und haben magische Waffen und Rüstungen, die von Opfern geplündert wurden. Wahrscheinlich haben sie die Geheimnisse des Schießpulvers längst entdeckt und ihre Schiffe und Festungen gut mit Kanonen ausgestattet. Piratenvoodoo-Priesterinnen haben starke Kräfte und manchmal können sie andere Piraten beschwören, um ihnen zu helfen. Erfolge zu verkaufen - Edelsteine, Gold, Waffen und Artefakte, die sie gegen alle täglichen Dinge wie Holz eintauschen, um ihre Schiffe zu reparieren. Piratenhändler handeln immer mit Schießpulver."
+      "text": "Flaggenfarbe (ocker)\nAls das Reich seine Expansion begann und seine Militärkolonien auf der ganzen Welt etabliert, waren die Schiffsflotten die es für den Transport seiner Kolonisten hatte, zahlreich und stark. Aber manchmal meuterten die Besatzungen gegen die strenge und repressive Herrschaft der Empire Captains und so wurde die Piratenbruderschaft geboren.\nPiraten können auf See in Schiffen, an Küsten oder in Piratenfestungen auf Inseln angetroffen werden. Piraten nehmen keine Gefangenen, sie wollen nur Beute und Chaos, trinken viel Rum, singen und tanzen über den kalten Leichen ihrer Gegner.\nPiratenchefs können notorisch schwer zu besiegende Krieger sein und haben magische Waffen und Rüstungen, die von Opfern geplündert wurden.\nAm schlimmsten ist, dass die Piraten schon vor langer Zeit die Geheimnisse des Schießpulvers entdeckt haben, sodass ihre Schiffe und Festungen gut mit Kanonen ausgestattet sind.\nPiratenvoodoo-Priesterinnen haben starke Heilkräfte für ihre Krieger.\nPiratenhändler sind darauf spezialisiert, die Wertsachen aus ihrer unrechtmäßig erworbenen Beute zu verkaufen. Edelsteine, Gold, Waffen und Artefakte tauschen sie daher gegen oft recht alltägliche Dinge wie Holz, mit dem sie ihre Schiffe reparieren. Gegen Schießpulver tauschen Piratenhändler immer."
     },
     {
       "content_type": "heading",
@@ -127,7 +132,7 @@
     },
     {
       "content_type": "text",
-      "text": "Flaggenfarbe (Braun) \nIn allen Ländern gibt es die, die versuchen, ihre Mitmenschen zu bestehlen, oder den unvorsichtigen Reisenden, um zu stehlen und zu ermorden. Solche Männer sind als Briganten bekannt. Es gibt sie überall und überall an einsamen und isolierten Orten können sie ihre Basis bauen. \nBriganden befinden sich in Zeltlagern, zerstörten Türmen, Höhlen, verlassenen Dörfern und alten Friedhöfen. \nBriganden sind keine harten Krieger, treten jedoch in großer Zahl auf. \nBrigand-Priester sind Ketzer, und auch sie sind in der Lage, ihre eigenen Anhänger zu heilen, sie können auch Giftflaschen auf ihre Feinde werfen. \nBrigand-Händler verkaufen die Gegenstände, die sie von Reisenden plündern und stehlen, um Geld zu bekommen, denn Brigaden sind extrem gierig und Gold ist alles, was sie wollen."
+      "text": "Flaggenfarbe (Braun)\nIn allen Ländern gibt es jene, die ihren Mitmenschen oder dem unvorsichtigen Reisenden auflauern, um zu rauben, zu stehlen und zu morden. Solche Männer sind als Briganten bekannt. Brigands findet man praktisch überall, für ihre Stützpunkte bevorzugen sie jedoch einsame und abgelegene Orte, da sie von allen anderen Stämmen und Reichen gejagt und getötet werden.\nBriganden befinden sich in Zeltlagern, zerstörten Türmen, Höhlen, verlassenen Dörfern und alten Friedhöfen.\nBriganden sind keine harten Krieger, treten jedoch in großer Zahl auf.\nBrigand-Priester sind Ketzer, und auch sie sind in der Lage, ihre eigenen Anhänger zu heilen, sie können auch Giftflaschen auf ihre Feinde werfen.\nBrigand-Händler verkaufen die Gegenstände, die sie von Reisenden plündern und stehlen, gegen Gold, denn Brigands sind extrem gierig und Gold ist alles, was sie wollen."
     },
     {
       "content_type": "heading",
@@ -136,7 +141,7 @@
     },
     {
       "content_type": "text",
-      "text": "Flaggenfarbe (dunkelgrau) \nWenn das Land, wo es unfruchtbar ist oder in längst verlassenen Ruinen und tiefen unterirdischen Gegenden, kann die schreckliche untermenschliche Rasse des Orks gefunden werden.\nDie Orks verehren ihren Erlöser Gott Bhaal Rogh, von dem gesagt wird, dass er ihnen die Tagesordnung über die ganze Welt geben wird. Ork Warlords können unaufhaltsame Krieger sein, die ihre Feinde mit brachialer Gewalt, kraftvollen Schlägen und der Fähigkeit, Schaden zu absorbieren, zerstören. Berserker Orks sind grausam und tödlich, führen zwei Waffen im Angriff, während die Bogenschützen der Orks hinterlistig sind und beim Überfall häufig Feuerpfeile verwenden. \nOrks hassen alle anderen gleichermaßen, haben aber einen besonderen Widerwillen gegen Reiter und Pferde, die sie auf Anhieb immer angreifen werden. \nOrk-Händler handeln mit Metallen und Steinen gegen tierisches oder verrottetes Fleisch."
+      "text": "Flaggenfarbe (dunkelgrau)\nWo immer das Land trostlos und neblig, unfruchtbar oder verwüstet ist, in längst verlassenen Ruinen und an tiefen unterirdischen Orten, findet man das schreckliche, kaum menschliche Volk der Orks, das das Land mit seinen verseuchten, von Ungeziefer wimmelnden Bauten befällt und verpestet.\nVon allen anderen Völkern verachtet und von bösen oder dämonischen Fraktionen oft versklavt und als Krieger eingesetzt, verehren die Orks ihren Erlösergott Bhaal’ Rogh, von dem es heißt, dass er ihnen eines Tages die Macht über die ganze Welt geben wird. Dann sollen alle anderen Stämme und Reiche ihre Sklaven sein, so träumen die rohen Orks.\nOrk-Kriegsherren können unaufhaltsame Krieger sein, die ihre Feinde mit brachialer Gewalt und kraftvollen Schlägen vernichten und Schaden wegstecken, der einen Mann siebenmal töten würde. Berserker-Uruks sind grausam und tödlich und führen im Angriff oft zwei Waffen, während die Bogenschützen der Orks hinterlistig sind und beim Überfall häufig Feuerpfeile verwenden.\nOrks hassen alle anderen gleichermaßen, haben aber einen besonderen Widerwillen gegen Reiter und Pferde, die sie auf Anhieb immer angreifen werden.\nOrk-Händler handeln mit Metallen und Steinen gegen tierisches oder verrottetes Fleisch."
     },
     {
       "content_type": "heading",
@@ -145,7 +150,7 @@
     },
     {
       "content_type": "text",
-      "text": "Flaggenfarbe (Scharlachrot) \nIn den dunklen Regionen jenseits der realen Welt, die als Nether bekannt sind, lauern dunkle Mächte und warten auf ihre Chance, erneut in die Welt der Menschen einzudringen. Diese Wesen sind als Dämonen bekannt - Kreaturen des üblen Bösen und Chaos, Kreaturen aus Feuer, Rauch und Schwefel. \nDie Abenteurer sollten sich davor hüten, dämonische Portale in ihren Netherstädten zu finden, oder vor Zauberern und Dunklen Lords, die sie für eine begrenzte Zeit herbeirufen können, um ihre Gebote in der Welt der Menschen zu erledigen."
+      "text": "Flaggenfarbe (Scharlachrot)\nIn den dunklen Regionen jenseits der realen Welt, die als Nether bekannt sind, lauern dunkle Mächte und warten auf ihre Chance, erneut in die Welt der Menschen einzudringen. Diese Wesen sind als Dämonen bekannt - Kreaturen des üblen Bösen und Chaos, Kreaturen aus Feuer, Rauch und Schwefel.\nAbenteurer sollten sich davor hüten, dämonische Portale zu ihren Netherstädten zu finden.\nDämonen sind mächtige und nahezu unbesiegbare Kreaturen von großer Kraft und nicht auf die leichte Schulter zu nehmen."
     },
     {
       "content_type": "heading",
@@ -154,7 +159,7 @@
     },
     {
       "content_type": "text",
-      "text": "Flaggenfarbe (hellgrau) \nIn verfallenen verlassenen Gräbern, in alten Krypten und Mausoleen, in versiegelten Gewölben mit zerbröckelnden Verdigris-Türen und längst vergessenen Friedhöfen werden die unruhigen Toten verweilen und bleiben. In verlassenen antiken Orten, verborgen im Dunkeln, schreien und schwärmen Herrscher und Geisterkönige, Wraith Lords und die noch lebenden Mumien der Menschen, die einst aus längst verschwundenen Imperien waren, mit ihren lebenden Schiffen, die zu Krieg führten. \nUndead Krieger können nur schwer zu schlagen sein, aber ihre Schwäche gegenüber den Sonnenstrahlen und Gold- und Silberwaffen kann ihr Verderben sein."
+      "text": "Flaggenfarbe (hellgrau)\nIn verfallenen verlassenen Gräbern, in alten Krypten und Mausoleen, in versiegelten Gewölben mit zerbröckelnden Verdigris-Türen und längst vergessenen Friedhöfen werden die unruhigen Toten verweilen und bleiben. An verlassenen uralten Orten, verborgen im Dunkeln, brodeln Lich Lords und Geisterkönige, Wraith Lords und die noch lebenden Mumien jener, die einst längst verschwundene Reiche beherrschten, vor Hass auf die Lebenden und sammeln ihre untoten Heerscharen zum Krieg.\nUndead Krieger können nur schwer zu schlagen sein, aber ihre Schwäche gegenüber den Sonnenstrahlen und Gold- und Silberwaffen kann ihr Verderben sein.\nDie Untoten haben keine Händler, denn niemand will das Einzige kaufen, was sie anbieten - den Tod."
     },
     {
       "content_type": "heading",
@@ -163,7 +168,7 @@
     },
     {
       "content_type": "text",
-      "text": "Flaggenfarbe (Schwarz) \nIn dunklen Wäldern, gärenden Sümpfen, brütenden Ruinen und tiefen, lichtlosen unterirdischen Höhlen schmieden die Malice Pläne, die Welt zu zerstören. Die Kreaturen von Malice sind überall zu finden. Zauberer, Schwarze Ritter, Killer-Clowns, Diener des Bösen, Besitzervogelscheuchen, Kultisten, Vampirlords, Wights, Specters und Wraiths warten auf den unglücklichen Abenteurer. \nMalice-Kreaturen können in verwunschenen oder zerstörten Burgen, in den Hochburgen der Vampir Lords und in den Brachen der Dark Lords gefunden werden. \nBöswillige Zauberer und Dunkle Lords können Dämonen aus dem Nether beschwören. Boshafte Tempel und Gräber können von Wächtern, Monstern, Fallen und Tricks heimgesucht werden. \nDie Malice befinden sich im Krieg mit allen, sind aber häufig mit den Fraktionen Dämonen, Orks und Untoten verbündet. Aber ihre Preise sind hoch und werden mit Blut bezahlt."
+      "text": "Flaggenfarbe (Schwarz)\nIn dunklen Wäldern, gärenden Sümpfen, brütenden Ruinen und tiefen, lichtlosen unterirdischen Höhlen schmieden die Malice Pläne, die Welt zu zerstören. Die Kreaturen von Malice sind überall zu finden. Böse Zauberer, Schwarze Ritter, Killer-Clowns, Diener des Bösen, besessene Vogelscheuchen, Kultisten, Vampirlords, Wights, Specters und Wraiths warten auf den unglücklichen Abenteurer.\nMalice-Kreaturen können in verwunschenen oder zerstörten Burgen, in den Berggipfelfestungen der Vampirlords und in den Ödlandtürmen der Dark Lords gefunden werden.\nTempel und Gräber der Malice können reich an Schätzen sein, sind aber verwunschene, furchterregende Orte voller Wächter, Monster, Fallen und Tricks.\nDie Malice sind häufig mit den Fraktionen Dämonen, Orks und Untoten verbündet.\nMalice-Händler sind auf Tränke des Schadens, Gifte und böse magische Waffen spezialisiert. Aber ihre Preise sind hoch und werden mit Blut bezahlt."
     },
     {
       "content_type": "heading",
@@ -172,7 +177,7 @@
     },
     {
       "content_type": "text",
-      "text": "Flaggenfarbe (Hellgrün) \nZum Kampf gegen die Bosheit haben sich viele Kräfte des Guten zusammengetan und verbündet, um ihre bösen Pläne zur Herrschaft zu vereiteln. Elfen der Urwälder, Waldwächter des Nordens, Questing Krieger, Druiden und Zauberer werden immer dem müden Reisenden helfen, der von der Malice bedroht wird. \nGuardianische Händler werden nützliche Gegenstände und Tränke für Abenteurer auf Lager halten und im Gegenzug nach Nahrung, Waffen und Münzen fragen."
+      "text": "Flaggenfarbe (Hellgrün)\nZum Kampf gegen die Malice haben sich viele Kräfte des Guten zusammengetan und verbündet, um ihre bösen Pläne zur Herrschaft zu vereiteln. Elfen der Urwälder, Waldwächter des Nordens, Questing Krieger, Druiden und Zauberer werden immer dem müden Reisenden helfen, der von der Malice bedroht wird.\nSiedlungen der Guardians findet man an vielen Orten, von blühenden Elfenfesten über einsame Türme im Moor bis zu Zauberertürmen auf Klippen und den heiligen Baumkreisen der Druiden.\nGuardianische Händler werden nützliche Gegenstände und Tränke für Abenteurer auf Lager halten und im Gegenzug nach Nahrung, Waffen und Münzen fragen."
     }
   ]
 }

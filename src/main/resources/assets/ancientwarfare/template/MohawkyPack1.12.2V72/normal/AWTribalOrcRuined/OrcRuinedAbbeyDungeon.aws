@@ -4989,7 +4989,7 @@ rule:
 plugin=blockTile
 number=173
 data:
-JSON:{blockState:{blockName:"ancientwarfarestructure:urn"},teData:{lootSettings:{lootRolls:3,splashPotion:0b,hasLoot:1b,lootTableName:"ancientwarfare:chests/research_note",spawnEntity:1b,entity:"dungeonmobs:dmrustmonster"},id:"ancientwarfarestructure:urn_tile"}}
+JSON:{blockState:{blockName:"ancientwarfarestructure:urn"},teData:{lootSettings:{lootRolls:3,splashPotion:0b,hasLoot:1b,lootTableName:"ancientwarfare:chests/orc",spawnEntity:1b,entity:"dungeonmobs:dmrustmonster"},id:"ancientwarfarestructure:urn_tile"}}
 :enddata
 :endrule
 

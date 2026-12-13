@@ -33,7 +33,9 @@ public abstract class BaseAnimationRenderer<T extends BlockEntity> implements Bl
 	}
 
 	/*
-	 * 1.12 TileEntity.getRenderBoundingBox of the tile (multiblocks and the waterwheel draw outside of their block)
+	 * The unit cube, enough for blocks that draw inside their own block. Only this box is tested for frustum culling, not
+	 * a box on the tile: the windmill, the flywheel stack and the waterwheel draw outside their block and return the
+	 * tile's box (1.12 TileEntity.getRenderBoundingBox) in their own renderer.
 	 */
 	@Override
 	public AABB getRenderBoundingBox(T te) {

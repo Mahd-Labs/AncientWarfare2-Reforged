@@ -14,6 +14,7 @@ import net.shadowmage.ancientwarfare.automation.gamedata.MailboxData;
 import net.shadowmage.ancientwarfare.automation.tile.TileMailbox;
 import net.shadowmage.ancientwarfare.core.block.BlockRotationHandler;
 import net.shadowmage.ancientwarfare.core.block.BlockRotationHandler.RelativeSide;
+import net.shadowmage.ancientwarfare.core.container.ContainerRefusedException;
 import net.shadowmage.ancientwarfare.core.container.ContainerTileBase;
 import net.shadowmage.ancientwarfare.core.gamedata.AWGameData;
 import org.apache.commons.lang3.StringUtils;
@@ -34,6 +35,8 @@ public class ContainerMailbox extends ContainerTileBase<TileMailbox> {
 	public String mailboxName;
 	public boolean autoExport;
 	public boolean privateBox;
+	/* whether this player may press the Private switch (the owner and operators), set by the server when the screen opens */
+	public boolean privateSwitchAllowed = true;
 	public List<String> publicBoxNames = Lists.newArrayList();
 	public List<String> privateBoxNames = Lists.newArrayList();
 	public List<Direction> sendSides = Lists.newArrayList();
@@ -58,10 +61,15 @@ public class ContainerMailbox extends ContainerTileBase<TileMailbox> {
 		guiHeight = 240;
 
 		if (!player.level().isClientSide) {
+			//the server builds no container of a private box for a player who may not open it, whatever asked for it
+			if (!tileEntity.mayOpen(player)) {
+				throw new ContainerRefusedException("private mailbox at " + tileEntity.getBlockPos().toShortString());
+			}
 			MailboxData data = AWGameData.INSTANCE.getData(player.level(), MailboxData.class);
 			publicBoxNames.addAll(data.getPublicBoxNames());
 			privateBoxNames.addAll(data.getPrivateBoxNames(tileEntity.getOwner().getName()));
 			privateBox = tileEntity.isPrivateBox();
+			privateSwitchAllowed = tileEntity.maySwitchPrivate(player);
 			autoExport = tileEntity.isAutoExport();
 			mailboxName = tileEntity.getMailboxName();
 			targetName = tileEntity.getTargetName();
@@ -83,6 +91,7 @@ public class ContainerMailbox extends ContainerTileBase<TileMailbox> {
 		}
 
 		tag.putBoolean("privateBox", privateBox);
+		tag.putBoolean("privateSwitchAllowed", privateSwitchAllowed);
 		tag.putBoolean("autoExport", autoExport);
 
 		ListTag nameList = new ListTag();
@@ -104,8 +113,17 @@ public class ContainerMailbox extends ContainerTileBase<TileMailbox> {
 		return Arrays.stream(ordinals).filter(o -> o >= 0 && o < all.length).mapToObj(o -> all[o]).collect(Collectors.toList());
 	}
 
+	/* a box that turns private while another player has it open closes for that player on the next tick */
+	@Override
+	public boolean canInteractWith(Player player) {
+		return super.canInteractWith(player) && (player.level().isClientSide || tileEntity.mayOpen(player));
+	}
+
 	@Override
 	public void handlePacketData(CompoundTag tag) {
+		if (!player.level().isClientSide && !tileEntity.mayOpen(player)) {
+			return;
+		}
 		handleAccessChange(tag);
 		//the side lists come only from the server (sendInitData / detectAndSendChanges); the server changes sides through
 		//updateSides. A client message carrying them is ignored, and an index out of range is dropped (review)
@@ -123,7 +141,11 @@ public class ContainerMailbox extends ContainerTileBase<TileMailbox> {
 			autoExport = tag.getBoolean("autoExport");
 			tileEntity.setAutoExport(autoExport);
 		}
-		if (tag.contains("privateBox")) {
+		if (player.level().isClientSide && tag.contains("privateSwitchAllowed")) {
+			privateSwitchAllowed = tag.getBoolean("privateSwitchAllowed");
+		}
+		//the switch is the owner's (and an operator's): from anyone else the message changes nothing on the server
+		if (tag.contains("privateBox") && (player.level().isClientSide || tileEntity.maySwitchPrivate(player))) {
 			privateBox = tag.getBoolean("privateBox");
 			tileEntity.setPrivateBox(privateBox);
 		}
@@ -155,7 +177,8 @@ public class ContainerMailbox extends ContainerTileBase<TileMailbox> {
 				privateBoxNames.add(nameList.getString(i));
 			}
 		}
-		if (tag.contains("addMailbox") || tag.contains("deleteMailbox")) {
+		//asked again: the same message may just have turned a public box private, and the names are then the owner's
+		if ((tag.contains("addMailbox") || tag.contains("deleteMailbox")) && (player.level().isClientSide || tileEntity.mayOpen(player))) {
 			MailboxData data = AWGameData.INSTANCE.getData(player.level(), MailboxData.class);
 			String name = tag.getString("addMailbox");
 			if (!name.isEmpty())

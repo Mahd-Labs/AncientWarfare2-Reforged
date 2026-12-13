@@ -301,8 +301,14 @@ public class TileWindmillBlade extends TileUpdatable implements ITickableTile {
 
 	}
 
+	/* the renderer's culling box: the control tile draws the whole windmill (RenderBoxGameTests) */
 	public AABB getRenderBoundingBox() {
-		int expand = (windmillSize - 1) / 2;
+		return renderBox(pos, windmillSize);
+	}
+
+	/* blades turn about the centre block and reach at most (size - 1) / 2 blocks out of it */
+	public static AABB renderBox(BlockPos pos, int windmillSize) {
+		int expand = Math.max(0, (windmillSize - 1) / 2);
 		return new AABB(pos.getX() - expand, pos.getY() - expand, pos.getZ() - expand, pos.getX() + 1 + expand, pos.getY() + 1 + expand, pos.getZ() + 1 + expand);
 	}
 }

@@ -10,7 +10,7 @@
     },
     {
       "content_type": "text",
-      "text": "All NPCs are spawned from spawning items, which can be crafted in Survival in the Engineering Table with the proper Research. Use JEI/NEI for the recipes. By default, the NPCs home position is the same block that it was spawned on. It will always return to this point during night time, or when it comes under attack. \nNPCs fall into three major categories: Worker, Combat, and Utility. Worker NPCs are meant to be used on the Machines, and fall into configurable roles: Farmer, Lumberjack, Miner, Craftsman, and Researcher. Combat NPCs are meant to be used for defense and offense, and also split into configurable roles: Soldier, Archer, Commander, Medic, Siege Engineer, and Engineer. Utility NPCs fulfill various other jobs, and split into Courier, Trader, Priest, and Bard. \nAll NPCs have a Interaction GUI accessible by right clicking on the NPC. In this GUI, the NPCs have main hand, off-hand, armor, and order slots, all of which can be customized by the Player. The GUI also includes a name entry, and a skin entry, which allow you to customize the name and skin of the NPC. The other buttons in the GUI are for utility and logistical purposes. “Toggle Follow”, which causes the NPC to follow the Player, which can also be accomplished by sneak-right clicking on the NPC. “Set Home” which sets the NPCs home point to wherever it is standing. “Clear Home” which completely removes the NPC’s home point. “Repack”, which allows you to return the NPC back to its spawning item with any customization saved, and then can be placed back down wherever the player likes. And finally, “Creative GUI”, which as the name implies, is only accessible by a player when in creative, and contains advanced options."
+      "text": "All NPCs are spawned from spawner items, which are crafted in an ordinary crafting table. Use JEI for the recipes. Workers, couriers and the other non-combat NPCs take their town hall as their home. Combat NPCs keep the block they were placed on as their home. An NPC returns home during night time, or when it comes under attack. \nNPCs fall into three major categories: Worker, Combat, and Utility. The class of an NPC is fixed by its spawner recipe. The Worker classes are Farmer, Lumberjack, Miner and Craftsman. The Combat classes are Soldier, Archer, Medic and Commander. The Utility NPCs are the Courier, Trader, Priest and Bard. \nAll NPCs have a Interaction GUI accessible by right clicking on the NPC. In this GUI, the NPCs have main hand, off-hand, armor, and order slots, all of which can be customized by the Player. The GUI also includes a name entry, and a skin entry, which allow you to customize the name and skin of the NPC. The other buttons in the GUI are for utility and logistical purposes. “Toggle Follow”, which causes the NPC to follow the Player, which can also be accomplished by sneak-right clicking on the NPC. “Set Home” which sets the NPCs home point to wherever it is standing. “Clear Home” which completely removes the NPC’s home point. “Repack”, which allows you to return the NPC back to its spawning item with any customization saved, and then can be placed back down wherever the player likes. And finally, “Creative GUI”, which as the name implies, is only accessible by a player when in creative, and contains advanced options."
     },
     {
       "content_type": "item",
@@ -23,7 +23,7 @@
     },
     {
       "content_type": "text",
-      "text": "All Player-Owned NPCs require upkeep in the form of food. If they are not fed, they will cease doing their duties; workers and utility NPCs will wander about, and Combat NPCs will only attack in self-defense. They will also cease to automatically heal as long as they are hungry.  If they have an assigned upkeep point, they will wait near that point until fed. The specific food values withdrawn at every upkeep period is configurable through the Upkeep Orders item. If no Upkeep Orders are equipped, the NPC will attempt to withdraw enough food for five minutes (real-time). The specific food value granted by an item and which items are considered food are completely configurable through the “AncientWarfareNpcFood.cfg” configuration file. NPCs without an Upkeep Orders item equipped will attempt to withdraw their upkeep from the nearest available Town Hall block. A player may also manually specify the upkeep location for an NPC by using the Command Baton, but this does not allow for setting how much food will be withdrawn at every upkeep cycle."
+      "text": "All Player-Owned NPCs require upkeep in the form of food. If they are not fed, they will cease doing their duties; workers and utility NPCs will wander about, and Combat NPCs will only attack in self-defense. They will also cease to automatically heal as long as they are hungry.  If they have an assigned upkeep point, they will wait near that point until fed. The specific food values withdrawn at every upkeep period is configurable through the Upkeep Orders item. If no Upkeep Orders are equipped, the NPC will attempt to withdraw enough food for five minutes (real-time). The specific food value granted by an item and which items are considered food are completely configurable through the list “food_values” in the “01_food_settings” section of the configuration file config/ancientwarfare-npc.toml (one “item id=ticks” entry per food). NPCs without an Upkeep Orders item equipped will attempt to withdraw their upkeep from the nearest available Town Hall block. A player may also manually specify the upkeep location for an NPC by using the Command Baton, but this does not allow for setting how much food will be withdrawn at every upkeep cycle."
     },
     {
       "content_type": "item",
@@ -39,10 +39,6 @@
       "text": "To use a Upkeep Order, press the “z” key with the Upkeep Order in your hand while looking at the inventory block you want to have the NPC to draw from. You can only select one inventory per Upkeep Order. Once you have the inventory the NPC should draw from selected, right click to open the order. The GUI that opens will display that point, what it is, where it is, and a side-specific inventory option (for chests, this does not matter). Next to these options will be an entry for the minimum amount of time between food pickups in minutes. Place the Upkeep order in the Upkeep Order slot of an NPC to have it begin to follow that order"
     },
     {
-      "content_type": "text",
-      "text": "\n\n\n "
-    },
-    {
       "content_type": "item",
       "name": "ancientwarfare:town_hall"
     },
@@ -53,7 +49,43 @@
     },
     {
       "content_type": "text",
-      "text": "The Town Hall block functions as an auto-assignable upkeep point for its owner’s NPCs. NPCs in range will automatically select the closest Town Hall as their upkeep point if no Upkeep Orders are present. This will also override an upkeep point assigned by command baton. The Town Hall has a modest sized inventory for storing food for NPC upkeep. \nThe Town Hall additionally serves as a death tracker for any NPCs that died within its range. Players may view this list by pressing the ‘Death List’ button in the Town Hall GUI. The list may be cleared out manually by pressing the ‘Clear List’ button in the death list GUI. Priests use this death list to track potential resurrection targets, so do not clear the list if you want to resurrect any of the NPCs on it."
+      "text": "The Town Hall block functions as an auto-assignable upkeep point for its owner’s NPCs. NPCs in range will automatically select the closest Town Hall as their upkeep point if no Upkeep Orders are present. An upkeep point you set with the command baton stays. The Town Hall has a modest sized inventory for storing food for NPC upkeep. \nThe Town Hall additionally serves as a death tracker for any NPCs that died within its range. Players may view this list on the Deaths tab of the Town Hall screen. The list may be cleared out manually with the ‘Clear list’ button on that tab. Priests use this death list to track potential resurrection targets, so do not clear the list if you want to resurrect any of the NPCs on it."
+    },
+    {
+      "content_type": "heading",
+      "text": "Beds and Town Borders",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "An NPC that has a town hall, and whose home you did not set yourself, sleeps in the free bed nearest the hall. The bed must be within the hall's range and at most 48 blocks from it. With no free bed it sleeps near its home. \nThe map tile to the right of the name on the town hall screen draws the range of your town halls within 200 blocks as a green box in the world. The key “Show town borders” does the same. It is unbound by default."
+    },
+    {
+      "content_type": "heading",
+      "text": "Population Cap and Conquest",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "Each player may own 50 NPCs at the start. At the cap a spawner item will not place a new NPC, but NPCs you already have are never removed. \nClaiming a generated structure is a conquest: clear its enemies and spawners, then right-click its protection flag. Each conquest raises your cap by 50, up to 1000, and lets you set your town halls' range 10 blocks higher, up to 300. A bigger structure counts as up to 3 conquests, and a structure counts only once. A conquest counts for every member of the claimer's team."
+    },
+    {
+      "content_type": "heading",
+      "text": "Scout Tab",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "The town hall's Scout tab (the map icon) lists up to 8 unclaimed structures within 1000 blocks of the hall, nearest first. Each row gives the structure's name, its direction, its distance and what it counts as a conquest."
+    },
+    {
+      "content_type": "heading",
+      "text": "Capital Halls",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "The walled towns of the Empire, Norska, Nogg, Sarkonid and Undead factions are capitals. Each one has a capital hall, a town hall for the whole town. Clear the town, then claim it at the capital hall. A claimed capital of the Empire, Norska, Noggs or Sarkonids trains its own unit, which you buy with items on the hall's Recruit tab."
     },
     {
       "content_type": "item",
@@ -66,11 +98,16 @@
     },
     {
       "content_type": "text",
-      "text": "The Command Baton gives a player the means to issue orders to owned or same-team NPCs.  Each Command Baton stores its own list of NPC targets; multiple Batons may be used for ‘command groups’. The Command Baton also functions as a sword, doing damage equivalent to a same-material sword. The list of commanded NPCs is displayed in the upper-left of the screen. The current target is displayed in the upper-right of the screen. To add or remove an NPC from the list of commanded NPCs, right click while targeting that NPC. Orders are issued with the currently highlighted block or entity as the target. Orders are issued to the entire list of commanded NPCs for that Baton. To issue an order press the “Z” key. To cycle between commands, hold sneak and scroll the mouse wheel, the commands will pop up and the last one to show up is the selected Command. The available commands are as follows: \nClear Command will clear the current command. \nAttack/Move-Attack will have the NPC target the selected Entity, or move to the target position while attacking any sighted enemies \nMove/Guard/Mount will have the NPCs move to target position, or follow/guard the target Entity, or Mount target Horse \nSet Home will set the selected block to be the NPC’s home point. \nClear Home will clear the NPC home point. \nSet Upkeep will set the selected block to be the NPC’s upkeep point, this would have no proper effect if the selected block is not an inventory block with food. \nClear Upkeep will clear the NPC’s upkeep point."
+      "text": "The Command Baton gives a player the means to issue orders to owned or same-team NPCs.  Each Command Baton stores its own list of NPC targets; multiple Batons may be used for ‘command groups’. The Command Baton also functions as a sword, doing damage equivalent to a same-material sword. A red box marks each commanded NPC and a white box marks what you aim at. To add or remove an NPC from the list of commanded NPCs, right click while targeting that NPC. Orders are issued with the currently highlighted block or entity as the target. Orders are issued to the entire list of commanded NPCs for that Baton. To issue an order press the “Z” key. To cycle between commands, hold sneak and scroll the mouse wheel, the commands will pop up and the last one to show up is the selected Command. The available commands are as follows: \nAttack sends them at the creature or block you aim at. \nHeal sends the medics to heal the creature you aim at. \nMove sends them to the block you aim at, or has them guard the creature you aim at. \nSet home makes the block you aim at their home. \nSet upkeep makes the block you aim at their food place. It should be a block that holds food. \nAssign work sends the workers to the worksite you aim at. \nFollow me makes them follow you. \nStop following makes them stop following you. \nClear home sends them back to their default home. \nClear upkeep makes them forget the food place set with the baton. \nClear work takes the workers off their worksite. \nClear command cancels their baton orders. \nThe last six work wherever you look."
+    },
+    {
+      "content_type": "heading",
+      "text": "Command Wheel",
+      "level": 2
     },
     {
       "content_type": "text",
-      "text": "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n "
+      "text": "Press H with a command baton in your main hand to open the command wheel. It shows every baton command, and the selected NPCs with what each is doing. A pick becomes the baton's mode, so Z repeats it later. By default a pick also runs at once, at what you aimed at when you opened the wheel."
     },
     {
       "content_type": "item",
@@ -84,17 +121,11 @@
     },
     {
       "content_type": "text",
-      "text": "The Worker NPC is the generic survival spawned NPC. Without any equipped tools, the NPC does not have any role or job. They must be given a tool to give them a job and the ability to work at the appropriate Machines. The only thing this NPC does is eat your food, so make sure to give them a job as soon as possible. \nFor all Workers, the material quality of the equipment will contribute to the worker’s effectiveness and work output.  A workers level will also contribute to his effectiveness at his current task. Workers will automatically return to their home point at night or whenever it is raining. If a Worker NPC spots a hostile entity they will broadcast an alert and begin moving towards the nearest Town Hall/home point while attempting to evade the enemy.  If no Town Hall is present, or home point set, they will continue working like normal.  Other nearby NPCs may respond to this broadcast in different manners – other nearby Workers and Utility NPCs will begin to flee as well, while nearby Combat NPCs may move to attack the enemy."
+      "text": "A Worker's class (Farmer, Lumberjack, Miner or Craftsman) is fixed by its spawner recipe. It needs the tool of its class in its main hand to work. Without one it only eats your food, so give it its tool as soon as possible. \nFor all Workers, the material quality of the equipment will contribute to the worker’s effectiveness and work output.  A workers level will also contribute to his effectiveness at his current task. Workers will automatically return to their home point at night or whenever it is raining. If a Worker NPC spots a hostile entity they will broadcast an alert and begin moving towards the nearest Town Hall/home point while attempting to evade the enemy.  If no Town Hall is present, or home point set, they will continue working like normal.  Other nearby NPCs may respond to this broadcast in different manners – other nearby Workers and Utility NPCs will begin to flee as well, while nearby Combat NPCs may move to attack the enemy."
     },
     {
       "content_type": "text",
       "text": "A worker works only with a tool in its main hand. A crafted worker starts with empty hands: give it a hoe for crop, fruit, animal and fish farms, an axe for tree farms, a pickaxe for the quarry, or a hammer for the warehouse and crafting blocks."
-    },
-    {
-      "content_type": "image",
-      "path": "/images/NPC_Warning1.jpg",
-      "width": 722,
-      "height": 389
     },
     {
       "content_type": "item",
@@ -121,11 +152,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Farmer works at the Crop Farm, Fruit Farm, Animal Farm, and Fish Farm Machines. The Worker NPC requires a hoe of any material level placed in the main hand to become a Farmer. You should see the skin of the Worker change to the Farmer skin, and if this change does not occur, then the Worker is not a Farmer. Offhand, armor slots, and order slots can be set up however you like."
-    },
-    {
-      "content_type": "text",
-      "text": "\n\n\n\n\n "
+      "text": "The Farmer works at the Crop Farm, Fruit Farm, Animal Farm, and Fish Farm Machines. A Farmer needs a hoe of any material level in its main hand to work. Offhand, armor slots, and order slots can be set up however you like."
     },
     {
       "content_type": "item",
@@ -139,7 +166,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Lumberjack works at the Tree Farm Machine. The Worker NPC requires an axe of any material level placed in the main hand to become a Lumberjack. You should see the skin of the Worker change to the Lumberjack skin, and if this change does not occur, then the Worker is not a Lumberjack. Offhand, armor slots, and order slots can be set up however you like."
+      "text": "The Lumberjack works at the Tree Farm Machine. A Lumberjack needs an axe of any material level in its main hand to work. Offhand, armor slots, and order slots can be set up however you like."
     },
     {
       "content_type": "item",
@@ -153,7 +180,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Miner works at the Quarry Machine. The Worker NPC requires a pickaxe of any material level placed in the main hand to become a Miner. You should see the skin of the Worker change to the Miner skin, and if this change does not occur, then the Worker is not a Miner. Offhand, armor slots, and order slots can be set up however you like."
+      "text": "The Miner works at the Quarry Machine. A Miner needs a pickaxe of any material level in its main hand to work. Offhand, armor slots, and order slots can be set up however you like."
     },
     {
       "content_type": "item",
@@ -167,29 +194,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Craftsman works at the Autocrafting Table and the Warehouse Machines, as well as the Hand-Cranked Generator and any Survival Structure Builder. The Worker NPC requires a hammer of any material level placed in the main hand to become a Craftsman. You should see the skin of the Worker change to the Craftsman skin, and if this change does not occur, then the Worker is not a Craftsman. Offhand, armor slots, and order slots can be set up however you like."
-    },
-    {
-      "content_type": "text",
-      "text": "\n\n\n "
-    },
-    {
-      "content_type": "item",
-      "name": "ancientwarfare:npc_spawner",
-      "nbt": "{npcSubtype:\"researcher\",npcType:\"worker\"}"
-    },
-    {
-      "content_type": "heading",
-      "text": "Researcher",
-      "level": 2
-    },
-    {
-      "content_type": "text",
-      "text": "The Researcher works at the Research Bench, to enable continual research progress without player interaction.  Required equipment is a Quill, of any material level, in the main-hand slot.  Offhand and armor may be configured as desired. Under default configs, the Researcher serves no real purpose, since researches do not require large amounts of power, and the player can easily supply it quickly. However, config options exist to make the researches’ power consumption greater, thus making the Researcher worthwhile."
-    },
-    {
-      "content_type": "text",
-      "text": "\n\n\n "
+      "text": "The Craftsman works at the Autocrafting Table and the Warehouse Machines, as well as the Hand-Cranked Generator and any Survival Structure Builder. A Craftsman needs a hammer of any material level in its main hand to work. Offhand, armor slots, and order slots can be set up however you like."
     },
     {
       "content_type": "item",
@@ -203,7 +208,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Combat NPCs, like Workers, do not have a job when first spawned,  and must be given one. You must equip them properly for whatever their intended job will be. Damage output is determined by NPC level and the material level of the items equipped. Like workers, Combat NPCs track experience and level per-role. If a Combat NPC spots a hostile entity they will broadcast an alert and begin moving towards attack distance from that enemy.  Other nearby NPCs may respond to this broadcast in different manners –nearby Workers and Utility NPCs will begin to flee, while other nearby Combat NPCs may move to attack the enemy. If a Combat NPC has a home point set he will attempt to stay within a set distance of this home point even when pursuing enemies.  If he strays too far, he will abandon his current task/target and begin moving back within a set distance from his home point. Combat NPCs may be assigned patrol routes by equipping them with a properly setup Combat Orders item in their Orders slot."
+      "text": "A Combat NPC's class is fixed by its spawner recipe, like a Worker's. Give it the weapon of its class: a melee weapon for a Soldier, a bow for an Archer, a command baton for a Commander and an axe for a Medic. Only NPCs from older worlds that have no class still take their job from the item they hold. Damage output is determined by NPC level and the material level of the items equipped. Like workers, Combat NPCs track experience and level per-role. If a Combat NPC spots a hostile entity they will broadcast an alert and begin moving towards attack distance from that enemy.  Other nearby NPCs may respond to this broadcast in different manners –nearby Workers and Utility NPCs will begin to flee, while other nearby Combat NPCs may move to attack the enemy. If a Combat NPC has a home point set he will attempt to stay within a set distance of this home point even when pursuing enemies.  If he strays too far, he will abandon his current task/target and begin moving back within a set distance from his home point. Combat NPCs may be assigned patrol routes by equipping them with a properly setup Combat Orders item in their Orders slot."
     },
     {
       "content_type": "item",
@@ -230,11 +235,7 @@
     },
     {
       "content_type": "text",
-      "text": "Equipping a Combat NPC with a Sword of any material level will turn him into a Soldier. The Combat NPC’s skin will change to the Soldier’s Skin, and if this does not happen, then the Combat NPC is not a Soldier. His damage output is determined by the material level of the sword equipped. Offhand, armor slots, and order slots can be set up however you like. Placing another sword in the Soldier’s offhand will allow the Soldier to dual wield, and the offhand sword will do half as much damage as a sword in the main hand."
-    },
-    {
-      "content_type": "text",
-      "text": "\n\n\n "
+      "text": "A Soldier fights with a sword or another melee weapon of any material level in its main hand. His damage output is determined by the material level of the sword equipped. Offhand, armor slots, and order slots can be set up however you like. Placing another sword in the Soldier’s offhand will allow the Soldier to dual wield, and the offhand sword will do half as much damage as a sword in the main hand."
     },
     {
       "content_type": "item",
@@ -248,7 +249,7 @@
     },
     {
       "content_type": "text",
-      "text": "Equipping a Combat NPC with a Bow will turn him into an Archer. The Combat NPC’s skin will change to the Archer’s Skin, and if this does not happen, then the Combat NPC is not an Archer. In the Archer NPC’s menu is a checkbox marked “Stand Ground”, which can be used to prevent the Archer from moving closer to their target when engaging with one. Offhand, armor slots, and order slots can be set up however you like."
+      "text": "An Archer needs a bow in its main hand. In the Archer NPC’s menu is a checkbox marked “Stand Ground”, which can be used to prevent the Archer from moving closer to their target when engaging with one. Offhand, armor slots, and order slots can be set up however you like."
     },
     {
       "content_type": "text",
@@ -266,7 +267,7 @@
     },
     {
       "content_type": "text",
-      "text": "Equipping a Combat NPC with a Command Baton of any material level will turn him into a Commander. The Combat NPC’s skin will change to the Commander’s Skin, and if this does not happen, then the Combat NPC is not a Commander. His damage output is determined by the material level of the Baton equipped. The Commander provides boosts in damage and armor to nearby same team NPCs. Offhand, armor slots, and order slots can be set up however you like. Placing another Baton in the Commander’s offhand will allow the Commander to dual wield, and the offhand baton will do half as much damage as a baton in the main hand."
+      "text": "A Commander fights with a Command Baton of any material level in its main hand. His damage output is determined by the material level of the Baton equipped. The Commander provides boosts in damage and armor to nearby same team NPCs. Offhand, armor slots, and order slots can be set up however you like. Placing another Baton in the Commander’s offhand will allow the Commander to dual wield, and the offhand baton will do half as much damage as a baton in the main hand."
     },
     {
       "content_type": "item",
@@ -280,21 +281,7 @@
     },
     {
       "content_type": "text",
-      "text": "Equipping a Combat NPC with an Axe of any material level will turn him into a Medic. The Combat NPC’s skin will change to the Medic’s Skin, and if this does not happen, then the Combat NPC is not a Medic. His damage output is determined by the material level of the Axe equipped. The Medic attempts to heal Players and nearby same team NPCs. Offhand, armor slots, and order slots can be set up however you like."
-    },
-    {
-      "content_type": "item",
-      "name": "ancientwarfare:npc_spawner",
-      "nbt": "{npcSubtype:\"\",npcType:\"siege_engineer\"}"
-    },
-    {
-      "content_type": "heading",
-      "text": "Siege Engineer",
-      "level": 2
-    },
-    {
-      "content_type": "text",
-      "text": "The Siege Engineer is spawned from its own type of spawner item, which can be crafted in the Engineering Bench. The Siege Engineer will automatically pilot nearby Siege Vehicles. It does not need anything in its main hand to perform its function. Offhand, armor slots, and order slots can be set up however you like."
+      "text": "A Medic holds an Axe of any material level in its main hand. His damage output is determined by the material level of the Axe equipped. The Medic attempts to heal Players and nearby same team NPCs. Offhand, armor slots, and order slots can be set up however you like."
     },
     {
       "content_type": "heading",
@@ -303,7 +290,7 @@
     },
     {
       "content_type": "text",
-      "text": "Each of the Utility NPCs have their own individual spawning item, all of which can be crafted at the Engineering Bench with the proper research. The role of these individual NPCs cannot be changed, but some still require certain items in their mainhand to function correctly."
+      "text": "Each of the Utility NPCs has its own spawner item, crafted in an ordinary crafting table. The role of these individual NPCs cannot be changed, but some still require certain items in their mainhand to function correctly."
     },
     {
       "content_type": "item",
@@ -333,10 +320,6 @@
       "text": "The Routing Order is used by Courier NPCs to denote the route they will travel, and what items should be transferred at each stop. Similarly to the Work Order and the Combat Order, adding points to the Routing Order is done by holding the Order in your hand, and pressing the “z” key while looking at the inventory you want to access. For Machines, recall that their inventories are side specific, and it is very important to be looking at the right side for the inventory you wish to access when adding points to the Order. Right-click the Routing Order to adjust the inventory side, items to be transferred, or to change the route-point ordering. To change the target side, open the Routing Orders GUI and click the button labeled with the current side (it will say: North, South, East, West, Up, or Down). The selected side will scroll through the side-list with each press of the button. Each point on the route is allowed a single type of item-transfer. The same block/inventory may be specified multiple times for more complex interactions. Add items to the filter bar by simply placing them as if it was a slot in a chest, you can specify numbers larger than a stack by continuing to click on the same slot. To decrease amounts, left click with the item in your hand. Different stack sizes increase and reduce appropriately. To change the route-type, press the button labeled with the current transfer type. The types of item transfers available are: \n\nFill Upto: The Courier will try and Fill the target inventory To these amounts. Courier will not deposit anything if the inventory already has these stack sizes, or more. \n\nTake Upto: The Courier will try and Take these amounts From the target inventory. Courier will not take anything if they are already carrying the specified amounts, or more in their inventory.  \n\nPut Any: The Courier will try to Put Any matches in the filter bar To the target inventory. Stack Sizes are ignored, the Courier will fill until the inventory is full, or the Courier no longer holds those items. \n\nTake Any: The Courier will try to Take Any matches in the filter bar From the target inventory. Stack Sizes are ignored, the courier will take all matches until its backpack is full, or the inventory no longer has any. \n\nPut Except: The Courier will try and Put All items EXCEPT the matches in the filter bar To the target inventory. Stack Sizes are ignored, the courier will fill target with the non-matches until it is full or the Courier no longer has any. \n\nTake Except: The Courier will try to Take All items EXCEPT the matches in the filter bar From the target inventory. Stack Sizes are ignored, the courier will take all non-matches until its backpack is full or the inventory no longer has any. \n\nPut Ratio: The Courier will try to Put a specified ratio of items in To the target inventory. Item stack size in the filter bar determines the ratio, where a stack size of 2 is half, 3 is a third, etc. \n\nTake Ratio: The Courier will try and Take a specified ratio From the target inventory.  Item stack size in the filter bar determines the ratio, where a stack size of 2 is half, 3 is a third, etc. \nPut Exact: The Courier will try to Put the EXACT amount specified in the filter bar To the target inventory. If the Courier does not have EXACTLY the correct amount, or it does not COMPLETELY fit in the destination, it will not transfer.  \n\nTake Exact: The Courier will try to Take the EXACT amount specified in the filter bar from the target inventory. If the inventory does not have EXACTLY the correct amount, or the Courier cannot COMPLETELY hold it, it will not transfer. \n\nFill Minimum: The Courier will try and Fill a minimum of the amount specified in the filter bar To the target inventory. This is the same as “Fill Upto” but it will only transfer items if the target will result in having AT LEAST this amount.  \n\nTake Minimum: The Courier will try to Take an minimum of the amount in the filter bar From the target inventory. This is the same as “Take Upto” but it will only transfer items if it results in the Courier having AT LEAST this amount."
     },
     {
-      "content_type": "text",
-      "text": "\n\n\n "
-    },
-    {
       "content_type": "item",
       "name": "ancientwarfare:npc_spawner",
       "nbt": "{npcSubtype:\"\",npcType:\"trader\"}"
@@ -348,7 +331,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Trader is a player-configurable mobile bartering npc. The trader must be equipped with a Backpack in his main-hand for item storage. Any items to be traded, and proceeds from trades, are stored in this backpack. A Trader must also be equipped with a Trade Orders item in his Orders slot. Through this you may assign him a withdraw and deposit point for his traded goods, assign the specific trades he will have available, the route he should take for trading, and how long he should linger at each stop on his route. The Trader will seek shelter at night or in the rain, he will seek shelter at the nearest waypoint specified in his trade orders item. If a Trader is not equipped with a trade orders item he will fall back to default AI regarding upkeep and night/rain. As an owner of the NPC, right-clicking the Trader will open its usual GUI, so, to see the trades of a trader as another player would see it, use the “Adv. Options” button."
+      "text": "The Trader is a player-configurable mobile bartering npc. The trader must be equipped with a Backpack in his main-hand for item storage. Any items to be traded, and proceeds from trades, are stored in this backpack. A Trader must also be equipped with a Trade Orders item in his Orders slot. Through this you may assign him a withdraw and deposit point for his traded goods, assign the specific trades he will have available, the route he should take for trading, and how long he should linger at each stop on his route. The Trader will seek shelter at night or in the rain, he will seek shelter at the nearest waypoint specified in his trade orders item. If a Trader is not equipped with a trade orders item he will fall back to default AI regarding upkeep and night/rain. As its owner, right-clicking the Trader opens its usual screen. Press its “Trades” button to see the trades as another player would. Another player's right-click opens the trades."
     },
     {
       "content_type": "item",
@@ -361,7 +344,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Trade Order is used by the Trader NPC to determine its route, its trades, and its restock options. Similarly to previous orders, adding points to the route of the Trade Order can be done by holding the Order in your hand, and clicking the “z” key. Adding points to the Deposit/Withdraw list in the Restock can be done using the “x” key and the “c” key, respectively. To set these points up correctly, right click to open the GUI. Along the top of this GUI are three tabs, Trade, Route, and Restock. \nTo start in the Trade tab, click on the “Add New Trade”, and now two 3x3 grids will pop up, with an arrow point from the left one to the right one, and next to these, there are up, delete, and down buttons, which can manipulate the place of the trade in the order or remove it. To set up the trade, place what you want to sell in the right grid, and what should be traded for it in the left one. \nMoving on to the Route tab, here you can see all the points added by the “z” key, and the same up, delete, and down buttons to manipulate the order. Next to these buttons is a upkeep checkbox and a Delay time entry box. The upkeep checkbox tells the Trader to go get its upkeep after it finishes at that point, and perform any Restock options it might have set up. This should be used for the first or last order in the list, since the Trader will then repeat its route again. The Delay entry box is the amount of seconds the Trader should spend waiting at this point in the route.\nFinally the Restock tab, where the points for the withdrawal of the items for the trade, and the deposit of the goods gained through this trade, are stored. There can only be one point for each of these options, and the side specific withdrawal, if necessary, can be manipulated here. To add a item to either option, click on either the Add Deposit/Withdraw Entry button, and put an item in the filter slot that appears. Next to this slot is the type of transfer you want to occur, and next to this is the delete button to remove that item filter. To add more items, simply add more entries."
+      "text": "The Trade Order is used by the Trader NPC to determine its route, its trades, and its restock options. Similarly to previous orders, adding points to the route of the Trade Order can be done by holding the Order in your hand, and clicking the “z” key. Adding points to the Deposit/Withdraw list in the Restock can be done using the “x” key and the “c” key, respectively. To set these points up correctly, right click to open the GUI. Along the top of this GUI are three tabs, Trades, Route, and Restock. \nTo start in the Trade tab, click “+ Trade”, and now two 3x3 grids will pop up, with an arrow point from the left one to the right one, and next to these, there are up, delete, and down buttons, which can manipulate the place of the trade in the order or remove it. To set up the trade, place what you want to sell in the right grid, and what should be traded for it in the left one. \nMoving on to the Route tab, here you can see all the points added by the “z” key, and the same up, delete, and down buttons to manipulate the order. Next to these buttons is an “Eats here” switch and a Wait stepper. The “Eats here” switch tells the Trader to go get its upkeep after it finishes at that point, and perform any Restock options it might have set up. This should be used for the first or last order in the list, since the Trader will then repeat its route again. The Wait stepper, shown as minutes and seconds, sets how long the Trader waits at this point in the route.\nFinally the Restock tab, where the points for the withdrawal of the items for the trade, and the deposit of the goods gained through this trade, are stored. There can only be one point for each of these options, and the side specific withdrawal, if necessary, can be manipulated here. To add a item to either option, click the “+ Item” button of either option, and put an item in the filter slot that appears. Next to this slot is the type of transfer you want to occur, and next to this is the delete button to remove that item filter. To add more items, simply add more entries."
     },
     {
       "content_type": "item",
@@ -378,10 +361,6 @@
       "text": "The Priest NPC is used to resurrect other NPCs that have died. In order to be eligible for resurrection, the slain NPC must have died within range of a Town Hall. Resurrected NPCs return unequipped – their equipment was dropped when they were slain, and must be manually retrieved and/or replaced."
     },
     {
-      "content_type": "text",
-      "text": "\n "
-    },
-    {
       "content_type": "item",
       "name": "ancientwarfare:npc_spawner",
       "nbt": "{npcSubtype:\"\",npcType:\"bard\"}"
@@ -393,7 +372,7 @@
     },
     {
       "content_type": "text",
-      "text": "The Bard is a ‘flavor’ NPC – he has no real use aside from playing music. The music to be played, play frequency, and volume may all be configured from his advanced controls GUI. These controls may be accessed by pressing the ‘Advanced Controls’ button in his inventory/interaction GUI. To add a new song to the bards’ play-list, click on the ‘Add Tune’ button. A blank entry will be created at the bottom of the list for you to fill in. Input the length of the song (in minutes, decimal format) into the length box. Any sound loaded and registered in Minecraft may be played through the bard; you may need to consult external documentation to locate the registered name and play-length of the sound. A bard may be configured to only begin playing when a player first enters his range.  Check the ‘Play on Player Entry’ checkbox at the top of the GUI to enable this feature. Once enabled he will only play a single song when the first player comes within his range;  he will not play again when a second player enters range unless the first had already left –and- the song was over. The bard will continue to play songs until there are no more players within range. Song play-order may be randomized by checking the ‘Random’ checkbox at the top of the GUI. The min and max delay settings at the top of the GUI determine the random pause that will occur between playing of each song. This setting is given in game-ticks (20 ticks per second)."
+      "text": "The Bard is a ‘flavor’ NPC – he has no real use aside from playing music. Press the “Tunes” button on its screen to set what it plays. “+ Tune” adds a row at the bottom of the list. Type a sound id into the row (any sound registered in Minecraft, for example music_disc.cat), then set how long it plays, in seconds from 1 to 600, and its volume. With “Greets players: on” it plays when a player comes near. “Order: random” plays any tune next, and “Order: in turn” plays them from top to bottom. The two Pause steppers, shown as minutes and seconds, set the shortest and the longest pause between two tunes."
     },
     {
       "content_type": "heading",
@@ -402,7 +381,16 @@
     },
     {
       "content_type": "text",
-      "text": "All NPC types maintain experience and level stats.  Player-Owned NPC types track level and experience separately per available role.  Higher levels result in higher damage and work output and higher maximum health.  Experience is gained by doing whatever action is appropriate for the NPC; workers gain experience by working, soldiers gain experience by attacking and killing enemies, and utility NPCs gain experience by performing their specific roles. NPC levels are tracked independently per role; changing role will result in the NPC using his level for the new role for efficiency calculations, and any experience gained will contribute to his level for that role only. NPC Level is determined by the amount of experience gained.  After gaining a set amount of experience (value increases per level) the NPC will gain one level in his current role.  NPCs achieve a maximum of ten levels (configurable in configuration file). All NPCs will 'heal' over time on their own, slowly.  The time delay between heals is customizable via configuration file."
+      "text": "All NPC types maintain experience and level stats.  Player-Owned NPC types track level and experience separately per available role.  Higher levels result in higher damage and work output and higher maximum health.  Experience is gained by doing whatever action is appropriate for the NPC; workers gain experience by working, soldiers gain experience by attacking and killing enemies, and utility NPCs gain experience by performing their specific roles. NPC levels are tracked independently per role; changing role will result in the NPC using his level for the new role for efficiency calculations, and any experience gained will contribute to his level for that role only. NPC Level is determined by the amount of experience gained.  After gaining a set amount of experience (value increases per level) the NPC will gain one level in his current role.  At tier 1 the level cap is ten, set separately for workers and fighters in the configuration file. Tiers 2 and 3 raise the cap, see Tiers and Promotion below. All NPCs will 'heal' over time on their own, slowly.  A fed NPC heals 1 health every 10 seconds."
+    },
+    {
+      "content_type": "heading",
+      "text": "Tiers and Promotion",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "NPCs start at tier 1. From level 10 the owner can press Promote on the NPC's screen to take it to tier 2, and later to tier 3. Tier 2 costs 5 of your experience levels. Tier 3 costs 10 experience levels and items: the iron tool or weapon of the NPC's class (a bow for an Archer) and 2 gold ingots, or 3 gold ingots for an NPC without a class. The levels it earned are kept as a bonus, and its level starts again at 0 with a higher cap. Each tier makes its health, damage and work stronger."
     }
   ]
 }

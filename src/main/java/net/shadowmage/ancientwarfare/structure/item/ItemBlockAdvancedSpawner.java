@@ -51,6 +51,17 @@ public class ItemBlockAdvancedSpawner extends ItemBlockBaseStructure implements 
 		return val;
 	}
 
+	/* the stack's spawner settings; a stack without any (a plain /give) first gets the default settings, as placing it does */
+	public static CompoundTag getOrCreateSettingsTag(ItemStack stack) {
+		//noinspection ConstantConditions
+		if (!ItemTools.hasTag(stack) || !ItemTools.getTag(stack).contains(SPAWNER_SETTINGS_TAG)) {
+			CompoundTag defaultTag = new CompoundTag();
+			SpawnerSettings.getDefaultSettings().writeToNBT(defaultTag);
+			ItemTools.setTagInfo(stack, SPAWNER_SETTINGS_TAG, defaultTag);
+		}
+		return ItemTools.getTag(stack).getCompound(SPAWNER_SETTINGS_TAG);
+	}
+
 	@Override
 	public boolean onKeyActionClient(Player player, ItemStack stack, ItemAltFunction altFunction) {
 		return altFunction == ItemAltFunction.ALT_FUNCTION_1;

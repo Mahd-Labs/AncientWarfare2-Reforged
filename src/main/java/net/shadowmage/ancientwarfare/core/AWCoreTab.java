@@ -22,7 +22,7 @@ public class AWCoreTab {
 
 	public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("awcore", () -> CreativeModeTab.builder()
 			.title(Component.translatable("itemGroup.tabs.awcore"))
-			.icon(() -> new ItemStack(AWCoreItems.RESEARCH_BOOK.get()))
+			.icon(() -> new ItemStack(AWCoreItems.WOODEN_HAMMER.get()))
 			.displayItems((parameters, output) -> {
 				output.accept(AWCoreBlocks.ENGINEERING_STATION_ITEM.get());
 				output.accept(AWCoreBlocks.RESEARCH_STATION_ITEM.get());

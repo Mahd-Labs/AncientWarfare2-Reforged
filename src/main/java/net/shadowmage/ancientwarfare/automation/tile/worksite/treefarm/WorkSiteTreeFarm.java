@@ -20,6 +20,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -185,9 +186,16 @@ public class WorkSiteTreeFarm extends TileWorksiteFarm {
 		});
 	}
 
+	/*
+	 * Port fix (issue 10): on NeoForge 1.21.1 IShearable.onSheared returns nothing for blocks (block support is a
+	 * TODO in the interface), so every sheared leaf vanished. The drops now come from the block's own loot table with
+	 * the farm's shears as the tool, which is what a player's shears give (the leaf item for vanilla leaves, no
+	 * sapling), for modded leaves and loot modifiers too.
+	 */
 	private boolean shear(BlockPos position, IShearable block, ItemStack shears) {
 		if (block.isShearable(null, shears, level, position)) {
-			List<ItemStack> drops = block.onSheared(null, shears, level, position);
+			BlockState state = level.getBlockState(position);
+			List<ItemStack> drops = Block.getDrops(state, (ServerLevel) level, position, level.getBlockEntity(position), null, shears.copy());
 			drops = InventoryTools.insertItems(plantableInventory, drops, false);
 			InventoryTools.insertOrDropItems(mainInventory, drops, level, worldPosition);
 			level.removeBlock(position, false);
@@ -289,7 +297,8 @@ public class WorkSiteTreeFarm extends TileWorksiteFarm {
 		return state.getBlock() instanceof BonemealableBlock && ((BonemealableBlock) state.getBlock()).isValidBonemealTarget(level, pos, state);
 	}
 
-	private static final IWorksiteAction SHEAR_ACTION = WorksiteImplementation::getEnergyPerActivation;
+	//the same energy as a leaf chop (a full activation per leaf made shears ten times slower, issue 10)
+	private static final IWorksiteAction SHEAR_ACTION = e -> WorksiteImplementation.getEnergyPerActivation(e) / 10D;
 	private static final IWorksiteAction CHOP_TRUNK_ACTION = e -> WorksiteImplementation.getEnergyPerActivation(e) / 2D;
 	private static final IWorksiteAction CHOP_LEAF_ACTION = e -> WorksiteImplementation.getEnergyPerActivation(e) / 10D;
 	private static final IWorksiteAction PLANT_ACTION = WorksiteImplementation::getEnergyPerActivation;

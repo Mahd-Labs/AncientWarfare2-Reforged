@@ -1,5 +1,82 @@
 # Changelog
 
+## 2.7.0-reforged.2.0.0 (2026-12-13)
+
+- New mod logo in the mod list: pixel art made for this port.
+- Client crash with Sodium near torque shafts fixed (issue 9, "Tried to access render state from outside the main
+  render thread", for example three shafts joined in a row). Joined shafts still change their look when a shaft next
+  to them is placed or removed.
+- Tree farm with shears (issue 10): sheared leaves vanished with nothing in the farm, and each one cost a full
+  activation. Each sheared leaf now gives the leaf block's own item into the farm, the same item a player's shears
+  give (also for modded leaves), for the energy of a normal leaf chop. Sheared leaves give no saplings, as in the
+  original mod. A farm without shears works as before.
+- Fish farm treasure fixed: the farm never gave fishing treasure (name tags, saddles, enchanted books and the like).
+  It now picks junk, treasure or fish with the original mod's odds (junk 10, treasure 5, fish 85, the fortune upgrade
+  raises treasure and lowers junk).
+- Windmills, flywheel stacks (with their top spindle) and waterwheels stay on screen while part of them is in view, as
+  in the original mod. Before, they vanished as soon as their control block left the view. Windmills also stay on
+  screen with Sodium and Entity Culling at their default settings.
+- Water left inside new towns fixed (issue 7): a town built where water stood above its ground level kept that water
+  as a sheet over the courtyard, and waterlogged blocks kept their water. The town clearing now removes water and
+  lava from the town floor up, as the original mod did. Towns that are already generated keep their water.
+- Research has no function in this version. The research station, the research book and the five quills (the
+  researcher's tool) can no longer be crafted. Traders no longer sell the book or the quills, also traders from
+  structures and in existing worlds. No loot table gives the book, quills or research notes any more (the research
+  note table stays only for chests in old worlds that name it). Two structures still hold one as fixed chest contents:
+  a chest in one of the coven witch houses has a wooden quill, and a chest in the town hall of unwalled Empire towns
+  has a research note. Stations, books, quills and notes already in a world stay. Their tooltip says they have no
+  function in this version, and so do the JEI pages of the station and the book and the Engineering Bench's book
+  slot. The core creative tab shows the wooden hammer instead of the research book.
+- The in-game manual is brought up to 2.0 in English. It no longer sends players to research, the Engineering Bench
+  for ordinary recipes, RF, driving siege weapons, armour and upgrade items for vehicles, Empire coins or the
+  Researcher and Siege Engineer spawners, and many old names, numbers and screen names are corrected. New short
+  sections cover conquest and the Scout tab, the population cap, capital halls, beds and town borders, the command
+  wheel, NPC tiers and promotion, the Warehouse Armoury, the Warehouse Port and the Network Link. The German and
+  Simplified Chinese manuals have the same changes and the same new sections. A player who has an old copy
+  of the manual under `config/ancientwarfare/registry/manual` keeps its old text until they delete that copy.
+- 22 blocks that had no name of their own (warehouse storage, the torque blocks and generators, the flywheel
+  blocks, furniture, coffins, braziers and a few more) now have one. A routing order's point list showed
+  `tile.warehouse_storage.name` for a storage block, and other lists that name a block did the same. The names are in
+  English, and in the other languages that already name the matching item.
+- German, French, Dutch, Russian, Japanese, Simplified Chinese and Traditional Chinese have an entry for every English
+  key of the game text. Translations added or changed in 2.0 are machine translated.
+- A private mailbox now opens only for the player who placed it and for server operators (permission level 2 and up),
+  not for team mates. Anyone else who clicks it gets "This private mailbox belongs to another player." on the action
+  bar, and the server refuses the screen to them. A player who has the box open when it turns private loses the
+  screen. Before, anyone could open a private box. Public mailboxes, and a mailbox with no owner, open for everyone as
+  before. Private covers the mailbox screen, its names and its switch. It does not lock the items away: a hopper on
+  the box, a courier of a team mate and breaking the block reach them as before.
+- The mailbox's Private switch is for the owner and operators. For another player at a public box it is greyed with
+  "Only the owner can switch this.", and the server ignores the switch from them. Anyone can still switch a box that
+  has no owner.
+- Config comments say which keys do nothing in this version: `rf_energy_conversion_factor` (no RF support),
+  `include_research_in_chests` and `npc_max_level` (the per-kind level keys replace it). The research section and
+  its two keys say that only the kept Research Station reads them. Keys and defaults are unchanged.
+- The command block in the pirates' haunted coast house template uses the 1.21 `setblock` syntax. The old command
+  with a 1.12 block data value is not valid in 1.21.
+- Claiming a protection flag names the structure with spaces, as the town hall's Scout tab does ("You have conquered
+  Empire Small Colony"), not by its template id. The line teammates get ("... conquered ... for your team.")
+  does the same.
+- Two refused flag claims now say why on the action bar. Part of the structure in a chunk that is not loaded: "Can't
+  conquer yet: part of this structure is not loaded. Stand nearer its middle and try again." A flag in no
+  structure: "This flag is not in a structure. There is nothing to conquer here." Before, both refused in silence. A
+  flag that a player already holds still refuses in silence.
+- Routing order screen: the help line warns when the selected point is a Warehouse Port set to Out only on a route
+  that puts items in ("Out only port. Set it to In only or In and out."), and when the chosen face of a block has no
+  item slots ("A courier can't use this face of this block."). Mailboxes and worksites get no face warning. On a
+  mailbox the side button's second line says "On this block that is its ... face." instead of calling the mailbox a
+  worksite.
+- Advanced spawner items: an advanced spawner given with a plain /give now opens its settings screen with the
+  default settings. Before, nothing opened and the server logged an error. The shift + key screen of a spawner placer
+  with a creature set now shows that placer's settings. Before, it showed empty settings, and closing it wiped the
+  placer's settings.
+- Release notes for players coming from 1.0.1, with the upgrade steps and the known limits, are in
+  `docs/RELEASE-NOTES-2.0.0.md`.
+- Worlds, clients and servers of 2.0.0-beta.3 work with 2.0.0 as they are. The network version is unchanged (3), so a
+  beta 2 or beta 3 client can join a 2.0.0 server and the other way round. Config files keep their values.
+- 2.0.0 needs NeoForge 21.1.122 or newer. Older versions loaded the mod before, but structure biome picks were off,
+  and on the very first 21.1 builds the napalm charge could not be crafted.
+
 ## 2.7.0-reforged.2.0.0-beta.3 (beta, 2026-12-03)
 
 - Worlds, clients and servers of 2.0.0-beta.2 work with beta 3 as they are. The network version is unchanged (3), so a

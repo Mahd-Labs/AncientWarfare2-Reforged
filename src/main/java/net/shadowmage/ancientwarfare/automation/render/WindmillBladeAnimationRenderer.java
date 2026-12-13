@@ -1,5 +1,6 @@
 package net.shadowmage.ancientwarfare.automation.render;
 
+import net.minecraft.world.phys.AABB;
 import net.shadowmage.ancientwarfare.automation.render.property.AutomationProperties;
 import net.shadowmage.ancientwarfare.automation.tile.torque.multiblock.TileWindmillBlade;
 import net.shadowmage.ancientwarfare.core.render.property.CoreProperties;
@@ -10,6 +11,11 @@ public class WindmillBladeAnimationRenderer extends BaseAnimationRenderer<TileWi
 
 	public WindmillBladeAnimationRenderer() {
 		super(WindmillBladeRenderer.INSTANCE);
+	}
+
+	@Override
+	public AABB getRenderBoundingBox(TileWindmillBlade te) {
+		return te.getRenderBoundingBox();
 	}
 
 	@Override

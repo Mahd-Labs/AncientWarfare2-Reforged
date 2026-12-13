@@ -105,5 +105,8 @@ is shown. The entity render types would shade a second time from the normals.
   mirroring ends up at the 1.12 matrices. Not verified in game.
 - The quad cache is per `BakeryModel` (Guava cache, 5 minutes after last access, max 4096 keys) and is thread safe;
   `CCRenderState.instance()` is per thread because chunk meshing calls `getQuads` on worker threads.
+- `getModelData` (so `handleState` and `handleAdditionalProperties`) runs on those worker threads too: read only,
+  through the getter it is given. No block update, no `setChanged`, no tile cache rebuild there (issue 9: a torque
+  shaft's `prev()` sent a block update from a Sodium worker and crashed the client).
 - Model files are read from the mod jar, not through the resource manager: resource packs cannot override the
   `.obj` files (they could in 1.12).

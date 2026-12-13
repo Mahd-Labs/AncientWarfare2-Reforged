@@ -103,20 +103,29 @@ public class TownGeneratorBorders {
 		}
 	}
 
+	/*
+	 * Port fix (issue 7): air is written, as 1.12 setBlockToAir did. Level.removeBlock on 1.21 writes the position's
+	 * fluid back (a water source stays water, a waterlogged block leaves water), so water above the town floor stayed
+	 * as a sheet over the courtyard.
+	 */
 	private static void handleClearing(Level world, BlockPos clearPos) {
 		BlockState state = world.getBlockState(clearPos);
 		if (!state.isAir()) {
 			Optional<ITreeScanner> treeScanner = TreeFarmRegistry.getRegisteredTreeScanner(state);
 			if (!treeScanner.isPresent()) {
-				world.removeBlock(clearPos, false);
+				setAir(world, clearPos);
 				return;
 			}
 			ITree tree = treeScanner.get().scanTree(world, clearPos,
 					clearPos.offset(-CLEAR_TREE_MAX_BORDER_DISTANCE, 0, -CLEAR_TREE_MAX_BORDER_DISTANCE),
 					clearPos.offset(CLEAR_TREE_MAX_BORDER_DISTANCE, 0, CLEAR_TREE_MAX_BORDER_DISTANCE));
-			tree.getLeafPositions().forEach(p -> world.removeBlock(p, false));
-			tree.getTrunkPositions().forEach(p -> world.removeBlock(p, false));
+			tree.getLeafPositions().forEach(p -> setAir(world, p));
+			tree.getTrunkPositions().forEach(p -> setAir(world, p));
 		}
+	}
+
+	private static void setAir(Level world, BlockPos pos) {
+		world.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
 	}
 
 	private static BlockState getFillBlock(Level world, int x, int z, boolean surface) {

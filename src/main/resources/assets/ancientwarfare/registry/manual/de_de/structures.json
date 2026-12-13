@@ -1,0 +1,190 @@
+{
+  "type": "manual_content",
+  "lang": "de_DE",
+  "category": "structures",
+  "content": [
+    {
+      "content_type": "heading",
+      "text": "Einführung und Befehle",
+      "level": 1
+    },
+    {
+      "content_type": "text",
+      "text": "Ancient Warfare hat ein tiefgehendes und umfangreiches System zum Erstellen von Bauwerken, für den Überlebensmodus, für den Kreativmodus und für Bauwerke der Weltgenerierung, die wie die Dörfer aus Vanilla beim Laden eines Chunks entstehen. Dazu kommen dekorative Blöcke und Gegenstände für Bauwerke, etwa Tore in frei wählbarer Größe, Erweiterte Spawner, Beutetruhen, Musikblöcke, Bauwerkzeuge, Feuerstellen, Totempfähle und die Irminsul.\nAW bringt einige sehr nützliche Befehle mit, mit denen du die Blöcke, Biome und Entitäten deiner aktuellen Spielinstallation bestimmen kannst.\n/awutils exportblocks\nDieser Befehl schreibt eine .csv-Liste aller Blöcke aus allen Mods, die du gerade in deiner eigenen Spielinstallation hast.\n/awutils exportbiomes\nDieser Befehl schreibt eine .csv-Liste aller Biome, die es in deiner Welt gibt, aus allen Mods, die du gerade in deiner eigenen Spielinstallation hast.\n/awutils exportentities\nDieser Befehl schreibt eine .csv-Liste aller Mobs, die es in deiner Welt gibt, aus allen Mods, die du gerade in deiner eigenen Spielinstallation hast. Das ist äußerst wichtig, wenn du für die NPC-Fraktionen von AW Listen der Mobs einrichtest, die angegriffen werden sollen oder nicht.\n/awutils exportloottables\nDieser Befehl exportiert eine Liste aller Beutetabellen in deinem Spiel, aus Vanilla und aus allen Mods, die welche verwenden.\nDie .csv-Dateien, die AW dabei schreibt, findest du im Ordner export in deinem AW-Konfigurationsordner."
+    },
+    {
+      "content_type": "item",
+      "name": "ancientwarfare:gate_spawner_0"
+    },
+    {
+      "content_type": "heading",
+      "text": "Tore",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "Tore öffnest du mit einem Rechtsklick, wenn möglich nahe an den Seiten oder am oberen Rand. Sie lassen sich auch mit Redstone-Mechanismen an der unteren rechten und linken Ecke steuern, über Blöcke direkt daneben. Mit dem Rechtsklick können nur die Besitzer und Spieler aus ihrem Team ein Tor öffnen. Besitzer oder Teammitglieder können ein Tor oder eine Zugbrücke wieder einpacken: Schleichen und Rechtsklick auf das Tor, dann im Fenster, das sich öffnet, auf „Tor abbauen“ klicken. Mit Schleichen und Rechtsklick kannst du auch den Besitzer des Tors ändern. Bleibt dieses Feld leer, wird das Tor öffentlich und kann von jedem geöffnet werden.\nEs gibt sechs verschiedene Arten von Toren, deren Namen für sich sprechen, und eine Zugbrücke. Um ein Tor zu setzen, folge einfach diesen Schritten.\nWähle die obere linke Ecke der Stelle, an der das Tor stehen soll. Ein 1 Block breiter weißer Rahmen erscheint. Drücke die Taste Z (Standardbelegung).\nWähle nun die untere rechte Ecke der Stelle, an der das Tor stehen soll. Der gleiche weiße Rahmen erscheint wieder. Drücke die Taste Z.\nKlicke dann mit der rechten Maustaste auf den Boden in der Mitte des Tors. Das Tor sollte erscheinen."
+    },
+    {
+      "content_type": "text",
+      "text": "Eine Zugbrücke setzt du auf sehr ähnliche Weise, aber mit einigen wichtigen Unterschieden. Folge den Schritten unten, damit es richtig klappt.\nWir beginnen mit diesem Übungsbau. Beachte, dass der Boden auf beiden Seiten, dort wo die Zugbrücke beginnt und endet, einen Block tiefer liegt: auf der Endseite tiefer als die Straße, auf der Startseite tiefer als der Turmboden. So schließt die heruntergelassene Zugbrücke nahtlos an beide Seiten an."
+    },
+    {
+      "content_type": "text",
+      "text": "Das Wichtigste beim Bau des Torrahmens für die Zugbrücke (der Teil aus Steinziegeln, der aus dem Rest des Turms herausragt): Er muss so viele Blöcke hoch sein, wie die Strecke lang ist, die die Zugbrücke überspannen soll. In diesem Fall sind es von der Startposition der Zugbrücke bis zu ihrer Endposition 11 Blöcke, einschließlich der Steinziegelblöcke, in denen sie auf beiden Seiten liegt. Der „leere“ Teil des Torrahmens, in den die Zugbrücke passt, muss also 11 Blöcke hoch sein."
+    },
+    {
+      "content_type": "text",
+      "text": "Die nächsten Schritte sind fast die gleichen wie bei normalen Toren. Schau zuerst auf die untere linke Ecke der Stelle, an der die Zugbrücke stehen soll. Der 1 Block große Rahmen sollte erscheinen. Drücke die Taste Z. Geh dann zur oberen linken Ecke, warte auf den Rahmen und drücke die Taste Z. Wenn du über den ganzen Torrahmen schaust, solltest du den Rahmen an der richtigen Stelle sehen. Geh dann zum Fuß des Torrahmens und klicke mit der rechten Maustaste auf seinen Boden.\nHINWEIS: Schau dabei in die Richtung, in die sich die Zugbrücke herabsenken soll. Schaust du in die falsche Richtung, öffnet sich die Zugbrücke zur falschen Seite."
+    },
+    {
+      "content_type": "heading",
+      "text": "Beutetruhen",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "Bauwerke mit NPCs und Mobs zu bevölkern ist entscheidend, damit Spieler sie spannend und fordernd finden, wenn sie sie erkunden und erobern. Haben sie dein Bauwerk aber erobert, müssen sie belohnt werden! Beutetruhen sind dafür seit jeher die klassische Belohnung in Minecraft. Bei AW ist das nicht anders, aber für Erbauer von Bauwerken gibt es ein praktisches Werkzeug, den Beutetruhen-Setzer.\nBevor wir uns ansehen, wie man ihn benutzt, solltest du eine Konfigurationsdatei kennen, die ihn steuert. In deinem Konfigurationsordner findest du „ancientwarfare-structure.toml“. Darin steht im Abschnitt g_excluded_loot_tables die Liste excluded_loot_tables:"
+    },
+    {
+      "content_type": "text",
+      "text": "Der Beutetruhen-Setzer von AW erfasst alle Beutetruhen und Beutelisten, die Minecraft und jede Mod in deinem Spiel mitbringen. Neben den üblichen Truhen aus Verliesen und Schmieden findest du dort aber auch die Beute einzelner Mobs, denn viele Mods führen die Beute ihrer Mobs auf diese Weise. Das kann die Liste im Werkzeug sehr lang machen. Beutetabellen auf der Ausschlussliste erscheinen nicht im Auswahlfenster des Werkzeugs. Die Liste ist anfangs leer.\nFügen Mods zu viele Einträge hinzu, die du nicht brauchst, setze diese Beutetabellen auf die Liste. Entferne einen Eintrag, damit er im Werkzeug wieder erscheint.\nJetzt können wir den Beutetruhen-Setzer benutzen, den es nur im Kreativmodus gibt. Ein Rechtsklick mit dem Werkzeug in der Hand öffnet sein Fenster, das alle verfügbaren Arten von Beutetruhen zeigt. Klicke einfach auf die gewünschte Art, um sie auszuwählen, und stelle dann die Zahl der Beutewürfe ein (im Fenster „Beute rollt“). Die Beutewürfe bestimmen, wie viel Beute in die Truhe gelegt wird. 0 heißt, dass nichts hineinkommt, 1 ergibt die Menge, die für die Beutetruhe als Standard festgelegt ist, 2 das Doppelte, 3 das Dreifache und so weiter. Hast du Art und Zahl der Beutewürfe gewählt, schließe einfach das Fenster. Danach setzt du die Beutetruhe mit einem Rechtsklick des Werkzeugs. Doppeltruhen entstehen, wenn du einfach noch einmal direkt neben einer vorhandenen Beutetruhe derselben Art rechtsklickst. Du solltest diese Truhen NICHT öffnen, denn dann entsteht die Beute nicht mehr richtig."
+    },
+    {
+      "content_type": "heading",
+      "text": "Erweiterter Spawner",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "AW hat eine Methode, mit der Mobs in deinen Bauten an bestimmten Stellen erscheinen, sowohl als einmaliges Erscheinen in einem erweiterten Modus als auch als ständiges Spawnen nach klassischer Vanilla-Art.\nDer Mob-Spawner aus Vanilla hat eine erste Spawn-Verzögerung von 20 Ticks. Diese Verzögerung läuft aber nur ab, wenn ein Spieler (auch im Kreativmodus) im Umkreis von 16 Blöcken ist.\nSeine minimale Spawn-Verzögerung ist 200.\nSeine maximale Spawn-Verzögerung ist 800.\nSeine maximale Zahl an Entitäten ist 6.\nSeine Spawn-Weite ist 4 Blöcke.\nAlle Mob-Spawner aus Vanilla prüfen einfach in jedem Tick die gesamte Spielerliste darauf, ob jemand in Aktivierungsreichweite ist. Dann warten sie die Verzögerung ab und führen danach weitere Prüfungen durch, um Gruppen von Mobs zu spawnen. Je mehr Spieler und je mehr Spawner es gibt, desto mehr CPU-Zeit des Servers geht also für das Aktivieren von Mob-Spawnern drauf, und zwar multiplikativ.\n\nDie „Erweiterten Spawner“ von AW warten die Verzögerung ab, prüfen dann auf Spieler in Reichweite (falls eine eingestellt ist) und führen danach die übrigen Prüfungen durch, um eine Gruppe von Mobs zu spawnen. Da eine Verzögerung viel schneller zu verarbeiten ist als die Prüfung auf Spieler und die anderen Prüfungen, ist das deutlich besser optimiert. Durch die zufällige Verzögerung verteilt sich die Last der anderen Prüfungen außerdem über die Blöcke, was das Spiel viel flüssiger macht. Die meisten Prüfungen sind zudem optional, was jeden Spawner noch effizienter macht.\nWenn du diese ursprünglichen Vanilla-Werte von Minecraft kennst und weißt, worin sich die von AW unterscheiden, kannst du gut abschätzen, was eine Änderung dieser Werte im Mob-Spawner von AW bewirkt.\nDie meisten Entitäten, ob aus Vanilla oder aus Mods, wollen das letzte Wort darüber haben, ob sie spawnen können oder nicht. Ein Schwein zum Beispiel braucht Grasblöcke und eine freie Fläche, sonst spawnt es einfach nicht. Viele Kreaturen, auch die NPCs von AW, spawnen in keiner Flüssigkeit wie Wasser oder Lava. Manche Mobs spawnen nicht auf Holzbrettern oder Stufen, andere haben Schwierigkeiten auf den Geländeblöcken von BOP. Dazu kommen Bedingungen der Modder, aus deren Mods die Mobs stammen. Manche Mobs spawnen zum Beispiel nur im Nether, Kreaturen aus der Mod Dungeon Mobs haben Höhenbeschränkungen für den Untergrund und so weiter.\nDie gute Nachricht ist aber: Der Mob-Spawner-Block von AW setzt all diese Bedingungen vollständig außer Kraft und zwingt die Entität, dort zu spawnen, wo du sie haben willst. Das hat allerdings einen Nachteil, denn du musst an der Stelle, an die du den Spawner setzt, genug freien Raum für den Mob lassen. Für große Mobs (wie den Enderdrachen) solltest du sowohl einen großen Wert für „spawnRange“ einstellen als auch einen großen freien Raum lassen.\nAuch kleine Mobs brauchen zum Spawnen einen freien Bereich, der zu ihrer Größe passt. Ein Mob-Spawner in einem 1 Block breiten und 2 Blöcke hohen Tunnel wird zum Beispiel Mühe haben, einen LOTR-Troll zu spawnen, könnte aber einen LOTR-Ork spawnen.\nMobs, die in einem zu kleinen Raum spawnen, stecken in Blöcken fest und sterben.\n\nBevor wir uns ansehen, wie man Spawner-Blöcke benutzt, solltest du eine Konfigurationsdatei kennen, die sie steuert. In deinem Konfigurationsordner findest du „ancientwarfare-structure.toml“. Darin steht im Abschnitt c_excluded_spawner_entities die Liste excluded_entities.\nDie Spawner-Blöcke von AW erfassen alle Mobs, Kreaturen und NPCs, die Minecraft und jede Mod in deinem Spiel mitbringen. Weil Mods in dieser Klasse viele Entitäten anmelden, die gar keine richtigen Mobs sind, wird die Liste im Werkzeug sehr lang. Entitäten auf der Ausschlussliste erscheinen nicht im Auswahlfenster des Spawners. Die Liste ist anfangs leer. Fügen Mods zu viele Entitäten hinzu, die du nicht brauchst, setze sie auf die Liste. Entferne einen Eintrag, damit er wieder erscheint."
+    },
+    {
+      "content_type": "text",
+      "text": "Es gibt zwei Wege, die Spawn-Werkzeuge von AW zu benutzen. Der erste ist das Mob Spawner-Platzierungswerkzeug, der zweite ist das Setzen des Blocks von Hand, bei dem du die Entität selbst eintragen musst.\nDer Weg über das Platzierungswerkzeug ist der einfachste, denn damit bestückst du ein Bauwerk schnell mit vielen Mobs derselben Art. Nimm dazu das Mob Spawner-Platzierungswerkzeug, das es nur im Kreativmodus gibt, und das Spawn-Ei oder den NPC-Gegenstand für den Mob, auf den der Spawner eingestellt werden soll. Spawne den Mob und rechtsklicke ihn mit dem Werkzeug. Der Mob verschwindet, und das Werkzeug setzt von nun an Spawner für diesen Mob."
+    },
+    {
+      "content_type": "text",
+      "text": "Mit leerer Hand öffnest du das Fenster der Spawner, die du gesetzt hast. Dieses Fenster enthält alle Einstellungen des Blocks, die unten im Einzelnen erklärt werden.\n\nPhysische Eigenschaften\nDebug\nOb Spieler im Kreativmodus für die Spielerprüfung des Spawners „sichtbar“ sind. Wenn du also zusehen willst, wie deine Spieler von deinen Spawner-Kreationen niedergemacht werden, dann trägt deine Anwesenheit im Kreativmodus, während sie im Überlebensmodus kämpfen, nicht zu ihrem Elend bei, weil deinetwegen keine weiteren Monster spawnen.\nLichtempfindlich\nIst dieses Kästchen angehakt, spawnt dieser Spawner nichts, wenn die Lichtstärke 8 oder mehr beträgt. So arbeiten manche Spawner nur nachts.\nXP Fallen lassen\nDu kannst eine Menge an Erfahrungskugeln festlegen, die der Block fallen lässt, wenn er nach seinem letzten Spawn zerbricht. Das eignet sich gut, um Spieler nach schwierigen Spawner-Gruppen zu belohnen, die du zusammengestellt hast. Nützlich ist es auch als Belohnung bei Mobs, deren Macher ihnen keine Erfahrung als Beute gegeben haben.\nHärte\nMacht den Block schwerer zu zerstören, er kann auch unverwundbar gemacht werden. Das ist besonders nützlich, wenn die Spieler den Spawner sehen und ihn zerstören sollen, bevor weitere Mobs spawnen, ganz wie bei Minecraft-Vanilla üblich.\nTransparent\nDieses Kästchen legt fest, ob der Spawner-Block für Spieler „unsichtbar“ ist (er hat keine Textur, ist aber an schwachen schwarzen Umrisslinien noch zu erkennen und bleibt massiv). Gut, um Spawner zu verbergen, damit Spieler sie nicht mit der Spitzhacke abbauen, bevor sie etwas spawnen können.\n\nErkennung\nReq. Spieler Range\nDie erforderliche Spielerreichweite ist die Reichweite, in der der Spawner-Block nach Spielern sucht, also innerhalb der eingestellten Zahl an Blöcken um den Spawner. Ist ein Spieler in dieser Reichweite, spawnt er Mobs, wenn er kann. Er bricht das Spawnen ab, wenn kein Spieler in dieser Reichweite ist oder wenn die Spieler sie verlassen. Steht die erforderliche Spielerreichweite zum Beispiel auf 7, sucht er nur in einem Bereich von 7 Blöcken um den Spawner nach Spielern. Mit dieser Reichweite kann ein Erbauer seine Monster in aufeinanderfolgenden Begegnungen auftreten lassen, statt dass alles auf einmal spawnt und die Spieler überrennt. (Zur Orientierung: Bei einem Spawner-Block aus Minecraft-Vanilla beträgt die erforderliche Spielerreichweite 16 Blöcke.)\nMax Entitäten in der Nähe\nDas ist die größte Zahl lebender Entitäten innerhalb von mobRange (siehe oben), ab der das Spawnen abgebrochen wird. Das verhindert, dass in dem Bereich zu viele Mobs spawnen. (Zur Orientierung: Bei einem Spawner-Block aus Minecraft-Vanilla ist die maximale Zahl an Entitäten 6.)\nEntitäten erkennen. Angebot\nDas ist die Reichweite der Entitätenerkennung, die nur auf lebende Entitäten anspricht. In dieser Reichweite prüft der Spawner, ob die maximale Zahl an Mobs erreicht ist, bevor er weitere spawnt. Steht mobRange zum Beispiel auf 12, prüft er die maximale Zahl an Mobs nur in einem Bereich von 12 Blöcken um den Spawner.\nSpawn-Weite\nDas ist der Bereich rund um den Spawner-Block, in dem der Spawner seine Mobs zu spawnen versucht. Bei 0 nimmt der gespawnte Mob den Platz des Spawner-Blocks ein und der Spawner verschwindet, das eignet sich also eigentlich nur für einzelne Mobs. (Das ist die Standardeinstellung des Mob Spawner-Platzierungswerkzeugs.) Bei 6 zum Beispiel könnte der Spawner Mobs in 1 bis 6 Blöcken Entfernung vom Spawner-Block spawnen. (Zur Orientierung: Bei einem Spawner-Block aus Minecraft-Vanilla beträgt die Spawn-Weite 4 Blöcke.)\n\nSpawn-Eigenschaften\nNächstes Spawn-Verzögerung\n(Zahl) -> falls die Verzögerung eine Rolle spielt, die Verzögerung bis zum nächsten Spawn-Versuch. Sie wird jedes Mal, wenn sie abgelaufen ist, zufällig zwischen minDelay und maxDelay neu gewählt. Das ist also die Zeit zwischen den Spawns, wenn nach dem ersten Mob ein weiterer spawnen soll. Soll ein Spawner-Block seinen Inhalt zum Beispiel sofort spawnen, sobald ein Spieler in Reichweite kommt, stellst du minDelay auf 0 und maxDelay und spawnDelay auf 20.\nMin. Spawn-Verzögerung\n(Zahl) -> falls die Verzögerung eine Rolle spielt, der kleinste Wert. Das ist die kürzeste Verzögerung zwischen dem Moment, in dem ein Spieler den Spawner aktiviert, und dem ersten Spawn seines Mobs. (Zur Orientierung: Bei einem Spawner-Block aus Minecraft-Vanilla ist die minimale Spawn-Verzögerung 200.)\nMax Spawn Verzögerung\n(Zahl) -> falls die Verzögerung eine Rolle spielt, der größte Wert. Das ist die längste mögliche Verzögerung zwischen dem Moment, in dem ein Spieler den Spawner aktiviert, und dem ersten Spawn seines Mobs. (Zur Orientierung: Bei einem Spawner-Block aus Minecraft-Vanilla ist die maximale Spawn-Verzögerung 800.)\n\nSpawn-Gruppen\nDie Mob-Spawner von AW können verschiedene Gruppen von Mobs spawnen und anhand eines Gewichts, das jede Gruppe erhält, zufällig auswählen, welche Gruppe spawnt.\nSpawn-Gruppen (eigene Daten)\n(eigene Daten) -> die Liste der Spawn-Gruppen, aus der eine Gruppe nach ihrem relativen Gewicht gewählt wird. Ist sie leer, verschwindet der Spawner-Block. inventory (eigene Daten) -> die Liste der Gegenstände, die fallen, wenn der Block zerbricht (nicht zugänglich)\nMin = minToSpawn -> die kleinste Zahl an Entitäten, die pro Versuch spawnen\nMax = maxToSpawn -> die größte Zahl an Entitäten, die pro Versuch spawnen. remainingSpawnCount -> falls positiv, die Gesamtzahl an Entitäten, die spawnen sollen. Danach wird diese Gruppe aus der Liste entfernt\nJeder Spawn-Versuch lässt eine Zahl an Entitäten zwischen „minToSpawn“ und „maxToSpawn“ spawnen. Jede versucht einzeln, im Umkreis von „spawnRange“ Blöcken zu spawnen, mit jeweils „spawnRange“+5 Versuchen. Nur wenn ein Spawn gelingt, wird „remainingSpawnCount“ verringert (natürlich nur, wenn der Wert positiv ist).\n\nSpawner einrichten\nMit all diesen Informationen sehen wir uns nun an, wie man sie anwendet. Unten im ersten Fenster, das sich beim Klick auf den Spawner öffnet, steht die Spawn-Liste der Entitäten. Wurde der Spawner von Hand gesetzt, steht dort als Standard ein Eintrag für ein Schwein. Du entfernst ihn mit einem Klick auf den Minus-Knopf.\nKlicke auf den Knopf „Entität hinzufügen“, um das Auswahlfenster zu öffnen. Hier wählst du die gewünschte Entität und die Werte Min, Max und Gesamt. Stellst du zum Beispiel Min auf 2, Max auf 4 und Gesamt auf 8, kann der Spawner zwischen 2 und 8 Entitäten spawnen, aber nie mehr als 4. Hat er 8 Entitäten gespawnt, verschwindet er.\nUm die gewünschte Entität zu wählen, klicke auf den Knopf „Auswahl“, der wieder auf Schwein voreingestellt ist. Das Fenster, das sich öffnet, bietet dir jeden Mob an, der im Spiel geladen ist. Ein Klick auf „Erledigt“ führt zurück zum vorherigen Fenster. Du kannst weitere Entitäten in die Liste aufnehmen, aus verschiedenen Mods, aus Vanilla und aus AW, oder sie in Gruppen aufteilen.\nEine Gruppe ist genau das, wonach es klingt: eine Gruppe von Mobs, die gleichzeitig direkt nebeneinander spawnen sollen. Klicke einfach auf den Knopf „Gruppe hinzufügen“, um eine kleine Erweiterung zu öffnen, die genauso funktioniert wie die oben beschriebene Entitätenliste.\nDenk daran: Ist ein Spawner auf einen Mob aus einer Mod eingestellt und diese Mod ist nicht geladen, wird der Spawner zwar geladen, aber da es den Mob im Spiel nicht gibt, verschwindet der Spawner einfach, sobald er aktiviert wird."
+    },
+    {
+      "content_type": "heading",
+      "text": "Bauwerkzeuge und Blöcke",
+      "level": 1
+    },
+    {
+      "content_type": "text",
+      "text": "AW hat einige Bauwerkzeuge, die bei großen Bauvorhaben helfen. Das AW-Team empfiehlt außerdem MCEdit, WorldEdit und Torojimas Build Helper. Auch jede andere Mod mit Bauwerkzeugen sollte zusammen mit AW keine Probleme machen.\nAW fügt außerdem eine Reihe von Zierblöcken hinzu, die deinen Bauten etwas Flair geben"
+    },
+    {
+      "content_type": "heading",
+      "text": "Konstruktionswerkzeug",
+      "level": 2
+    },
+    {
+      "content_type": "item",
+      "name": "ancientwarfare:construction_tool"
+    },
+    {
+      "content_type": "text",
+      "text": "Das Konstruktionswerkzeug hat vier verschiedene Modi: Solid_Fill, Box_Fill, Lake_Fill und Layer_Fill. Du wechselst den Modus, indem du das Werkzeug in der Hand hältst und die Taste Z drückst (Standardbelegung). Um den Modus zu sehen, öffne dein Inventar und fahre mit der Maus über das Werkzeug.\nSolid Fill\nDer Modus Solid Fill ist sehr einfach: Du stellst das Werkzeug auf eine Blockart ein, legst einen Bereich fest und änderst alle Blöcke in diesem Bereich in die eingestellte Blockart. Um die Blockart zu wählen, richte den Rahmen des Werkzeugs auf die gewünschte Blockart und drücke die Taste X (Standardbelegung). Danach legst du den Bereich fest, in der Standardbelegung mit der Taste C für die eine Ecke und der Taste V für die andere. Dann machst du einfach einen Rechtsklick, und alle Blöcke im Bereich werden geändert. Mit der Taste B löschst du den Bereich.\nBox Fill\nBox Fill funktioniert genauso wie Solid Fill, setzt den gewählten Block aber nur an den äußeren Rand des Bereichs und lässt das Innere hohl.\nLake_Fill\nLake Fill ist sehr nützlich, um Wasserbecken zu beseitigen. Rechtsklicke einfach auf eine oberste Wasserschicht, um alle Wasserblöcke durch den gewählten Block zu ersetzen.\nLayer_Fill\nLayer_Fill ist nützlich, um schnell alle Blöcke einer zusammenhängenden Blockschicht auszutauschen. Wähle einfach mit dem Rahmen des Werkzeugs und der Taste X die gewünschte Blockart und rechtsklicke dann auf die Schicht. In einem großen Bereich werden alle Blöcke, die in derselben Schicht liegen und von derselben Art sind wie der angeklickte Block, in diesen Block geändert."
+    },
+    {
+      "content_type": "heading",
+      "text": "Werkzeug zum Bau von Seen",
+      "level": 2
+    },
+    {
+      "content_type": "item",
+      "name": "ancientwarfare:construction_tool_lakes"
+    },
+    {
+      "content_type": "text",
+      "text": "AW hat ein sehr praktisches Werkzeug zum Bau von Seen, das einen Bereich füllt, indem es alle Luftblöcke durch Wasser ersetzt. Aber sei gewarnt: Übe in einer Testwelt, bevor du das Werkzeug benutzt, denn ein Fehler ist schnell passiert. (Dann ist Torojimas Werkzeug zum Entfernen von Wasser sehr nützlich.)\nKlicke mit dem Werkzeug zum Bau von Seen einfach rechts auf die Oberseite des Blocks, über dem das Wasser alle Luftblöcke ersetzen soll. Es füllt ALLE verbundenen Luftblöcke über eine beträchtliche Entfernung, achte also darauf, dass der Bereich, den du füllen willst, VOLLSTÄNDIG umschlossen ist."
+    },
+    {
+      "content_type": "heading",
+      "text": "Bauwerke scannen und bauen",
+      "level": 1
+    },
+    {
+      "content_type": "text",
+      "text": "Jetzt weißt du, wie du mit all dem deine Bauten so gestaltest, wie du sie haben willst. Ancient Warfare bietet dir außerdem die Möglichkeit, deine Bauwerke zu scannen und sie in die Weltgenerierung aufzunehmen oder sie im Überlebensmodus von deinen NPCs bauen zu lassen (siehe den Abschnitt zur Zeichnungsstation weiter unten).\nZuerst sehen wir uns an, wie der Struktur-Scanner als Gegenstand und der Struktur-Scanner als Block benutzt werden. Der Scanner kann nur Würfel und Quader scannen. Wähle also die Ecken des Bauwerks so, dass ihr Umriss das ganze Bauwerk einschließt. Baue an einer dieser Ecken eine 1x1 Blöcke breite Säule aus beliebigem Material bis zur größten Höhe des Bauwerks und achte wieder darauf, dass sie alle Teile einschließt, die dabei sein sollen. AW entfernt bei der Weltgenerierung automatisch überhängende Bäume und andere Dinge, die darüber „schweben“. Entferne den unteren Teil dieser Säule, bevor du mit dem Scannen beginnst."
+    },
+    {
+      "content_type": "text",
+      "text": "Wenn du dieses Bauwerk später ändern und die Vorlage aktualisieren möchtest, setze jetzt den Struktur-Scanner-Block an die Seite des Bauwerksbereichs, auf Höhe des „Bodens“."
+    },
+    {
+      "content_type": "text",
+      "text": "Geh nun mit dem Struktur-Scanner in der Hand zur gegenüberliegenden Ecke deines Bauwerks und hinunter zum tiefsten Block, damit alles Gewünschte eingeschlossen ist. Wenn du auf diesen Block zeigst, erscheint ein weißer Rahmen um ihn, und du kannst „Z“ drücken, um den Scan zu beginnen. Der Rahmen bleibt nun dort stehen, und die Meldung „Erste Position einstellen (1/4)“ erscheint. Flieg jetzt hinauf zur gegenüberliegenden Ecke, dorthin, wo die Säule war. Wenn du auf den oberen Block zeigst, dehnt sich der Rahmen auf den ganzen Bereich aus. Drücke auf diesem Block wieder „Z“, und die Meldung „Zweite Position einstellen (2/4)“ erscheint. Jetzt MUSST du die Blöcke zerstören, die du für diesen oberen Teil der Säule benutzt hast, sonst gehören sie zum Bauwerk und schweben einfach dort."
+    },
+    {
+      "content_type": "text",
+      "text": "Sobald du den zweiten Punkt gesetzt hast, kannst du herumfliegen und anhand des weißen Rahmens prüfen, ob alles Gewünschte eingeschlossen ist. Ein grüner Rahmen erscheint. Er zeigt die „Bodenhöhe“, also das, was das Bauwerk beim Erscheinen als Boden ansieht. Wenn du auf einen Block in dieser Ebene zeigst, erscheint ein grüner Rahmen um diesen Block. Das ist zugleich die „Versatz“-Position. Wenn du ein Bauwerk mit dem Struktur-Generator oder mit einer „Brücken Struktur“ (dem Bauwerk-Block für den Überlebensmodus) erzeugst, entsteht es so, dass dieser Block direkt vor dir liegt. Wenn du mit dem Versatz zufrieden bist, drücke „Z“, und du erhältst die Meldung „Versatz / Ausrichtung einstellen, Rechtsklick auf Verarbeiten (3/4)“."
+    },
+    {
+      "content_type": "text",
+      "text": "Stell dich nun höchstens 10 Blöcke vom Versatzpunkt entfernt hin und klicke mit dem Struktur-Scanner rechts, um eine GUI zu öffnen. Shift-Rechtsklick löscht die Punkte des Scanners. Du kannst den Scanner jetzt auch in den Struktur-Scanner-Block legen, indem du diesen mit Rechtsklick öffnest. Die GUIs von beiden sind im Wesentlichen gleich. Der Block dient nur dazu, den Scanner in einer Bauwelt an einem festen Ort aufzubewahren und die Vorlage des Bauwerks schnell zu aktualisieren."
+    },
+    {
+      "content_type": "text",
+      "text": "In dieser GUI musst du als Erstes einen Namen eingeben, zum Beispiel „RuinGenericSmall“. Ein festes Namensschema ist nützlich, weil du das Bauwerk damit später leichter findest und deine Bauwerke ordnen kannst.\nAls Nächstes kannst du die Option „In das Spiel sofort aufnehmen ?“ ankreuzen oder nicht. Sie bestimmt, ob das Bauwerk in dein laufendes Spiel geladen wird. Bleibt sie leer, wird die Vorlage trotzdem erstellt, erscheint aber nicht in deiner laufenden Sitzung, sondern landet im Ordner „export“ im Ordner „Structure“ innerhalb des AW-Konfigurationsordners.\nJetzt sehen wir uns die Schaltfläche „Prüfung einrichten“ an. Dort legst du fest, wie Bauwerke erscheinen, schaltest die Weltgenerierung ein, erlaubst den Bau im Überlebensmodus und so weiter."
+    },
+    {
+      "content_type": "text",
+      "text": "Oben in dieser GUI siehst du die verschiedenen Generierungsarten: Ground, Underground, Sky, Water, Underwater, Island und Harbor. Ground (Boden) ist die häufigste, du kannst sie also für die meisten Bauwerke stehen lassen.\nDarunter siehst du die Kästchen. Das erste ist „Dynamische Block-Neuzuordnung“. Damit erhält dein Bauwerk Blöcke, die zu dem Biom passen, in dem es erscheint. In einem Birkenwald werden zum Beispiel Eichenstämme durch Birkenstämme ersetzt.\n„Weltgenerierung an“ legt fest, dass das Bauwerk bei der Weltgenerierung erscheinen kann.\nMit dem Kästchen „Überleben“ kann das Bauwerk in der Zeichnungsstation und als „Brücken Struktur“ benutzt werden, mehr dazu in jenem Abschnitt.\nDas Eingabefeld „Randgröße“ bestimmt den Bereich um dein gescanntes Bauwerk, der beim Erscheinen geräumt und eingeebnet wird. Die Randgröße legt einen Streifen zwischen der Kante deines Bauwerks und der Welt fest, in der es erscheint. Dieser Streifen wird angepasst, damit das Bauwerk gut in der Landschaft sitzt. Außerdem werden dort Bäume, Laub und andere Objekte entfernt.  Mit einem sehr großen Rand findet das Bauwerk schwerer einen Platz. Ganz ohne Rand fügt sich ein Bauwerk vielleicht leichter in Wälder ein, hat dann aber an seinem Fuß womöglich scharfe Kanten, wo es nicht sauber an den Boden anschließt.\nHinweis: Für die folgenden Optionen ist es wichtig zu verstehen, dass AW beim Platzieren von Bauwerken von der Oberkante der Welt nach unten sucht, bis zum ersten festen Bodenblock, auf dem gebaut werden kann.\n„Max. Füllung“ füllt die Luft unter dem Bauwerk auf, damit Bauwerke nicht an Hängen in der Luft hängen. „Max. Füllung“ arbeitet so: Die Bodenhöhe an der Position des Bauwerks plus die maximale Füllung ergibt die Y-Höhe, von der aus nach unten gezählt wird. Mit dem Wert „0“ versucht das Bauwerk zum Beispiel immer, auf Meereshöhe zu erscheinen.\n„Min Doppelte Entfernung“ legt fest, wie weit entfernt dasselbe Bauwerk frühestens noch einmal erscheinen kann. So stehen nicht zu viele gleiche Bauwerke nebeneinander. Dieser Wert gehört zur Vorlage. Unabhängig davon hält der Konfigurationswert structure_min_distance (Standard 48) ein generiertes Bauwerk so viele Blöcke von jedem bestehenden Bauwerk entfernt.\n„Max. Einebnung“ bestimmt, wie weit nach unten oder oben Blöcke an der Unterseite des Bauwerks gesetzt werden dürfen. Der Wert regelt, wie stark der Platz eingeebnet werden darf, damit das Bauwerk erscheinen kann. Steht er zum Beispiel auf 3 und trifft die Platzierung an der Unterseite des Bauwerks auf etwas, das mehr als 3 Blöcke höher oder tiefer liegt als der Block, bei dem die Prüfung begann, dann schlägt die Platzierung fehl und das Bauwerk kann nicht erscheinen. Ein höherer Wert, etwa 18 bis 20, erlaubt das Erscheinen in hügeligem Gelände.\nMit „Einzigartig“ erscheint dieses Bauwerk nur EINMAL pro Welt.\nDie Zahl bei „Auswahlgewicht“ wird mit den Gewichten aller anderen Bauwerke verglichen, die in denselben Biomen erscheinen können. Je höher die Zahl, desto größer die Chance, dass es erscheint.\nDer „Clusterwert“ bestimmt das Gewicht für die mögliche Häufung mit anderen Bauwerken, die in der Nähe erscheinen. Wenn AW im Spiel ein neues Bauwerk erzeugen will, zählt es die Werte der Bauwerke zusammen, die in benachbarten Chunks schon stehen (der Radius ist in der Weltgenerierungs-Konfiguration einstellbar), und überschreitet den in der Konfigurationsdatei festgelegten höchsten „Cluster“-Gesamtwert nicht. Der Clusterwert einer neuen Vorlage ist 1.\n„Blöcke erhalten“ bedeutet, dass beim Erscheinen deines Bauwerks die Boden- und Pflanzenblöcke der Welt nicht entfernt werden, sondern sich überall dort mit den Blöcken deines Bauwerks mischen, wo dein Bauwerk einen „Luft“-Block hat. Damit kannst du Ruinen ohne eigenen Boden erstellen und beim Scannen eine gedachte Bodenhöhe festlegen, ohne dass im Modell Boden vorhanden ist. So werden sie auf der gewählten Bodenhöhe ganz natürlich in den Boden eingebettet, ohne dass das Gelände darunter gelöscht oder eingeebnet wird oder Bäume und Büsche entfernt werden, und die Ruinen sehen sehr natürlich aus.\nWenn alles nach deinem Wunsch eingestellt ist, klicke oben rechts auf die Schaltfläche „Erledigt“. Damit kehrst du zur Haupt-GUI zurück.\nAls Nächstes sehen wir uns die GUI zur Biomauswahl an. "
+    },
+    {
+      "content_type": "text",
+      "text": "Der größte Teil dieser GUI ist eine sehr lange Liste. Sie enthält jedes Biom deiner Installation, auch alle Mod-Biome, die gerade im Spiel geladen sind. Wenn du das Kästchen „Biome Weiße Liste ?“ ankreuzt, kannst du einzelne Biome auswählen, indem du durch die Liste blätterst oder sie über die Suchleiste darüber suchst. Ohne Häkchen erscheint dieses Bauwerk in JEDEM möglichen Biom. Wenn du die gewünschten Biome ausgewählt hast, klicke oben rechts auf „Erledigt“. Damit kehrst du zur Haupt-GUI zurück.\nJetzt sehen wir uns die GUI zur Dimensionsauswahl an."
+    },
+    {
+      "content_type": "text",
+      "text": "In dieser GUI wählst du die Dimensionen, in denen das Bauwerk erscheinen soll. Soll dein Bauwerk nur in der Oberwelt erscheinen, überspringe diesen Abschnitt einfach. Andernfalls gib 0 für die Oberwelt, -1 für den Nether oder 1 für das Ende ein und klicke auf das Feld „+“. Damit kommt die Dimension in die Liste darunter. Andere Dimensionen können nicht hinzugefügt werden. Füge so viele hinzu, wie du möchtest, und klicke dann auf „Erledigt“. Damit kehrst du zur Haupt-GUI zurück. Als Nächstes sehen wir uns die GUI zur Mod-Auswahl an."
+    },
+    {
+      "content_type": "text",
+      "text": "In dieser GUI gibst du an, welche Mods nötig sind, damit dieses Bauwerk richtig funktioniert. Tippe einfach den Namen der Mod in die Leiste und klicke auf „+“. Damit kommt sie in die Liste darunter. Klicke auf einen Eintrag, um ihn zu entfernen. Füge so viele hinzu wie nötig und klicke dann auf „Erledigt“. Damit kehrst du zur Haupt-GUI zurück.\nJetzt haben wir alle Optionen besprochen. Wenn du sie nach deinem Wunsch eingestellt hast, klicke auf „Export“, um das Bauwerk fertigzustellen. Es ist dann im Spiel vorhanden, falls du das Kästchen „In das Spiel sofort aufnehmen ?“ angekreuzt hast. Mit dem Struktur-Generator kannst du dir dein Bauwerk ansehen, mehr dazu in dessen Abschnitt. Wenn du den Struktur-Scanner-Block benutzt, kannst du dein Bauwerk ändern und dann wieder auf „Export“ klicken, um die Änderungen in die Vorlage zu übernehmen. Wenn du etwas geändert hast und das Bauwerk wieder so haben willst, wie es in der Vorlage steht, klicke auf „Laden“."
+    },
+    {
+      "content_type": "heading",
+      "text": "Struktur-Generator",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "Mit dem Struktur-Generator kann jeder im Kreativmodus ein beliebiges Bauwerk augenblicklich erzeugen. Er funktioniert ganz einfach: Öffne mit Rechtsklick die GUI, wähle in der Liste das gewünschte Bauwerk und klicke dann auf „Erledigt“, um die GUI zu schließen. Bei längeren Listen findest du das Bauwerk über die Suchleiste. Am rechten Rand der GUI zeigen Bauwerke, die für den Bau im Überlebensmodus freigegeben sind, die benötigten Gegenstände an."
+    },
+    {
+      "content_type": "text",
+      "text": "Wenn du den Struktur-Generator in der Hand hältst und auf einen beliebigen Block zeigst, erscheint eine Vorschau des gewählten Bauwerks. Bei größeren Bauwerken kann das zu Rucklern führen. Halte den Gegenstand dann beim Bewegen möglichst nicht in der Hand. Wenn du mit Shift-Rechtsklick einen Block auswählst, wird dieser Block zum Setzpunkt, und die Vorschau bleibt an diesem Punkt. Du kannst jetzt herumfliegen und dir ansehen, wie das Bauwerk nach dem Setzen aussehen wird. Mit der Taste „Z“ setzt du das Bauwerk, und es erscheint sofort. Das lässt sich NICHT rückgängig machen. Achte deshalb darauf, dass der Setzpunkt an der richtigen Stelle liegt."
+    },
+    {
+      "content_type": "heading",
+      "text": "Zeichnungsstation und Brücken Struktur",
+      "level": 2
+    },
+    {
+      "content_type": "text",
+      "text": "In der Zeichnungsstation entsteht die „Brücken Struktur“ (der Bauwerk-Block für den Überlebensmodus), an der Handwerker arbeiten können, um das Bauwerk zu errichten. Öffne mit Rechtsklick ihre GUI. Sie hat drei Reiter. Im Reiter „Bauwerke“ wählst du das Bauwerk: Die Liste enthält nur Bauwerke mit der Markierung „Überleben“. Im Reiter „Zeichnen“ drückst du „Start“ und legst die benötigten Gegenstände in die 27 Slots der Eingabe. Der Reiter „Bedarf“ listet auf, was noch fehlt. Sobald alle benötigten Gegenstände geliefert sind, wird eine „Brücken Struktur“ ausgegeben."
+    },
+    {
+      "content_type": "text",
+      "text": "Sobald du den Block „Brücken Struktur“ hast, bring ihn einfach dorthin, wo das Bauwerk stehen soll, setze ihn und lass Handwerker daran arbeiten. Der Spieler kann auch selbst mit einem Hammer daran arbeiten. Der Block räumt zuerst die Blöcke weg, die seinem Bau im Weg stehen, und beginnt dann mit dem Bau. "
+    },
+    {
+      "content_type": "heading",
+      "text": "WorldGen-Struktur Baumeister und Werkzeug zum sofortigen Städtebau",
+      "level": 2
+    },
+    {
+      "content_type": "item",
+      "name": "ancientwarfare:structure_builder_world_gen"
+    },
+    {
+      "content_type": "text",
+      "text": "Der WorldGen-Struktur Baumeister funktioniert ganz ähnlich wie der Struktur-Generator, zeigt aber keine Vorschau und erzeugt das gewählte Bauwerk genau so, wie es die Weltgenerierung tun würde. Wenn also nach den Regeln der Weltgenerierung nicht genug Platz für das Bauwerk ist, erscheint es nicht.\nDas Werkzeug zum sofortigen Städtebau dient dazu, Städte sofort zu erzeugen. Du kannst wählen, welche Art von Stadt erscheinen soll, und ihre Länge und Breite in Chunks einstellen."
+    }
+  ]
+}

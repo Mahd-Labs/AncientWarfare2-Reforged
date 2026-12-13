@@ -1,6 +1,7 @@
 package net.shadowmage.ancientwarfare.npc.trade;
 
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 
 import java.util.Iterator;
@@ -43,6 +44,15 @@ public final class FactionTradeList extends TradeList<FactionTrade> {
 				it.remove();
 			}
 		}
+	}
+
+	/*
+	 * removes every trade that has this item among its outputs, returns how many were removed.
+	 */
+	public int removeTradesWithOutput(Item item) {
+		int before = points.size();
+		points.removeIf(t -> t.getOutput().stream().anyMatch(s -> s.is(item)));
+		return before - points.size();
 	}
 
 	public boolean performTrade(Player player, int tradeNum) {
