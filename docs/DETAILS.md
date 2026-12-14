@@ -14,8 +14,11 @@ The longer notes behind [README.md](../README.md).
 ## What is in, and what is not
 
 In: worksites and torque power, the warehouse, NPCs with orders (workers, soldiers, couriers, traders, priests,
-bards, siege engineers), factions and their NPCs, research, structure scanning and building, world-generated
-structures and towns with the bundled template pack, stationary siege weapons with NPC crews.
+bards, siege engineers), factions and their NPCs, structure scanning and building, world-generated structures and
+towns with the bundled template pack, stationary siege weapons with NPC crews.
+
+Removed in 2.0: research. No item needs it, and the research book, the research station, the quills and the research
+notes have no function.
 
 Not ported from 1.12: mobile siege weapons, boats, the battering ram, the chest cart, vehicle upgrades and vehicle
 armour.
