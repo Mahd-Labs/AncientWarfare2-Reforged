@@ -8,12 +8,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import com.google.common.collect.AbstractIterator;
 import net.shadowmage.ancientwarfare.core.util.BlockTools;
 
-import java.util.ArrayList;
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -49,27 +49,57 @@ public class DefaultTreeScanner implements ITreeScanner {
 
 	@Override
 	public ITree scanTree(Level level, BlockPos pos, BlockPos minPos, BlockPos maxPos) {
-		HorizontalAABB trunkBounds = new HorizontalAABB(pos);
+		Scan scan = startScan(level, pos, minPos, maxPos);
+		while (scan.step()) {
+			//the whole tree at once
+		}
+		return scan.getTree();
+	}
 
-		if (!isTrunk(level.getBlockState(pos))) {
-			return Tree.EMPTY;
+	/* the scan of scanTree in steps (one tree block and its neighbours each), for a caller that spreads it over ticks */
+	public Scan startScan(Level level, BlockPos pos, BlockPos minPos, BlockPos maxPos) {
+		return new Scan(level, pos, minPos, maxPos);
+	}
+
+	public final class Scan {
+		private final Level level;
+		private final BlockPos minPos;
+		private final BlockPos maxPos;
+		private final HorizontalAABB trunkBounds;
+		private final Deque<BlockPos> openList = new ArrayDeque<>();
+		private final Set<BlockPos> alreadyScanned = new HashSet<>();
+		private final Tree tree;
+
+		private Scan(Level level, BlockPos pos, BlockPos minPos, BlockPos maxPos) {
+			this.level = level;
+			this.minPos = minPos;
+			this.maxPos = maxPos;
+			trunkBounds = new HorizontalAABB(pos);
+			if (!isTrunk(level.getBlockState(pos))) {
+				tree = Tree.EMPTY;
+				return;
+			}
+			tree = new Tree(pos);
+			openList.add(pos);
+			alreadyScanned.add(pos);
 		}
 
-		List<BlockPos> openList = new ArrayList<>();
-		Set<BlockPos> alreadyScanned = new HashSet<>();
-		openList.add(pos);
-		alreadyScanned.add(pos);
-
-		Tree tree = new Tree(pos);
-		while (!openList.isEmpty()) {
-			BlockPos current = openList.remove(0);
+		/* looks around one block; false once nothing is left */
+		public boolean step() {
+			BlockPos current = openList.poll();
+			if (current == null) {
+				return false;
+			}
 			Set<BlockPos> toScan = nextPositionGetter.getPositionsToScan(current).filter(p -> !alreadyScanned.contains(p))
 					.collect(Collectors.toCollection(LinkedHashSet::new));
 			openList.addAll(addTreeBlocks(toScan, level, tree, trunkBounds, minPos, maxPos));
 			alreadyScanned.addAll(toScan);
+			return true;
 		}
 
-		return tree;
+		public ITree getTree() {
+			return tree;
+		}
 	}
 
 	private Collection<? extends BlockPos> addTreeBlocks(Set<BlockPos> toScan, Level level, Tree tree, HorizontalAABB trunkBounds, BlockPos minPos, BlockPos maxPos) {

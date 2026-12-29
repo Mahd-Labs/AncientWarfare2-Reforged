@@ -31,9 +31,14 @@ public class StructureBuilderWorldGen extends StructureBuilder {
 
 	//budgeted placement: the chunk ticket of the build also covers the trees the validator clears around the structure,
 	//the blend border (at most 8) and the slope cut (at most 5 rings at the default overhead limit, see StructureValidatorGround)
+	//A block changed at the outermost place tells its neighbours, and those may look further: the terrain plan reads one
+	//block outside, a redstone signal (other mods ask for one on every change) two or three. A chunk that is not there
+	//would be generated on the server thread, so NEIGHBOUR_REACH more blocks are held
+	public static final int NEIGHBOUR_REACH = 3;
+
 	@Override
 	public int getChunkMargin() {
-		return Math.max(super.getChunkMargin(), 10);
+		return Math.max(super.getChunkMargin(), 10) + NEIGHBOUR_REACH;
 	}
 
 }

@@ -3,6 +3,7 @@ package net.shadowmage.ancientwarfare.structure.template.build.validation;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -30,8 +31,8 @@ public class StructureValidatorGround extends StructureValidator {
 	}
 
 	@Override
-	public boolean shouldIncludeForSelection(Level world, int x, int y, int z, Direction face, StructureTemplate template) {
-		BlockState state = world.getBlockState(new BlockPos(x, y - 1, z));
+	public boolean shouldIncludeForSelection(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template) {
+		BlockState state = terrain.getBlockState(new BlockPos(x, y - 1, z));
 		Block block = state.getBlock();
 		if (!AWStructureStatics.isValidTargetBlock(state)) {
 			//noinspection ConstantConditions
@@ -47,7 +48,7 @@ public class StructureValidatorGround extends StructureValidator {
 	}
 
 	@Override
-	public boolean validatePlacement(Level world, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
+	public boolean validatePlacement(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
 		if (y - template.offset.getY() <= world.getMinBuildHeight()) { //1.12: <= 0
 			WorldGenStatistics.addStructurePlacementRejection(template.name, PlacementRejectionReason.TOO_SHALLOW_GROUND);
 			WorldGenDetailedLogHelper.log("Ground isn't deep enough for the structure \"{}\" required: {}, found: {}", () -> template.name, () -> Math.abs(bb.min.getY()), () -> y);
@@ -62,13 +63,13 @@ public class StructureValidatorGround extends StructureValidator {
 
 		int minY = getMinY(template, bb);
 		int maxY = getMaxY(template, bb);
-		boolean ret = validateBorderBlocks(world, bb, minY, maxY, false);
+		boolean ret = validateBorderBlocks(world, terrain, bb, minY, maxY, false);
 		if (!ret) {
 			WorldGenStatistics.addStructurePlacementRejection(template.name, PlacementRejectionReason.INVALID_BORDER_HEIGHT_OR_BIOME);
 			return false;
 		}
 		if (!isPreserveBlocks()) {
-			Optional<PlacementRejectionReason> refused = sampledColumnsWithinLimits(world, x, z, bb, AWStructureStatics.structureMaxUnderfillDepth, AWStructureStatics.structureMaxOverhead);
+			Optional<PlacementRejectionReason> refused = sampledColumnsWithinLimits(world, terrain, x, z, bb, AWStructureStatics.structureMaxUnderfillDepth, AWStructureStatics.structureMaxOverhead);
 			if (refused.isPresent()) {
 				WorldGenStatistics.addStructurePlacementRejection(template.name, refused.get());
 				return false;
@@ -94,7 +95,7 @@ public class StructureValidatorGround extends StructureValidator {
 	 * its surface) above bb.max.y. More than maxOverhead refuses the site (structure_max_overhead, 0 = no limit), as the
 	 * slope cut of preGeneration only reaches that high.
 	 */
-	Optional<PlacementRejectionReason> sampledColumnsWithinLimits(Level world, int spawnX, int spawnZ, StructureBB bb, int maxDepth, int maxOverhead) {
+	Optional<PlacementRejectionReason> sampledColumnsWithinLimits(Level world, BlockGetter terrain, int spawnX, int spawnZ, StructureBB bb, int maxDepth, int maxOverhead) {
 		if (maxDepth <= 0 && maxOverhead <= 0) {
 			return Optional.empty();
 		}
@@ -120,7 +121,7 @@ public class StructureValidatorGround extends StructureValidator {
 			if (!ringChunk && !spawnChunk && world.getChunkSource().getChunkNow(cx, cz) == null) {
 				continue; //a chunk that is not there yet: never loaded or generated for this check
 			}
-			int ground = WorldStructureGenerator.getTargetY(world, x, z, false);
+			int ground = WorldStructureGenerator.getTargetY(terrain, x, z, false);
 			int depth = bb.min.getY() - 1 - ground;
 			if (maxDepth > 0 && depth > maxDepth) {
 				WorldGenDetailedLogHelper.log("Rejected for underfill depth {} (limit {}) at: x {} y {} z {}", () -> depth, () -> maxDepth, () -> x, () -> ground, () -> z);
@@ -187,7 +188,7 @@ public class StructureValidatorGround extends StructureValidator {
 			matrix.apply(world, pos -> handleClearAction(world, pos, template, bb));
 		}
 		if (AWStructureStatics.structureMaxOverhead > 0) {
-			slopeCutPositions(template, bb, plan).forEach(p -> handleCutAction(world, p, template, bb));
+			slopeCutPositions(template, bb, plan).forEach(p -> handleCutAction(world, p, () -> handleClearAction(world, p, template, bb)));
 			retopCutColumns(world, bb, plan);
 		} else {
 			clearAboveBB(world, template, bb);
@@ -242,19 +243,21 @@ public class StructureValidatorGround extends StructureValidator {
 			int[] borderSize = new int[1];
 			SmoothingMatrix[] matrix = new SmoothingMatrix[1];
 			TerrainPlan[] plan = new TerrainPlan[1];
+			TreeClearing trees = new TreeClearing(world, bb);
+			steps.withPending(trees);
 			steps.then(() -> borderSize[0] = planned ? blendBorder(world, bb, template) : getBorderSize());
 			steps.thenSteps(() -> borderSize[0] > 0 ? SmoothingMatrixBuilder.buildSteps(world, bb, borderSize[0], bb.min.getY() + template.getOffset().getY() - 1,
 					p -> getStateFromTemplate(template, bb, turns, p), m -> matrix[0] = m) : new net.shadowmage.ancientwarfare.structure.template.build.ResumableSteps());
 			if (planned) {
 				steps.then(() -> plan[0] = TerrainPlan.of(world, bb, matrix[0], cutRings(), CUT_HEADROOM, (x, z) -> templateTop(template, bb, turns, x, z), getBorderSize()));
 			}
-			steps.thenSteps(() -> matrix[0] != null ? matrix[0].applySteps(world, p -> handleClearAction(world, p, template, bb)) : new net.shadowmage.ancientwarfare.structure.template.build.ResumableSteps());
+			steps.thenSteps(() -> matrix[0] != null ? matrix[0].applySteps(world, p -> clearOrQueueTree(world, p, template, bb, trees), trees) : new net.shadowmage.ancientwarfare.structure.template.build.ResumableSteps());
 			if (planned && AWStructureStatics.structureMaxOverhead > 0) {
-				steps.thenEach(() -> slopeCutPositions(template, bb, plan[0]), p -> () -> handleCutAction(world, p, template, bb), 32);
+				steps.thenEach(() -> slopeCutPositions(template, bb, plan[0]), p -> () -> handleCutAction(world, p, () -> clearOrQueueTree(world, p, template, bb, trees)), 32);
 				steps.then(() -> retopCutColumns(world, bb, plan[0]));
 			} else {
 				steps.thenEach(() -> BlockTools.getAllInBoxTopDown(bb.min.offset(0, bb.max.getY() - bb.min.getY() + 1, 0), bb.max.offset(0, 50 + getMaxLeveling(), 0)),
-						p -> () -> handleClearAction(world, p, template, bb), 32);
+						p -> () -> clearOrQueueTree(world, p, template, bb, trees), 32);
 			}
 			steps.thenList(() -> prePlacementUnderfillUnits(world, bb), 1);
 		}
@@ -390,7 +393,7 @@ public class StructureValidatorGround extends StructureValidator {
 	}
 
 	/* a cut block that touches a fluid stays as a dam: no water or lava is opened into the cut */
-	private void handleCutAction(Level world, BlockPos pos, StructureTemplate template, StructureBB bb) {
+	private void handleCutAction(Level world, BlockPos pos, Runnable clear) {
 		BlockState state = world.getBlockState(pos);
 		if (state.isAir()) {
 			return;
@@ -403,7 +406,16 @@ public class StructureValidatorGround extends StructureValidator {
 				return;
 			}
 		}
-		handleClearAction(world, pos, template, bb);
+		clear.run();
+	}
+
+	/* budgeted placement: handleClearAction, but the tree of a log is left to trees (cleared before the next unit) */
+	private void clearOrQueueTree(Level world, BlockPos pos, StructureTemplate template, StructureBB bb, TreeClearing trees) {
+		if (world.getBlockState(pos).is(net.minecraft.tags.BlockTags.LOGS)) {
+			trees.add(pos);
+		} else {
+			handleClearAction(world, pos, template, bb);
+		}
 	}
 
 	private void clearAboveBB(Level world, StructureTemplate template, StructureBB bb) {

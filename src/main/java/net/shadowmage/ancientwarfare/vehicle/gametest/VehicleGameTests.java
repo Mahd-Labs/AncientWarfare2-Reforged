@@ -398,8 +398,9 @@ public class VehicleGameTests {
 		List<Impact> impacts;
 
 		/* number of ground blocks (the layer the weapon stands on) within r blocks of the impact that are now air */
+		/* the explosion sets about every third broken block on fire: that is a broken block too */
 		int brokenGroundBlocks(Impact impact, int r) {
-			return count(impact, r, -1, Blocks.AIR);
+			return count(impact, r, -1, Blocks.AIR) + count(impact, r, -1, Blocks.FIRE);
 		}
 
 		int count(Impact impact, int r, int dy, net.minecraft.world.level.block.Block block) {

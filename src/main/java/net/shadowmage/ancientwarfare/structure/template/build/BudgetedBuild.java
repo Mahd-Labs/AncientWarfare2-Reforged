@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import net.shadowmage.ancientwarfare.structure.AncientWarfareStructure;
+import net.shadowmage.ancientwarfare.structure.config.AWStructureStatics;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -14,7 +15,8 @@ import java.util.List;
  * Improvement (not baseline, budgeted_placement): one structure that is placed over several server ticks.
  * - Holds a chunk ticket of its own (ticket level FULL, no ticking) on every chunk of the bounding box plus the
  *   template's border, from the first call until the build is complete or has failed; nothing more.
- * - Waits up to CHUNK_WAIT_TICKS for those chunks to load in the background before the first block is placed
+ * - Waits up to CHUNK_WAIT_TICKS (background_attempt_chunks: BACKGROUND_WAIT_TICKS, what is missing then would be
+ *   generated on the server thread) for those chunks to load in the background before the first block is placed
  *   (1.12 / the instant path generate missing chunks synchronously inside the build tick).
  * - Then StructureBuilder.constructUntil, which places the positions in the order of instantConstruction.
  * before / after run around the blocks like the code around instantConstruction at the call site.
@@ -23,6 +25,7 @@ import java.util.List;
 public final class BudgetedBuild {
 	private static final TicketType<ChunkPos> TICKET = TicketType.create("ancientwarfare_structure_build", Comparator.comparingLong(ChunkPos::toLong));
 	static final int CHUNK_WAIT_TICKS = 200;
+	static final int BACKGROUND_WAIT_TICKS = 2400;
 
 	private final StructureBuilder builder;
 	@Nullable
@@ -103,7 +106,7 @@ public final class BudgetedBuild {
 				addTickets();
 			}
 			if (!started) {
-				if (!unlimited && waitedTicks < CHUNK_WAIT_TICKS && !allChunksLoaded()) {
+				if (!unlimited && waitedTicks < (AWStructureStatics.backgroundAttemptChunks ? BACKGROUND_WAIT_TICKS : CHUNK_WAIT_TICKS) && !allChunksLoaded()) {
 					waitedTicks++;
 					return false;
 				}

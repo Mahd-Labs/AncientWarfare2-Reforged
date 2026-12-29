@@ -11,6 +11,7 @@ import net.shadowmage.ancientwarfare.AncientWarfare;
 import net.shadowmage.ancientwarfare.core.gamedata.AWGameData;
 import net.shadowmage.ancientwarfare.npc.init.AWNPCBlocks;
 import net.shadowmage.ancientwarfare.structure.config.AWStructureStatics;
+import net.shadowmage.ancientwarfare.structure.town.capital.CapitalBuilds;
 import net.shadowmage.ancientwarfare.structure.gamedata.StructureEntry;
 import net.shadowmage.ancientwarfare.structure.gamedata.StructureMap;
 import net.shadowmage.ancientwarfare.structure.gamedata.TownMap;
@@ -96,6 +97,7 @@ public class CapitalBuildGameTests {
 		startPlan(helper, level, sx, sz);
 		CapitalPlanner.Entry[] target = new CapitalPlanner.Entry[1];
 		String[] verdict = new String[1];
+		int[] heights = new int[1];
 		helper.succeedWhen(() -> {
 			if (verdict[0] != null) {
 				throw new GameTestAssertException(verdict[0]);
@@ -109,6 +111,8 @@ public class CapitalBuildGameTests {
 						done = true;
 						stop(verdict, "no faction was planned");
 					}
+					net.shadowmage.ancientwarfare.structure.town.TownPlacementValidator.clearEstimates(); //none is known by chance
+					heights[0] = CapitalBuilds.INSTANCE.heightsAtStart;
 					level.getChunk(Math.floorDiv(target[0].x(), 16), Math.floorDiv(target[0].z(), 16)); //the centre chunk, new
 					throw new GameTestAssertException("the centre chunk was generated, the build waits");
 				}
@@ -118,6 +122,10 @@ public class CapitalBuildGameTests {
 					throw new GameTestAssertException("the " + e.faction().name() + " capital has not started");
 				}
 				done = true;
+				//Improvement (background_attempt_chunks): the heights around the town area come from the background threads
+				if (AWStructureStatics.backgroundAttemptChunks && CapitalBuilds.INSTANCE.heightsAtStart != heights[0]) {
+					stop(verdict, (CapitalBuilds.INSTANCE.heightsAtStart - heights[0]) + " ground heights were computed on the server thread at the start");
+				}
 				if (now.state() != CapitalPlanner.State.BUILT || now.x() != e.x() || now.z() != e.z()) {
 					stop(verdict, "the " + e.faction().name() + " entry is " + now.state() + " at " + now.x() + " " + now.z() + ", not BUILT at " + e.x() + " " + e.z());
 				}

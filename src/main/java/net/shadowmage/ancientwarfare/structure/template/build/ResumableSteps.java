@@ -20,8 +20,26 @@ public final class ResumableSteps {
 	private final Deque<Phase> phases = new ArrayDeque<>();
 	private Phase current;
 	private long units;
+	private PendingWork pending;
 
 	private record Phase(Supplier<Iterator<Runnable>> supplier, int checkEvery, Iterator<Runnable>[] holder) {
+	}
+
+	/*
+	 * work a unit leaves behind that is too long for the unit itself (clearing a large tree): it is worked off under the same
+	 * deadline before the next unit runs, so the order of the changes stays that of the original code. Nested steps whose
+	 * units add to it need it too.
+	 */
+	public interface PendingWork {
+		boolean isEmpty();
+
+		/* true once nothing is left; works at least one piece per call, unlimited = all of it now */
+		boolean work(long deadlineNanos, boolean unlimited);
+	}
+
+	public ResumableSteps withPending(@javax.annotation.Nullable PendingWork pending) {
+		this.pending = pending;
+		return this;
 	}
 
 	public static ResumableSteps of(Runnable unit) {
@@ -90,6 +108,9 @@ public final class ResumableSteps {
 	public boolean run(long deadlineNanos, boolean unlimited) {
 		int count = 0;
 		while (true) {
+			if (pending != null && !pending.isEmpty() && !pending.work(deadlineNanos, unlimited)) {
+				return false;
+			}
 			if (current == null) {
 				current = phases.poll();
 				if (current == null) {

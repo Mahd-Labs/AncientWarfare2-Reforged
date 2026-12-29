@@ -3,8 +3,8 @@
 <img src="docs/img/logo-banner.png" alt="Ancient Warfare 2: Reforged" width="640">
 
 An unofficial port of the Minecraft mod Ancient Warfare 2 (2.7.0 for Minecraft 1.12.2, by Shadowmage, P3pp3rF1y and
-contributors) to Minecraft 1.21.1 on NeoForge. It is not made or endorsed by the original authors. Status: 2.0.0,
-the 2.0 redesign, is the stable release. 1.0.1 is the previous one. Keep backups of worlds you care about.
+contributors) to Minecraft 1.21.1 on NeoForge. It is not made or endorsed by the original authors. Status: 2.0.1,
+the 2.0 redesign with fixes, is the stable release. 2.0.0 is the previous one. Keep backups of worlds you care about.
 
 ## 2.0: a redesigned progression
 
@@ -34,6 +34,8 @@ The 2.0 line changes how the mod progresses, so that working NPCs come first:
   tree farm shears, fish farm treasure, and windmills that vanished while on screen (flywheels and waterwheels got the
   same fix, not yet seen in a client). The research station and book can no longer be crafted, traders no longer sell
   the book. A new logo.
+- **New in 2.0.1:** fixes for freezes of several seconds while exploring new land, less lag when structures, towns and
+  capitals are placed, and leaving a world no longer hangs on structures that still look for a place.
 - **A world opened in 2.0 cannot go back to 1.0.x.** Back it up first.
 
 What 2.0 is for a player coming from 1.0.1, how to upgrade, and the known limits: [docs/RELEASE-NOTES-2.0.0.md](docs/RELEASE-NOTES-2.0.0.md).

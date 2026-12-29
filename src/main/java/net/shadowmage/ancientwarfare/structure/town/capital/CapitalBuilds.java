@@ -12,6 +12,7 @@ import net.shadowmage.ancientwarfare.structure.gamedata.StructureEntry;
 import net.shadowmage.ancientwarfare.structure.gamedata.StructureMap;
 import net.shadowmage.ancientwarfare.structure.template.build.StructureBB;
 import net.shadowmage.ancientwarfare.structure.template.build.StructurePlacementQueue;
+import net.shadowmage.ancientwarfare.structure.town.TownEstimatePrefetch;
 import net.shadowmage.ancientwarfare.structure.town.TownPlacementValidator;
 import net.shadowmage.ancientwarfare.structure.town.TownTemplate;
 import net.shadowmage.ancientwarfare.structure.town.TownTemplateManager;
@@ -76,9 +77,13 @@ public final class CapitalBuilds {
 
 	private final Map<String, Pending> queue = new LinkedHashMap<>();
 	private final Map<String, Building> building = new LinkedHashMap<>();
+	//background_attempt_chunks: the ground heights just outside the town area, before a build starts
+	private final TownEstimatePrefetch borderHeights = new TownEstimatePrefetch();
 	private long ticks;
 	//diagnostics
 	public int buildsStarted;
+	/* ground heights computed on the server thread while a build started */
+	public int heightsAtStart;
 	public int buildsFinished;
 	public final List<String> refusals = new ArrayList<>();
 
@@ -148,6 +153,7 @@ public final class CapitalBuilds {
 		building.clear();
 		buckets.clear();
 		refusals.clear();
+		borderHeights.shutdown();
 	}
 
 	/* the planned entry whose square holds the chunk, or null */
@@ -479,7 +485,15 @@ public final class CapitalBuilds {
 				}
 				continue;
 			}
+			if (net.shadowmage.ancientwarfare.structure.config.AWStructureStatics.backgroundAttemptChunks) {
+				int[] a = townArea(p.entry);
+				if (!borderHeights.borderReady(p.level, a[0] >> 4, a[1] >> 4, (a[2] >> 4) - 1, (a[3] >> 4) - 1)) {
+					continue; //commandArea reads these heights, up to 0.6 s of work on the server thread in a large mod pack
+				}
+			}
+			int before = TownPlacementValidator.estimatesComputed;
 			start(p);
+			heightsAtStart += TownPlacementValidator.estimatesComputed - before;
 		}
 	}
 

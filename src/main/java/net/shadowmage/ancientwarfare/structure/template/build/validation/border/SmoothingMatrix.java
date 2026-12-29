@@ -10,8 +10,11 @@ import net.shadowmage.ancientwarfare.structure.template.build.validation.border.
 import net.shadowmage.ancientwarfare.structure.template.build.validation.border.points.SmoothingPoint;
 import net.shadowmage.ancientwarfare.structure.worldgen.WorldStructureGenerator;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
@@ -111,7 +114,8 @@ public class SmoothingMatrix {
 
 	private void addTypePoint(PointType type, SmoothingPoint point) {
 		if (!typePoints.containsKey(type)) {
-			typePoints.put(type, new HashSet<>());
+			//in the order they were added: the points have no hash of their own, so the site came out a little different every time
+			typePoints.put(type, new java.util.LinkedHashSet<>());
 		}
 		typePoints.get(type).add(point);
 	}
@@ -133,15 +137,18 @@ public class SmoothingMatrix {
 
 	/*
 	 * Improvement (not baseline, budgeted_placement): apply above as resumable steps, the same three loops in the same
-	 * order (one unit per point / chunk corner). apply is unchanged and stays the 1.12 path.
+	 * order (one unit per point / chunk corner; a point that is cut down has one unit per cleared block, and pending is worked
+	 * off after each, see ResumableSteps.PendingWork). apply is unchanged and stays the 1.12 path.
 	 */
 	public net.shadowmage.ancientwarfare.structure.template.build.ResumableSteps applySteps(Level world, Consumer<BlockPos> handleClearing) {
+		return applySteps(world, handleClearing, null);
+	}
+
+	public net.shadowmage.ancientwarfare.structure.template.build.ResumableSteps applySteps(Level world, Consumer<BlockPos> handleClearing, @javax.annotation.Nullable net.shadowmage.ancientwarfare.structure.template.build.ResumableSteps.PendingWork pending) {
 		Set<BlockPos> chunkPoints = new HashSet<>();
 		return new net.shadowmage.ancientwarfare.structure.template.build.ResumableSteps()
-				.thenEach(() -> typePoints.get(PointType.SMOOTHED_BORDER), point -> () -> {
-					levelTerrain(world, point, handleClearing);
-					chunkPoints.add(new BlockPos(getChunkCornerCoord(point.getSmoothedPos().getX()), 0, getChunkCornerCoord(point.getSmoothedPos().getZ())));
-				}, 1)
+				.withPending(pending)
+				.thenUnits(() -> levelTerrainUnits(world, handleClearing, chunkPoints), 1)
 				.thenEach(() -> chunkPoints, pos -> () -> decorate(world, pos), 16)
 				.thenEach(() -> typePoints.get(PointType.SMOOTHED_BORDER), point -> () -> {
 					BlockPos posAbove = point.getSmoothedPos().above();
@@ -162,6 +169,37 @@ public class SmoothingMatrix {
 	}
 
 	private void levelTerrain(Level world, SmoothingPoint point, Consumer<BlockPos> handleClearing) {
+		Deque<Runnable> rest = new ArrayDeque<>();
+		levelTerrain(world, point, handleClearing, rest);
+		rest.forEach(Runnable::run);
+	}
+
+	/* levelTerrain of every point as units: the start of a point, then what it leaves in rest */
+	private Iterator<Runnable> levelTerrainUnits(Level world, Consumer<BlockPos> handleClearing, Set<BlockPos> chunkPoints) {
+		Iterator<SmoothingPoint> points = typePoints.get(PointType.SMOOTHED_BORDER).iterator();
+		Deque<Runnable> rest = new ArrayDeque<>();
+		return new Iterator<>() {
+			@Override
+			public boolean hasNext() {
+				return !rest.isEmpty() || points.hasNext();
+			}
+
+			@Override
+			public Runnable next() {
+				if (!rest.isEmpty()) {
+					return rest.poll();
+				}
+				SmoothingPoint point = points.next();
+				return () -> {
+					levelTerrain(world, point, handleClearing, rest);
+					chunkPoints.add(new BlockPos(getChunkCornerCoord(point.getSmoothedPos().getX()), 0, getChunkCornerCoord(point.getSmoothedPos().getZ())));
+				};
+			}
+		};
+	}
+
+	/* rest: what remains to be run in this order (each block to clear, then the fill and the top block) */
+	private void levelTerrain(Level world, SmoothingPoint point, Consumer<BlockPos> handleClearing, Deque<Runnable> rest) {
 		BlockPos originalPos = point.getWorldPos();
 		BlockPos smoothedPos = point.getSmoothedPos();
 
@@ -178,9 +216,15 @@ public class SmoothingMatrix {
 				BlockTools.getAllInBoxTopDown(smoothedPos, new BlockPos(smoothedPos.getX(), topOuterBorderWaterY, smoothedPos.getZ()))
 						.forEach(pos -> world.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState()));
 			} else {
-				BlockTools.getAllInBoxTopDown(smoothedPos, originalPos).forEach(handleClearing);
+				BlockTools.getAllInBoxTopDown(smoothedPos, originalPos).forEach(pos -> rest.add(() -> handleClearing.accept(pos)));
 			}
 		}
+		rest.add(() -> fillAndTop(world, point, biome, topNonWaterY));
+	}
+
+	private void fillAndTop(Level world, SmoothingPoint point, net.minecraft.core.Holder<Biome> biome, int topNonWaterY) {
+		BlockPos originalPos = point.getWorldPos();
+		BlockPos smoothedPos = point.getSmoothedPos();
 		if (smoothedPos.getY() - topNonWaterY > 1) {
 			BlockState fillerBlock = net.shadowmage.ancientwarfare.structure.util.BiomeBlocks.getFillerBlock(biome);
 			BlockPos.betweenClosed(originalPos.getX(), topNonWaterY + 1, originalPos.getZ(), originalPos.getX(), smoothedPos.getY() - 1, originalPos.getZ())

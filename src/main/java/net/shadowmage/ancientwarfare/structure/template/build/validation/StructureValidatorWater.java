@@ -2,6 +2,7 @@ package net.shadowmage.ancientwarfare.structure.template.build.validation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -15,8 +16,8 @@ public class StructureValidatorWater extends StructureValidator {
 	}
 
 	@Override
-	public boolean shouldIncludeForSelection(Level world, int x, int y, int z, Direction face, StructureTemplate template) {
-		Block block = world.getBlockState(new BlockPos(x, y - 1, z)).getBlock();
+	public boolean shouldIncludeForSelection(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template) {
+		Block block = terrain.getBlockState(new BlockPos(x, y - 1, z)).getBlock();
 		return block == Blocks.WATER;
 	}
 
@@ -26,9 +27,9 @@ public class StructureValidatorWater extends StructureValidator {
 	}
 
 	@Override
-	public boolean validatePlacement(Level world, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
+	public boolean validatePlacement(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
 		int minY = getMinY(template, bb);
-		return validateBorderBlocks(world, bb, 0, minY, true);
+		return validateBorderBlocks(world, terrain, bb, 0, minY, true);
 	}
 
 	@Override

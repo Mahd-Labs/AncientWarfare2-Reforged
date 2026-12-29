@@ -2,6 +2,7 @@ package net.shadowmage.ancientwarfare.structure.worldgen;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -79,14 +80,15 @@ public class WorldStructureGenerator {
 		rng.setSeed(seed);
 		int x = chunkX * 16 + rng.nextInt(16);
 		int z = chunkZ * 16 + rng.nextInt(16);
-		int y = getTargetY(world, x, z, false) + 1;
+		BlockGetter terrain = PreparedTerrain.of(world);
+		int y = getTargetY(terrain, x, z, false) + 1;
 		if (y <= world.getMinBuildHeight()) { //1.12: y <= 0
 			return;
 		}
 
 		TerritoryManager.getTerritory(chunkX, chunkZ, world).ifPresent(territory -> {
 			Direction face = Direction.from2DDataValue(rng.nextInt(4));
-			Optional<StructureTemplate> t = WorldGenStructureManager.INSTANCE.selectTemplateForGeneration(world, rng, x, y, z, face, territory);
+			Optional<StructureTemplate> t = WorldGenStructureManager.INSTANCE.selectTemplateForGeneration(world, terrain, rng, x, y, z, face, territory);
 			AncientWarfareStructure.LOG.debug("Template selection took: {} ms.", System.currentTimeMillis() - t1);
 			if (!t.isPresent()) {
 				return;
@@ -95,7 +97,7 @@ public class WorldStructureGenerator {
 			lastAttemptInfo = template.name + " (selection " + (System.currentTimeMillis() - t1) + " ms)";
 			StructureMap map = AWGameData.INSTANCE.getPerWorldData(world, StructureMap.class);
 
-			if (attemptStructureGenerationAt(world, new BlockPos(x, y, z), face, template, map)) {
+			if (attemptStructureGenerationAt(world, terrain, new BlockPos(x, y, z), face, template, map)) {
 				lastAttemptInfo += " generated";
 				territory.addClusterValue(template.getValidationSettings().getClusterValue());
 				AncientWarfareStructure.LOG.info("Generated structure: {} at {}, {}, {}, time: {}ms", template.name, x, y, z, System.currentTimeMillis() - t1);
@@ -122,14 +124,16 @@ public class WorldStructureGenerator {
 	 * template is selected, the area getAdjustedSpawnY and validatePlacement read (bounding box plus border; only the
 	 * border ring for validators that read nothing else). The selection chunks must be loaded (or prepared) before this
 	 * is called, as it reads them.
+	 * A large site first asks for the chunks of a few border columns only; when these refuse it, that is all it needs.
 	 */
-	public java.util.Set<Long> planAttemptChunks(int chunkX, int chunkZ, Level world) {
+	public java.util.Set<Long> planAttemptChunks(int chunkX, int chunkZ, Level world, AttemptChunkPreparation preparation) {
 		java.util.Set<Long> chunks = getSelectionChunks(chunkX, chunkZ);
 		long seed = (((long) chunkX) << 32) | (((long) chunkZ) & 0xffffffffL);
 		Random dry = new Random(seed);
 		int x = chunkX * 16 + dry.nextInt(16);
 		int z = chunkZ * 16 + dry.nextInt(16);
-		int y = getTargetY(world, x, z, false) + 1;
+		BlockGetter terrain = PreparedTerrain.of(world);
+		int y = getTargetY(terrain, x, z, false) + 1;
 		if (y <= world.getMinBuildHeight()) {
 			return chunks;
 		}
@@ -141,7 +145,7 @@ public class WorldStructureGenerator {
 		Optional<StructureTemplate> t;
 		WorldGenStatistics.setSuppressed(true);
 		try {
-			t = WorldGenStructureManager.INSTANCE.selectTemplateForGeneration(world, dry, x, y, z, face, territory.get());
+			t = WorldGenStructureManager.INSTANCE.selectTemplateForGeneration(world, terrain, dry, x, y, z, face, territory.get());
 		}
 		finally {
 			WorldGenStatistics.setSuppressed(false);
@@ -167,7 +171,48 @@ public class WorldStructureGenerator {
 		//getAdjustedSpawnY reads the spawn column (underground, underwater) or the column in front of it (harbor)
 		BlockPos front = new BlockPos(x, y, z).relative(face, template.getOffset().getZ());
 		addChunks(chunks, front.getX(), front.getZ(), front.getX(), front.getZ());
+		if (template.getValidationSettings().canRefuseEarly() && world instanceof net.minecraft.server.level.ServerLevel level && !AttemptChunkPreparation.areGenerated(level, chunks)) {
+			java.util.Set<Long> first = getSelectionChunks(chunkX, chunkZ);
+			addChunks(first, front.getX(), front.getZ(), front.getX(), front.getZ());
+			return firstChunks(level, chunks, first, new BlockPos(x, y, z), face, template, bb, preparation);
+		}
 		return chunks;
+	}
+
+	/*
+	 * The checks of the attempt, run as far as the chunks of the border samples allow (StructureValidator.getBorderSamples,
+	 * the columns validateBorderBlocks reads first). Refused there: the attempt runs with what is there and is refused at
+	 * the same column. Not refused: all chunks are needed. A site of few chunks asks for all of them at once.
+	 */
+	private java.util.Set<Long> firstChunks(net.minecraft.server.level.ServerLevel level, java.util.Set<Long> all, java.util.Set<Long> first, BlockPos pos, Direction face, StructureTemplate template, StructureBB bb,
+			AttemptChunkPreparation preparation) {
+		java.util.Set<Long> samples = new java.util.LinkedHashSet<>(first);
+		for (int[] column : template.getValidationSettings().getBorderSamples(bb)) {
+			addChunks(samples, column[0], column[1], column[0], column[1]);
+		}
+		if (samples.size() * 2 > all.size()) {
+			return all;
+		}
+		WorldGenStatistics.setSuppressed(true);
+		try {
+			BlockGetter prepared = PreparedTerrain.only(level, samples);
+			int y = template.getValidationSettings().getAdjustedSpawnY(level, prepared, pos.getX(), pos.getY(), pos.getZ(), face, template, bb);
+			BlockPos adjusted = new BlockPos(pos.getX(), y, pos.getZ());
+			StructureBB box = new StructureBB(bb.min.above(y - pos.getY()), bb.max.above(y - pos.getY()));
+			if (neighbourWithinReach(level, adjusted, box, template)
+					|| !template.getValidationSettings().validatePlacement(level, prepared, adjusted.getX(), y, adjusted.getZ(), face, template, box)) {
+				preparation.refusedEarly();
+				return first;
+			}
+			return all;
+		}
+		catch (PreparedTerrain.NotPrepared missing) {
+			//the samples are generated and pass: the rest is needed
+			return AttemptChunkPreparation.areGenerated(level, samples) ? all : samples;
+		}
+		finally {
+			WorldGenStatistics.setSuppressed(false);
+		}
 	}
 
 	private static void addChunks(java.util.Set<Long> chunks, int minX, int minZ, int maxX, int maxZ) {
@@ -209,11 +254,11 @@ public class WorldStructureGenerator {
 		}
 	}
 
-	public static int getTargetY(Level world, int x, int z, boolean skipWater) {
+	public static int getTargetY(BlockGetter world, int x, int z, boolean skipWater) {
 		return getTargetY(world, x, z, skipWater, world.getMaxBuildHeight());
 	}
 
-	public static int getTargetY(Level world, int x, int z, boolean skipWater, int startAtY) {
+	public static int getTargetY(BlockGetter world, int x, int z, boolean skipWater, int startAtY) {
 		for (int y = startAtY; y > world.getMinBuildHeight(); y--) {
 			BlockState state = world.getBlockState(new BlockPos(x, y, z));
 			if (AWStructureStatics.isSkippable(state) || AWStructureStatics.isSnowOnSkippable(state, world.getBlockState(new BlockPos(x, y - 1, z))) || skipWater && (state.is(Blocks.WATER) || state.getFluidState().is(Fluids.FLOWING_WATER))) {
@@ -283,11 +328,11 @@ public class WorldStructureGenerator {
 		return steps;
 	}
 
-	private boolean attemptStructureGenerationAt(Level world, BlockPos pos, Direction face, StructureTemplate template, StructureMap map) {
+	private boolean attemptStructureGenerationAt(Level world, BlockGetter terrain, BlockPos pos, Direction face, StructureTemplate template, StructureMap map) {
 		long t1 = System.currentTimeMillis();
 		int prevY = pos.getY();
 		StructureBB bb = new StructureBB(pos, face, template.getSize(), template.getOffset());
-		int y = template.getValidationSettings().getAdjustedSpawnY(world, pos.getX(), pos.getY(), pos.getZ(), face, template, bb);
+		int y = template.getValidationSettings().getAdjustedSpawnY(world, terrain, pos.getX(), pos.getY(), pos.getZ(), face, template, bb);
 		pos = new BlockPos(pos.getX(), y, pos.getZ());
 		bb.min = bb.min.above(y - prevY);
 		bb.max = bb.max.above(y - prevY);
@@ -311,7 +356,7 @@ public class WorldStructureGenerator {
 			WorldGenDetailedLogHelper.log("Structure \"{}\" failed placement, because its bounding box {} intersects an existing town", () -> template.name, () -> bb);
 			return false;
 		}
-		if (template.getValidationSettings().validatePlacement(world, pos.getX(), pos.getY(), pos.getZ(), face, template, bb)) {
+		if (template.getValidationSettings().validatePlacement(world, terrain, pos.getX(), pos.getY(), pos.getZ(), face, template, bb)) {
 			WorldGenStatistics.addStructureGeneratedInfo(template.name, world, pos);
 			AncientWarfareStructure.LOG.debug("Validation took: {} ms", System.currentTimeMillis() - t1);
 			generateStructureAt(world, pos, face, template, map);

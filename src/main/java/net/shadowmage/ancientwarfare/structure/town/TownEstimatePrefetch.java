@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Bounds: the threads (THREADS, daemon, lowest priority) belong to this class and nothing else uses them; the server
  * thread never waits for them (results are collected from a concurrent map once per tick). Only the queue head has
  * work queued (at most one search area, (2 * 32 + 1 + 2 * PREFETCH_RING)^2 chunks); work of an earlier head is skipped.
- * An attempt that has waited ATTEMPT_WAIT_TICKS, or whose missing estimate was already requested and failed, runs
+ * An attempt that has waited TOWN_WAIT_TICKS, or whose missing estimate was already requested and failed, runs
  * unguarded (the original synchronous way). At server stop the threads are shut down without waiting and their
  * results are dropped.
  */
@@ -36,6 +36,8 @@ public final class TownEstimatePrefetch {
 	public static final TownEstimatePrefetch INSTANCE = new TownEstimatePrefetch();
 	private static final int THREADS = 2;
 	private static final int PREFETCH_RING = 3;
+	/* 2 minutes: what is still missing then is computed at once. Waits of up to 15 s were seen in a large mod pack */
+	public static final int TOWN_WAIT_TICKS = 2400;
 
 	private ExecutorService executor;
 	private final Map<Long, int[]> results = new ConcurrentHashMap<>();
@@ -115,6 +117,34 @@ public final class TownEstimatePrefetch {
 			TownPlacementValidator.estimateGuard = false;
 			TownPlacementValidator.guardArea = null;
 		}
+	}
+
+	/*
+	 * the estimates of the chunks just outside an area of chunks (TownPlacementValidator.commandArea levels the area to
+	 * the average height there): asks for those of chunks that are not loaded and says true when all are there. A failed
+	 * one does not hold it up (it is computed on the server thread then). For an instance of its own (CapitalBuilds): it
+	 * has no queue head, several areas can be asked for in turn.
+	 */
+	public boolean borderReady(ServerLevel level, int minX, int minZ, int maxX, int maxZ) {
+		collect(level);
+		boolean missing = false;
+		for (int x = minX - 1; x <= maxX + 1; x++) {
+			for (int z = minZ - 1; z <= maxZ + 1; z++) {
+				boolean sideX = x < minX || x > maxX;
+				boolean sideZ = z < minZ || z > maxZ;
+				if (sideX == sideZ || level.getChunkSource().getChunkNow(x, z) != null || TownPlacementValidator.hasEstimate(level, ChunkPos.asLong(x, z))) {
+					continue; //inside, a corner (not read), or its height is known
+				}
+				missing = true;
+				request(level, x, z, x, z);
+			}
+		}
+		if (missing && pending.get() > 0) {
+			return false;
+		}
+		collect(level);
+		requested.clear();
+		return true;
 	}
 
 	private boolean run(Runnable attempt, long waited) {

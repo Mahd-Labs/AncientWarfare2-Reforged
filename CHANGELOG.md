@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.7.0-reforged.2.0.1 (2026-12-28)
+
+- Less lag while new terrain generates: a structure looking for a place read the ground of chunks that were generated but
+  not loaded yet, and the server waited for each of them, also when the place was refused in the end. It now reads the
+  generated ground directly. With `background_attempt_chunks` off it works as before.
+- Less lag when a structure is placed in a dense forest or jungle: the trees on its site are now cleared a few
+  blocks at a time within the time limit per tick (`budgeted_placement`, `placement_ms_per_tick`).
+- Freezes of several seconds while exploring fixed: when the terrain for a large structure (most of all the giant
+  islands in deep ocean) was not ready after 20 seconds, the game generated all of it at once, up to 200 chunks. Such
+  a structure now lets the others go first and tries again later, up to five times.
+- Freezes while a structure is built at the edge of new terrain fixed, most of all in forests and with other mods
+  installed: clearing the last tree block could make the game generate the next chunk at once.
+- Large structures look at a few spots of their border first. When these rule the place out, the rest of the terrain
+  is not generated for them any more.
+- Leaving a world or stopping a server no longer hangs for 10 to 20 seconds on structures and towns that still look
+  for a place. They are saved with the world and continue at the next start.
+- A world that is closed while new terrain is still being generated could hang on saving for ever (a fault in Minecraft
+  itself, also without this mod). With `background_attempt_chunks` on it closes properly.
+- Short stutters when a new territory is laid out are smaller.
+- Stutter of about half a second in large mod packs when a faction capital starts to build fixed: the ground heights
+  around it are worked out in the background first.
+- Worlds, clients and servers of 2.0.0 work with 2.0.1 as they are. The network version is unchanged (3). The fixes
+  are on the side that runs the world: the server, or your own game in single player. Config files keep their values.
+
 ## 2.7.0-reforged.2.0.0 (2026-12-13)
 
 - New mod logo in the mod list: pixel art made for this port.

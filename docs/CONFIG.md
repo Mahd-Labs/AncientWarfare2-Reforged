@@ -150,9 +150,9 @@ are in the section `[improvements]`, except the three `town_search_*` keys, whic
 
 | Key | Default | Original | What it does |
 |---|---|---|---|
-| `budgeted_placement` | true | false | large structures are placed over several ticks instead of in one |
+| `budgeted_placement` | true | false | large structures are placed over several ticks instead of in one, and so are the trees cleared for them |
 | `placement_ms_per_tick` | 10 | - | time per tick for that |
-| `background_attempt_chunks` | true | false | world-generation attempts wait for their terrain instead of generating it on the server thread |
+| `background_attempt_chunks` | true | false | world-generation attempts wait for their terrain and then read it as it is, instead of generating and loading it on the server thread; those still waiting when the server stops continue at the next start |
 | `town_search_height_drop` | 12 | 3 | how many blocks a chunk may lie below the town search start and still join the town area |
 | `town_search_water_fraction` | 0.25 | 0 | share of a chunk that may be deep water |
 | `town_search_rough_fraction` | 0.25 | 0 | share of a town's chunks that may be too low, too high or under water (levelled or filled when built) |

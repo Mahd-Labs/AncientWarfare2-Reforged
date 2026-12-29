@@ -3,6 +3,7 @@ package net.shadowmage.ancientwarfare.structure.template.build.validation;
 import net.shadowmage.ancientwarfare.structure.block.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -41,20 +42,20 @@ public class StructureValidatorHarbor extends StructureValidator {
 	}
 
 	@Override
-	public boolean shouldIncludeForSelection(Level world, int x, int y, int z, Direction face, StructureTemplate template) {
+	public boolean shouldIncludeForSelection(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template) {
 		/*
 		 * testing that front target position is valid block
          * then test back target position to ensure that it has water at same level
          * or at an acceptable level difference
          */
-		Block block = world.getBlockState(new BlockPos(x, y - 1, z)).getBlock();
+		Block block = terrain.getBlockState(new BlockPos(x, y - 1, z)).getBlock();
 		if (validTargetBlocks.contains(block)) {
 			testMin = new BlockPos(x, y, z).relative(face, template.getOffset().getZ());
-			int by = WorldStructureGenerator.getTargetY(world, testMin.getX(), testMin.getZ(), false);
+			int by = WorldStructureGenerator.getTargetY(terrain, testMin.getX(), testMin.getZ(), false);
 			if (y - by > getMaxFill()) {
 				return false;
 			}
-			block = world.getBlockState(new BlockPos(testMin.getX(), by, testMin.getZ())).getBlock();
+			block = terrain.getBlockState(new BlockPos(testMin.getX(), by, testMin.getZ())).getBlock();
 			if (block == Blocks.WATER) {
 				return true;
 			}
@@ -63,13 +64,13 @@ public class StructureValidatorHarbor extends StructureValidator {
 	}
 
 	@Override
-	public int getAdjustedSpawnY(Level world, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
+	public int getAdjustedSpawnY(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
 		testMin = new BlockPos(x, y, z).relative(face, template.getOffset().getZ());
-		return WorldStructureGenerator.getTargetY(world, testMin.getX(), testMin.getZ(), false) + 1;
+		return WorldStructureGenerator.getTargetY(terrain, testMin.getX(), testMin.getZ(), false) + 1;
 	}
 
 	@Override
-	public boolean validatePlacement(Level world, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
+	public boolean validatePlacement(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
 		int minY = getMinY(template, bb);
 		int maxY = getMaxY(template, bb);
 		StructureBB temp = bb.getFrontCorners(face, testMin, testMax);
@@ -77,7 +78,7 @@ public class StructureValidatorHarbor extends StructureValidator {
 		testMax = temp.max;
 		for (int bx = testMin.getX(); bx <= testMax.getX(); bx++) {
 			for (int bz = testMin.getZ(); bz <= testMax.getZ(); bz++) {
-				if (!validateBlockHeightTypeAndBiome(world, bx, bz, minY, maxY, false)) {
+				if (!validateBlockHeightTypeAndBiome(world, terrain, bx, bz, minY, maxY, false)) {
 					return false;
 				}
 			}
@@ -88,7 +89,7 @@ public class StructureValidatorHarbor extends StructureValidator {
 		testMax = temp.max;
 		for (int bx = testMin.getX(); bx <= testMax.getX(); bx++) {
 			for (int bz = testMin.getZ(); bz <= testMax.getZ(); bz++) {
-				if (!validateBlockHeightAndType(world, bx, bz, minY, maxY, false, state -> state.getFluidState().is(net.minecraft.tags.FluidTags.WATER))) {
+				if (!validateBlockHeightAndType(world, terrain, bx, bz, minY, maxY, false, state -> state.getFluidState().is(net.minecraft.tags.FluidTags.WATER))) {
 					return false;
 				}
 			}
@@ -99,7 +100,7 @@ public class StructureValidatorHarbor extends StructureValidator {
 		testMax = temp.max;
 		for (int bx = testMin.getX(); bx <= testMax.getX(); bx++) {
 			for (int bz = testMin.getZ(); bz <= testMax.getZ(); bz++) {
-				if (!validateBlockHeightAndType(world, bx, bz, minY, maxY, false,
+				if (!validateBlockHeightAndType(world, terrain, bx, bz, minY, maxY, false,
 						state -> AWStructureStatics.isValidTargetBlock(state) || state.getFluidState().is(net.minecraft.tags.FluidTags.WATER))) {
 					return false;
 				}
@@ -111,7 +112,7 @@ public class StructureValidatorHarbor extends StructureValidator {
 		testMax = temp.max;
 		for (int bx = testMin.getX(); bx <= testMax.getX(); bx++) {
 			for (int bz = testMin.getZ(); bz <= testMax.getZ(); bz++) {
-				if (!validateBlockHeightAndType(world, bx, bz, minY, maxY, false,
+				if (!validateBlockHeightAndType(world, terrain, bx, bz, minY, maxY, false,
 						state -> AWStructureStatics.isValidTargetBlock(state) || state.getFluidState().is(net.minecraft.tags.FluidTags.WATER))) {
 					return false;
 				}

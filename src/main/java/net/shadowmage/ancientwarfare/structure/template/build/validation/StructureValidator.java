@@ -7,13 +7,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.shadowmage.ancientwarfare.automation.tile.worksite.treefarm.DefaultTreeScanner;
-import net.shadowmage.ancientwarfare.automation.tile.worksite.treefarm.ITree;
-import net.shadowmage.ancientwarfare.automation.tile.worksite.treefarm.ITreeScanner;
 import net.shadowmage.ancientwarfare.structure.config.AWStructureStatics;
 import net.shadowmage.ancientwarfare.structure.template.StructureTemplate;
 import net.shadowmage.ancientwarfare.structure.template.build.StructureBB;
@@ -96,20 +94,25 @@ public abstract class StructureValidator {
 	/*
 	 * should this template be included for selection for generation? should only validate block placement, most other stuff has been checked (dimension/biome/cluster value/etc)
 	 */
-	public abstract boolean shouldIncludeForSelection(Level world, int x, int y, int z, Direction face, StructureTemplate template);
+	public abstract boolean shouldIncludeForSelection(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template);
 
 	/*
 	 * if template should be included for selection, get the adjusted spawn Y level from the input block position.  this adjustedY will be used for validation and generation if template is selected and validated
 	 */
 	@SuppressWarnings("squid:S1172")
-	public int getAdjustedSpawnY(Level world, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
+	public int getAdjustedSpawnY(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
 		return y;
 	}
 
 	/*
 	 * if selected for placement, validate that placement. return false if placement is invalid
 	 */
-	public abstract boolean validatePlacement(Level world, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb);
+	public abstract boolean validatePlacement(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb);
+
+	/* the same check, reading the blocks from the level itself (commands) */
+	public final boolean validatePlacement(Level world, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
+		return validatePlacement(world, world, x, y, z, face, template, bb);
+	}
 
 	/*
 	 * Improvement (not baseline, background_attempt_chunks): true when validatePlacement reads nothing but the columns of
@@ -118,6 +121,15 @@ public abstract class StructureValidator {
 	 */
 	public boolean readsBorderRingOnly() {
 		return false;
+	}
+
+	/*
+	 * background_attempt_chunks: true when the terrain alone decides whether validatePlacement refuses the site and its
+	 * border columns go through validateBorderBlocks. A few of them can then refuse it before the rest is generated. False
+	 * for a validator that draws a random height (sky): the early look and the attempt would judge different heights.
+	 */
+	public boolean canRefuseEarly() {
+		return readsBorderRingOnly();
 	}
 
 	/*
@@ -149,12 +161,7 @@ public abstract class StructureValidator {
 		BlockState state = world.getBlockState(pos);
 		if (!state.isAir()) {
 			if (state.is(net.minecraft.tags.BlockTags.LOGS)) {
-				ITreeScanner treeScanner = new DefaultTreeScanner(st -> st.is(net.minecraft.tags.BlockTags.LOGS), sl -> sl.is(net.minecraft.tags.BlockTags.LEAVES), DefaultTreeScanner.ALL_AROUND, 6);
-				ITree tree = treeScanner.scanTree(world, pos,
-						bb.min.offset(-CLEAR_TREE_MAX_BORDER_DISTANCE, 0, -CLEAR_TREE_MAX_BORDER_DISTANCE),
-						bb.max.offset(CLEAR_TREE_MAX_BORDER_DISTANCE, 0, CLEAR_TREE_MAX_BORDER_DISTANCE));
-				tree.getLeafPositions().forEach(p -> world.removeBlock(p, false));
-				tree.getTrunkPositions().forEach(p -> world.removeBlock(p, false));
+				TreeClearing.clearNow(world, pos, bb);
 				return;
 			}
 			world.removeBlock(pos, false);
@@ -347,32 +354,56 @@ public abstract class StructureValidator {
 	}
 
 	//*********************************************** UTILITY METHODS *************************************************//
-	boolean validateBorderBlocks(Level world, StructureBB bb, int minY, int maxY, boolean skipWater) {
+	boolean validateBorderBlocks(Level world, BlockGetter terrain, StructureBB bb, int minY, int maxY, boolean skipWater) {
 		int bx;
 		int bz;
 		int borderSize = getBorderSize();
 
+		//Improvement (not baseline, background_attempt_chunks): a few spread columns of the ring go first. Every column has
+		//to pass, so the order does not change the result; a site that fails at one of them needs no other chunk
+		//(WorldStructureGenerator.planAttemptChunks)
+		if (AWStructureStatics.backgroundAttemptChunks) {
+			for (int[] column : getBorderSamples(bb)) {
+				if (!validateBlockHeightTypeAndBiome(world, terrain, column[0], column[1], minY, maxY, skipWater)) {
+					return false;
+				}
+			}
+		}
+
 		for (bx = bb.min.getX() - borderSize; bx <= bb.max.getX() + borderSize; bx++) {
 			bz = bb.min.getZ() - borderSize;
-			if (!validateBlockHeightTypeAndBiome(world, bx, bz, minY, maxY, skipWater)) {
+			if (!validateBlockHeightTypeAndBiome(world, terrain, bx, bz, minY, maxY, skipWater)) {
 				return false;
 			}
 			bz = bb.max.getZ() + borderSize;
-			if (!validateBlockHeightTypeAndBiome(world, bx, bz, minY, maxY, skipWater)) {
+			if (!validateBlockHeightTypeAndBiome(world, terrain, bx, bz, minY, maxY, skipWater)) {
 				return false;
 			}
 		}
 		for (bz = bb.min.getZ() - borderSize + 1; bz <= bb.max.getZ() + borderSize - 1; bz++) {
 			bx = bb.min.getX() - borderSize;
-			if (!validateBlockHeightTypeAndBiome(world, bx, bz, minY, maxY, skipWater)) {
+			if (!validateBlockHeightTypeAndBiome(world, terrain, bx, bz, minY, maxY, skipWater)) {
 				return false;
 			}
 			bx = bb.max.getX() + borderSize;
-			if (!validateBlockHeightTypeAndBiome(world, bx, bz, minY, maxY, skipWater)) {
+			if (!validateBlockHeightTypeAndBiome(world, terrain, bx, bz, minY, maxY, skipWater)) {
 				return false;
 			}
 		}
 		return true;
+	}
+
+	/* 16 columns of the border ring that validateBorderBlocks reads: the corners and the quarters of each side (x, z) */
+	public int[][] getBorderSamples(StructureBB bb) {
+		int minX = bb.min.getX() - getBorderSize();
+		int minZ = bb.min.getZ() - getBorderSize();
+		int maxX = bb.max.getX() + getBorderSize();
+		int maxZ = bb.max.getZ() + getBorderSize();
+		int midX = (minX + maxX) >> 1;
+		int midZ = (minZ + maxZ) >> 1;
+		return new int[][] {{minX, minZ}, {maxX, maxZ}, {minX, maxZ}, {maxX, minZ}, {midX, minZ}, {midX, maxZ}, {minX, midZ}, {maxX, midZ},
+				{(minX + midX) >> 1, minZ}, {(maxX + midX) >> 1, maxZ}, {minX, (minZ + midZ) >> 1}, {maxX, (maxZ + midZ) >> 1},
+				{(maxX + midX) >> 1, minZ}, {(minX + midX) >> 1, maxZ}, {minX, (maxZ + midZ) >> 1}, {maxX, (minZ + midZ) >> 1}};
 	}
 
 	private boolean canSpawnInRiverBiome() {
@@ -392,30 +423,30 @@ public abstract class StructureValidator {
 	/*
 	 * validates both top block height and block type for the input position and settings
 	 */
-	boolean validateBlockHeightAndType(Level world, int x, int z, int min, int max, boolean skipWater, Predicate<BlockState> isValidState) {
-		return validateBlockType(world, x, validateBlockHeight(world, x, z, min, max, skipWater), z, isValidState);
+	boolean validateBlockHeightAndType(Level world, BlockGetter terrain, int x, int z, int min, int max, boolean skipWater, Predicate<BlockState> isValidState) {
+		return validateBlockType(terrain, x, validateBlockHeight(terrain, x, z, min, max, skipWater), z, isValidState);
 	}
 
-	private boolean validateBlockHeightTypeAndBiome(Level world, int x, int z, int min, int max, boolean skipWater, Predicate<BlockState> isValidState) {
+	private boolean validateBlockHeightTypeAndBiome(Level world, BlockGetter terrain, int x, int z, int min, int max, boolean skipWater, Predicate<BlockState> isValidState) {
 		BlockPos pos = new BlockPos(x, 1, z);
 		if (!canSpawnInRiverBiome() && net.shadowmage.ancientwarfare.structure.util.LegacyBiomes.getSurfaceBiome(world, x, z).is(net.minecraft.tags.BiomeTags.IS_RIVER)) {
 			WorldGenDetailedLogHelper.log("Rejected for placement into river biome at {}", () -> pos);
 			return false;
 		}
 
-		return validateBlockHeightAndType(world, x, z, min, max, skipWater, isValidState);
+		return validateBlockHeightAndType(world, terrain, x, z, min, max, skipWater, isValidState);
 	}
 
-	boolean validateBlockHeightTypeAndBiome(Level world, int x, int z, int min, int max, boolean skipWater) {
-		return validateBlockHeightTypeAndBiome(world, x, z, min, max, skipWater, AWStructureStatics::isValidTargetBlock);
+	boolean validateBlockHeightTypeAndBiome(Level world, BlockGetter terrain, int x, int z, int min, int max, boolean skipWater) {
+		return validateBlockHeightTypeAndBiome(world, terrain, x, z, min, max, skipWater, AWStructureStatics::isValidTargetBlock);
 	}
 
 	/*
 	 * validates top block height at X, Z is >=  min and <= max (inclusive)
 	 * returns topFoundY or -1 if not within range
 	 */
-	private int validateBlockHeight(Level world, int x, int z, int minimumAcceptableY, int maximumAcceptableY, boolean skipWater) {
-		int topFilledY = WorldStructureGenerator.getTargetY(world, x, z, skipWater);
+	private int validateBlockHeight(BlockGetter terrain, int x, int z, int minimumAcceptableY, int maximumAcceptableY, boolean skipWater) {
+		int topFilledY = WorldStructureGenerator.getTargetY(terrain, x, z, skipWater);
 		if (topFilledY < minimumAcceptableY || topFilledY > maximumAcceptableY) {
 			WorldGenDetailedLogHelper.log("Rejected for leveling or depth test. foundY {} min {} max {} at: x {} y {} z {}", () -> topFilledY, () -> minimumAcceptableY, () -> maximumAcceptableY, () -> x, () -> topFilledY, () -> z);
 			return -1;
@@ -426,11 +457,11 @@ public abstract class StructureValidator {
 	/*
 	 * validates the target block at x,y,z is one of the input valid blocks
 	 */
-	private boolean validateBlockType(Level world, int x, int y, int z, Predicate<BlockState> isValidState) {
-		if (y <= world.getMinBuildHeight() || y >= world.getMaxBuildHeight()) { //1.12: y <= 0 || y >= world.getHeight()
+	private boolean validateBlockType(BlockGetter terrain, int x, int y, int z, Predicate<BlockState> isValidState) {
+		if (y <= terrain.getMinBuildHeight() || y >= terrain.getMaxBuildHeight()) { //1.12: y <= 0 || y >= world.getHeight()
 			return false;
 		}
-		BlockState state = world.getBlockState(new BlockPos(x, y, z));
+		BlockState state = terrain.getBlockState(new BlockPos(x, y, z));
 		Block block = state.getBlock();
 		if (!isValidState.test(state)) {
 			WorldGenDetailedLogHelper.log("Rejected because of invalid target block \"{}\" at: x {} y {} z {} ", () -> BuiltInRegistries.BLOCK.getKey(block), () -> x, () -> y, () -> z);

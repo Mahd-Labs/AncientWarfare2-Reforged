@@ -4,7 +4,7 @@ import net.shadowmage.ancientwarfare.structure.template.build.validation.border.
 import net.shadowmage.ancientwarfare.structure.template.build.validation.border.points.PointType;
 
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -60,7 +60,7 @@ public class BorderMatrix {
 
 	private void addTypePoint(PointType type, BorderPoint point) {
 		if (!typePoints.containsKey(type)) {
-			typePoints.put(type, new HashSet<>());
+			typePoints.put(type, new LinkedHashSet<>()); //a fixed order
 		}
 		typePoints.get(type).add(point);
 	}

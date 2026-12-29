@@ -2,6 +2,7 @@ package net.shadowmage.ancientwarfare.structure.template;
 
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.shadowmage.ancientwarfare.core.gamedata.AWGameData;
 import net.shadowmage.ancientwarfare.structure.AncientWarfareStructure;
@@ -184,7 +185,7 @@ public class WorldGenStructureManager {
 		}
 	}
 
-	public Optional<StructureTemplate> selectTemplateForGeneration(Level world, Random rng, int x, int y, int z, Direction face, Territory territory) {
+	public Optional<StructureTemplate> selectTemplateForGeneration(Level world, BlockGetter terrain, Random rng, int x, int y, int z, Direction face, Territory territory) {
 		searchCache.clear();
 		trimmedPotentialStructures.clear();
 		distancesFound.clear();
@@ -228,7 +229,7 @@ public class WorldGenStructureManager {
 		int dim = getDimensionId(world);
 		for (StructureTemplate template : potentialStructures)//loop through initial structures, only adding to 2nd list those which meet biome, unique, value, and minDuplicate distance settings
 		{
-			if (validateTemplate(world, x, y, z, face, map, remainingValueCache, dim, template)) {
+			if (validateTemplate(world, terrain, x, y, z, face, map, remainingValueCache, dim, template)) {
 				trimmedPotentialStructures.add(template);
 			}
 		}
@@ -264,7 +265,7 @@ public class WorldGenStructureManager {
 		return weight;
 	}
 
-	private boolean validateTemplate(Level world, int x, int y, int z, Direction face, StructureMap map, int remainingValueCache, int dim, StructureTemplate template) {
+	private boolean validateTemplate(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureMap map, int remainingValueCache, int dim, StructureTemplate template) {
 		StructureValidator settings = template.getValidationSettings();
 		boolean dimensionMatch = !settings.isDimensionWhiteList();
 		for (int i = 0; i < settings.getAcceptedDimensions().length; i++) {
@@ -297,7 +298,7 @@ public class WorldGenStructureManager {
 				return false;
 			}
 		}
-		return settings.shouldIncludeForSelection(world, x, y, z, face, template);
+		return settings.shouldIncludeForSelection(world, terrain, x, y, z, face, template);
 	}
 
 	public Optional<Set<StructureTemplate>> getTerritoryTemplates(String territoryName) {

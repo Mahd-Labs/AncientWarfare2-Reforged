@@ -2,6 +2,7 @@ package net.shadowmage.ancientwarfare.structure.template.build.validation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.shadowmage.ancientwarfare.structure.template.StructureTemplate;
@@ -18,16 +19,16 @@ public class StructureValidatorUnderwater extends StructureValidator {
 	}
 
 	@Override
-	public boolean shouldIncludeForSelection(Level world, int x, int y, int z, Direction face, StructureTemplate template) {
+	public boolean shouldIncludeForSelection(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template) {
 		int startY = y;
-		y = WorldStructureGenerator.getTargetY(world, x, z, true) + 1;
+		y = WorldStructureGenerator.getTargetY(terrain, x, z, true) + 1;
 		int water = startY - y;
 		return !(water < getPropertyValue(MIN_WATER_DEPTH) || water > getPropertyValue(MAX_WATER_DEPTH));
 	}
 
 	@Override
-	public int getAdjustedSpawnY(Level world, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
-		return WorldStructureGenerator.getTargetY(world, x, z, true) + 1;
+	public int getAdjustedSpawnY(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
+		return WorldStructureGenerator.getTargetY(terrain, x, z, true) + 1;
 	}
 
 	@Override
@@ -36,10 +37,10 @@ public class StructureValidatorUnderwater extends StructureValidator {
 	}
 
 	@Override
-	public boolean validatePlacement(Level world, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
+	public boolean validatePlacement(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
 		int minY = getMinY(template, bb);
 		int maxY = getMaxY(template, bb);
-		return validateBorderBlocks(world, bb, minY, maxY, true);
+		return validateBorderBlocks(world, terrain, bb, minY, maxY, true);
 	}
 
 	@Override

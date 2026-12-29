@@ -28,6 +28,7 @@ import net.shadowmage.ancientwarfare.structure.town.TownEstimatePrefetch;
 import net.shadowmage.ancientwarfare.structure.town.TownPlacementValidator;
 import net.shadowmage.ancientwarfare.structure.worldgen.AttemptChunkPreparation;
 import net.shadowmage.ancientwarfare.structure.worldgen.TerritoryManager;
+import net.shadowmage.ancientwarfare.structure.worldgen.WaitingAttemptsData;
 import net.shadowmage.ancientwarfare.structure.worldgen.WorldGenTickHandler;
 import net.shadowmage.ancientwarfare.structure.worldgen.WorldStructureGenerator;
 
@@ -192,9 +193,9 @@ public class AttemptPreparationGameTests {
 
 	/*
 	 * An attempt whose border reaches chunks that do not exist yet waits until they are generated (the preparation says
-	 * "not ready" and holds tickets), then the unchanged attempt gives the same result as the synchronous path at a twin
+	 * "not ready" and holds tickets), then the attempt gives the same result as the original path (switch off) at a twin
 	 * chunk (same position in the chunk, same facing, flat terrain): the same structure map entry relative to the chunk,
-	 * the same chunks made full, the same blocks once built; the tickets are gone afterwards.
+	 * the same blocks once built. It makes no chunk full (the original path does); the tickets are gone afterwards.
 	 */
 	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = BATCH, timeoutTicks = 1200)
 	public static void improvementAttemptWaitsForChunksAndPlacesTheSame(GameTestHelper helper) {
@@ -215,7 +216,14 @@ public class AttemptPreparationGameTests {
 			//synchronous (original) path at the first chunk
 			level.getChunk(sync.x, sync.z);
 			check(helper, fullChunks(level, sync).size() == 1, "chunks around the first attempt exist already: " + fullChunks(level, sync));
-			WorldStructureGenerator.INSTANCE.generateAt(sync.x, sync.z, level);
+			boolean background = AWStructureStatics.backgroundAttemptChunks;
+			AWStructureStatics.backgroundAttemptChunks = false;
+			try {
+				WorldStructureGenerator.INSTANCE.generateAt(sync.x, sync.z, level);
+			}
+			finally {
+				AWStructureStatics.backgroundAttemptChunks = background;
+			}
 			fullSync.set(fullChunks(level, sync));
 			check(helper, entry(level, sync).isPresent(), "the synchronous attempt generated nothing");
 			check(helper, fullSync.get().size() > 4, "the synchronous attempt read too few chunks to test anything: " + fullSync.get());
@@ -239,11 +247,13 @@ public class AttemptPreparationGameTests {
 					}
 					check(helper, ticks.get() < AttemptChunkPreparation.ATTEMPT_WAIT_TICKS, "the attempt timed out instead of getting its chunks");
 					ticketed.set(preparation.getTicketedChunks());
+					Set<String> fullBefore = fullChunks(level, async);
 					WorldStructureGenerator.INSTANCE.generateAt(async.x, async.z, level);
 					Set<String> fullAsync = fullChunks(level, async);
 					preparation.done(owner);
 					check(helper, preparation.getTicketCount() == 0, "tickets left after the attempt: " + preparation.getTicketCount());
-					check(helper, fullAsync.equals(fullSync.get()), "full chunks after the attempt differ: synchronous " + fullSync.get() + ", prepared " + fullAsync);
+					check(helper, fullAsync.equals(fullBefore), "the prepared attempt made chunks full: before " + fullBefore + ", after " + fullAsync);
+					check(helper, fullAsync.size() < fullSync.get().size(), "as many full chunks as with the synchronous attempt: " + fullAsync);
 					Optional<StructureEntry> a = entry(level, sync);
 					Optional<StructureEntry> b = entry(level, async);
 					check(helper, b.isPresent(), "the prepared attempt generated nothing");
@@ -304,11 +314,11 @@ public class AttemptPreparationGameTests {
 	}
 
 	/*
-	 * An attempt that has waited ATTEMPT_WAIT_TICKS runs at once, the original way (its chunks are generated
-	 * synchronously inside the attempt), and its tickets are removed.
+	 * An attempt whose chunks are not there after ATTEMPT_WAIT_TICKS does not run: its turn is over, its tickets are
+	 * removed and no chunk was made full for it. In a later turn it gets its chunks and generates.
 	 */
-	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = BATCH + "_timeout", timeoutTicks = 200)
-	public static void improvementAttemptTimeoutRunsSynchronously(GameTestHelper helper) {
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = BATCH + "_timeout", timeoutTicks = 6000)
+	public static void improvementAttemptOutOfTimeGetsAnotherTurn(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		Setup setup = new Setup(scanHut(helper));
 		AttemptChunkPreparation preparation = new AttemptChunkPreparation();
@@ -317,33 +327,333 @@ public class AttemptPreparationGameTests {
 		List<Long> ticketed;
 		try {
 			level.getChunk(chunk.x, chunk.z);
+			Set<String> fullBefore = fullChunks(level, chunk);
 			long tick = level.getServer().getTickCount();
-			check(helper, !preparation.isReady(owner, level, chunk.x, chunk.z, tick), "the attempt did not wait for its chunks");
-			ticketed = preparation.getTicketedChunks();
-			boolean missing = false;
-			for (long pos : ticketed) {
-				ChunkHolder holder = level.getChunkSource().chunkMap.getVisibleChunkIfPresent(pos);
-				ChunkStatus status = holder == null ? null : holder.getLatestStatus();
-				missing |= status == null || !status.isOrAfter(ChunkStatus.INITIALIZE_LIGHT);
+			//every ask within one server tick: the chunks cannot get ready meanwhile
+			for (int i = 0; i < AttemptChunkPreparation.ATTEMPT_WAIT_TICKS; i++) {
+				check(helper, !preparation.isReady(owner, level, chunk.x, chunk.z, tick + i), "the attempt did not wait for its chunks");
+				check(helper, !preparation.isOutOfTime(), "the turn is over after " + (i + 1) + " ticks");
 			}
-			check(helper, missing, "all chunks were there already");
-			check(helper, preparation.isReady(owner, level, chunk.x, chunk.z, tick + AttemptChunkPreparation.ATTEMPT_WAIT_TICKS), "the attempt still waits after " + AttemptChunkPreparation.ATTEMPT_WAIT_TICKS + " ticks");
-			WorldStructureGenerator.INSTANCE.generateAt(chunk.x, chunk.z, level);
+			ticketed = preparation.getTicketedChunks();
+			check(helper, !preparation.isReady(owner, level, chunk.x, chunk.z, tick + AttemptChunkPreparation.ATTEMPT_WAIT_TICKS), "the attempt runs without its chunks");
+			check(helper, preparation.isOutOfTime(), "the turn is not over after " + AttemptChunkPreparation.ATTEMPT_WAIT_TICKS + " ticks");
 			preparation.done(owner);
-			check(helper, entry(level, chunk).isPresent(), "the timed out attempt generated nothing");
-			check(helper, preparation.getTicketCount() == 0, "tickets left after the attempt");
+			check(helper, preparation.getTicketCount() == 0 && !preparation.isOutOfTime(), "the next turn does not start afresh");
+			check(helper, fullChunks(level, chunk).equals(fullBefore), "chunks were made full for the waiting attempt");
+			check(helper, entry(level, chunk).isEmpty(), "a structure without its chunks");
 		}
-		finally {
+		catch (RuntimeException ex) {
 			preparation.release();
 			setup.close();
+			throw ex;
 		}
 		List<Long> released = ticketed;
-		helper.runAfterDelay(2, () -> {
-			for (long pos : released) {
-				check(helper, !hasAttemptTicket(level, pos), "chunk " + new ChunkPos(pos) + " still has an attempt ticket");
+		AtomicInteger ticks = new AtomicInteger();
+		AtomicInteger turns = new AtomicInteger(1);
+		AtomicInteger phase = new AtomicInteger();
+		helper.onEachTick(() -> {
+			try {
+				int t = ticks.incrementAndGet();
+				check(helper, t < 5900, "phase " + phase.get() + " not complete after " + t + " ticks, turn " + turns.get());
+				if (phase.get() == 0 && t == 2) {
+					for (long pos : released) {
+						check(helper, !hasAttemptTicket(level, pos), "chunk " + new ChunkPos(pos) + " still has an attempt ticket");
+					}
+					phase.set(1);
+				} else if (phase.get() == 1) {
+					if (!isReadyInTurns(preparation, owner, level, chunk, turns)) {
+						return;
+					}
+					WorldStructureGenerator.INSTANCE.generateAt(chunk.x, chunk.z, level);
+					preparation.done(owner);
+					check(helper, entry(level, chunk).isPresent(), "the attempt generated nothing in turn " + turns.get());
+					phase.set(2);
+				} else if (phase.get() == 2 && WorldGenTickHandler.INSTANCE.isIdle()) {
+					phase.set(3);
+					setup.close();
+					helper.succeed();
+				}
 			}
-			helper.succeed();
+			catch (RuntimeException ex) {
+				preparation.release();
+				setup.close();
+				throw ex;
+			}
 		});
+	}
+
+	/* isReady the way the world generator asks: a turn that is over is followed by the next one */
+	private static boolean isReadyInTurns(AttemptChunkPreparation preparation, Object owner, ServerLevel level, ChunkPos chunk, AtomicInteger turns) {
+		if (preparation.isReady(owner, level, chunk.x, chunk.z, level.getServer().getTickCount())) {
+			return true;
+		}
+		if (preparation.isOutOfTime()) {
+			preparation.done(owner);
+			turns.incrementAndGet();
+		}
+		return false;
+	}
+
+	//wide enough that the first columns and the chunks around them are much less than the whole ring
+	private static final int WIDE_BORDER = 160;
+
+	/*
+	 * A wide site: one column that is too high refuses it, and an open one is accepted, the same as the original way (switch
+	 * off). When one of the columns that are looked at first refuses it, the other chunks are never asked for.
+	 */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = BATCH + "_early", timeoutTicks = 12000)
+	public static void improvementEarlyRefusalIsTheOriginalResult(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		StructureTemplate template = scanHut(helper);
+		template.getValidationSettings().setPropertyValue(StructureValidationProperties.BORDER_SIZE, WIDE_BORDER);
+		Setup setup = new Setup(template);
+		AttemptChunkPreparation preparation = new AttemptChunkPreparation();
+		String[] cases = {"first column", "last sample", "other column", "open"};
+		int[] tickets = new int[cases.length];
+		AtomicInteger at = new AtomicInteger();
+		AtomicInteger ticks = new AtomicInteger();
+		AtomicInteger turns = new AtomicInteger();
+		AtomicReference<Object> owner = new AtomicReference<>();
+		AtomicReference<BlockPos> site = new AtomicReference<>();
+		AtomicReference<StructureBB> box = new AtomicReference<>();
+		helper.onEachTick(() -> {
+			int n = at.get();
+			if (n > cases.length) {
+				return;
+			}
+			try {
+				check(helper, ticks.incrementAndGet() < 11900, "case " + n + " not complete, turn " + turns.get());
+				if (n == cases.length) {
+					if (WorldGenTickHandler.INSTANCE.isIdle()) {
+						check(helper, tickets[0] * 2 < tickets[3] && tickets[1] < tickets[2] && tickets[1] < tickets[3], "chunk tickets: " + java.util.Arrays.toString(tickets));
+						check(helper, preparation.getRefusedEarly() == 2, "refused early: " + preparation.getRefusedEarly());
+						AncientWarfare.LOG.info("improvementEarlyRefusalIsTheOriginalResult: chunk tickets {} for {}", java.util.Arrays.toString(tickets), java.util.Arrays.toString(cases));
+						at.incrementAndGet();
+						setup.close();
+						helper.succeed();
+					}
+					return;
+				}
+				ChunkPos chunk = new ChunkPos(1250 + n * 60, 2600);
+				if (owner.get() == null) {
+					level.getChunk(chunk.x, chunk.z);
+					int[] draws = seedDraws(chunk.x, chunk.z);
+					int x = chunk.getMinBlockX() + draws[0];
+					int z = chunk.getMinBlockZ() + draws[1];
+					BlockPos pos = new BlockPos(x, WorldStructureGenerator.getTargetY(level, x, z, false) + 1, z);
+					StructureBB bb = new StructureBB(pos, net.minecraft.core.Direction.from2DDataValue(draws[2]), template.getSize(), template.getOffset());
+					site.set(pos);
+					box.set(bb);
+					int[][] samples = template.getValidationSettings().getBorderSamples(bb);
+					int[] column = n == 0 ? samples[0] : n == 1 ? samples[samples.length - 1] : new int[] {bb.min.getX() - WIDE_BORDER + 20, bb.min.getZ() - WIDE_BORDER};
+					if (n < 3) {
+						for (int y = pos.getY(); y < pos.getY() + 40; y++) {
+							level.setBlock(new BlockPos(column[0], y, column[1]), Blocks.STONE.defaultBlockState(), 2);
+						}
+					}
+					owner.set(new Object());
+				}
+				boolean ready = isReadyInTurns(preparation, owner.get(), level, chunk, turns);
+				tickets[n] = Math.max(tickets[n], preparation.getTicketCount());
+				if (!ready) {
+					return;
+				}
+				if (n == 3) {
+					//only the checks: a site this wide takes long to prepare (improvementAttemptWaitsForChunksAndPlacesTheSame builds one)
+					BlockPos pos = site.get();
+					net.minecraft.core.Direction face = net.minecraft.core.Direction.from2DDataValue(seedDraws(chunk.x, chunk.z)[2]);
+					check(helper, template.getValidationSettings().validatePlacement(level, net.shadowmage.ancientwarfare.structure.worldgen.PreparedTerrain.of(level), pos.getX(), pos.getY(), pos.getZ(), face, template, box.get()), "the open site is refused");
+					preparation.done(owner.get());
+					owner.set(null);
+					at.incrementAndGet();
+					return;
+				}
+				int loads = WorldGenTickHandler.INSTANCE.getNewChunkLoads();
+				WorldStructureGenerator.INSTANCE.generateAt(chunk.x, chunk.z, level);
+				preparation.done(owner.get());
+				check(helper, WorldGenTickHandler.INSTANCE.getNewChunkLoads() == loads, cases[n] + ": the attempt made chunks full");
+				check(helper, entry(level, chunk).isEmpty(), cases[n] + ": generated " + entry(level, chunk).isPresent());
+				boolean background = AWStructureStatics.backgroundAttemptChunks;
+				AWStructureStatics.backgroundAttemptChunks = false;
+				try {
+					WorldStructureGenerator.INSTANCE.generateAt(chunk.x, chunk.z, level);
+				}
+				finally {
+					AWStructureStatics.backgroundAttemptChunks = background;
+				}
+				check(helper, entry(level, chunk).isEmpty(), cases[n] + ": the original way generates here");
+				owner.set(null);
+				at.incrementAndGet();
+			}
+			catch (RuntimeException ex) {
+				at.set(cases.length + 1);
+				preparation.release();
+				setup.close();
+				throw ex;
+			}
+		});
+	}
+
+	/*
+	 * A build holds the chunks of every block its site preparation can change and of the blocks around those that the
+	 * change can ask for (NEIGHBOUR_REACH): a chunk that is missing there would be generated on the server thread.
+	 */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE)
+	public static void improvementBuildHoldsTheNeighbourChunks(GameTestHelper helper) {
+		int checked = 0;
+		for (StructureTemplate template : StructureTemplateManager.getLoadedTemplates()) {
+			int margin = new net.shadowmage.ancientwarfare.structure.template.build.StructureBuilderWorldGen(helper.getLevel(), template, net.minecraft.core.Direction.NORTH, helper.absolutePos(BlockPos.ZERO)).getChunkMargin();
+			int reach = Math.max(template.getValidationSettings().getBorderSize(), template.getValidationSettings().getWorldGenReach());
+			check(helper, margin >= reach + 3, template.name + ": margin " + margin + ", reach " + reach);
+			checked++;
+		}
+		check(helper, checked > 0, "no templates");
+		helper.succeed();
+	}
+
+	/*
+	 * A structure whose site preparation ends exactly at a chunk border, with a tree that reaches to the last block, far
+	 * out where the next chunk does not exist: the build makes no chunk on the server thread. A listener asks for the
+	 * redstone signal at every changed block, as other mods do.
+	 */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE, batch = BATCH + "_edge", timeoutTicks = 6000)
+	public static void improvementBuildAtTheChunkEdgeLoadsNothing(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		int reach = 10;
+		Setup setup = new Setup(scanHut(helper));
+		java.util.function.Consumer<net.neoforged.neoforge.event.level.BlockEvent.NeighborNotifyEvent> signals = e -> {
+			if (e.getLevel() == level) {
+				level.getBestNeighborSignal(e.getPos());
+			}
+		};
+		AtomicInteger loads = new AtomicInteger(-1);
+		AtomicInteger ticks = new AtomicInteger();
+		AtomicReference<BlockPos> lastLeaf = new AtomicReference<>();
+		Runnable close = () -> {
+			net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(signals);
+			setup.close();
+		};
+		net.shadowmage.ancientwarfare.structure.template.build.BudgetedBuild build;
+		try {
+			StructureTemplate template = StructureTemplateManager.getTemplate(NAME).orElseThrow();
+			template.getValidationSettings().setPropertyValue(StructureValidationProperties.BORDER_SIZE, reach);
+			BlockPos pos = new BlockPos(1250 * 16, 40, 2600 * 16); //above y 0: the ground smoothing takes a height of 0 or less for "none"
+			StructureBB first = new net.shadowmage.ancientwarfare.structure.template.build.StructureBuilderWorldGen(level, template, net.minecraft.core.Direction.NORTH, pos).getBoundingBox();
+			pos = pos.offset(15 - (first.max.getX() + reach & 15), 0, 15 - (first.max.getZ() + reach & 15));
+			net.shadowmage.ancientwarfare.structure.template.build.StructureBuilderWorldGen builder = new net.shadowmage.ancientwarfare.structure.template.build.StructureBuilderWorldGen(level, template, net.minecraft.core.Direction.NORTH, pos);
+			StructureBB bb = builder.getBoundingBox();
+			check(helper, (bb.max.getX() + reach & 15) == 15 && (bb.max.getZ() + reach & 15) == 15, "the site does not end at a chunk border: " + bb.max);
+			build = new net.shadowmage.ancientwarfare.structure.template.build.BudgetedBuild(builder, () -> {
+				//the site's chunks are there: a stone plateau over all of them and the tree, without telling the neighbours
+				int ground = bb.min.getY() + template.getOffset().getY() - 1;
+				for (BlockPos p : BlockPos.betweenClosed(bb.min.getX() - reach - 16, ground - 4, bb.min.getZ() - reach - 16, bb.max.getX() + reach + 16, ground, bb.max.getZ() + reach + 16)) {
+					if (level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) != null) {
+						level.setBlock(p, Blocks.STONE.defaultBlockState(), 18);
+					}
+				}
+				int y = bb.max.getY() + 3;
+				for (int i = 0; i <= reach; i++) { //a branch, and the leaves up to 6 blocks away from it that count as its tree
+					lastLeaf.set(new BlockPos(bb.max.getX() + i, y, bb.max.getZ()));
+					level.setBlock(lastLeaf.get(), (i < reach - 4 ? Blocks.OAK_LOG : Blocks.OAK_LEAVES).defaultBlockState(), 18);
+				}
+				net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.BlockEvent.NeighborNotifyEvent.class, signals);
+				loads.set(WorldGenTickHandler.INSTANCE.getNewChunkLoads());
+			}, null, false);
+		}
+		catch (RuntimeException ex) {
+			close.run();
+			throw ex;
+		}
+		helper.onEachTick(() -> {
+			try {
+				if (ticks.get() < 0) {
+					return;
+				}
+				check(helper, ticks.incrementAndGet() < 5000, "the build is not complete after " + ticks.get() + " ticks");
+				if (!build.work(System.nanoTime() + 1000000L, false)) {
+					if (!build.isStarted()) {
+						java.util.concurrent.locks.LockSupport.parkNanos(1000000L); //the game test server does not wait between ticks
+					}
+					return;
+				}
+				check(helper, !build.isFailed(), "the build failed");
+				check(helper, level.getBlockState(lastLeaf.get()).isAir(), "the last leaf at " + lastLeaf.get() + " was not cleared, the test tests nothing");
+				int made = WorldGenTickHandler.INSTANCE.getNewChunkLoads() - loads.get();
+				AncientWarfare.LOG.info("improvementBuildAtTheChunkEdgeLoadsNothing: EDGE complete after {} ticks, {} chunks made on the server thread", ticks.get(), made);
+				check(helper, made == 0, "the build made " + made + " chunks on the server thread");
+				ticks.set(-1);
+				close.run();
+				helper.succeed();
+			}
+			catch (RuntimeException ex) {
+				ticks.set(-1);
+				close.run();
+				throw ex;
+			}
+		});
+	}
+
+	/*
+	 * A chunk that is needed again by the generation puts its unload task back until the generation is finished. The queue
+	 * the server empties at a stop gives each task one try per pass, loses none and keeps the order.
+	 */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE)
+	public static void improvementClosingWorldDoesNotHang(GameTestHelper helper) {
+		try {
+			check(helper, java.util.Queue.class.isAssignableFrom(net.shadowmage.ancientwarfare.structure.worldgen.ClosingUnloadQueue.field().getType()), "ChunkMap.unloadQueue is no queue");
+		}
+		catch (ReflectiveOperationException ex) {
+			check(helper, false, "ChunkMap.unloadQueue: " + ex);
+		}
+		java.util.Queue<Runnable> original = new java.util.concurrent.ConcurrentLinkedQueue<>();
+		java.util.Queue<Runnable> queue = new net.shadowmage.ancientwarfare.structure.worldgen.ClosingUnloadQueue(original);
+		StringBuilder ran = new StringBuilder();
+		boolean[] generated = {false};
+		original.add(() -> ran.append('a'));
+		Runnable[] waiting = new Runnable[1];
+		waiting[0] = () -> {
+			ran.append(generated[0] ? 'W' : 'w');
+			if (!generated[0]) {
+				original.add(waiting[0]); //as ChunkMap.scheduleUnload does
+			}
+		};
+		original.add(waiting[0]);
+		queue.add(() -> ran.append('b'));
+		for (int pass = 0; pass < 4; pass++) {
+			generated[0] = pass == 2;
+			Runnable task;
+			int guard = 0;
+			while ((task = queue.poll()) != null) {
+				check(helper, ++guard < 100, "the pass does not end");
+				task.run();
+			}
+			ran.append('|');
+		}
+		check(helper, ran.toString().equals("awb|w|W||") && queue.isEmpty() && original.isEmpty(), "passes: " + ran);
+		helper.succeed();
+	}
+
+	/* the attempts that wait at a server stop are in the saved data of their dimension, in order, and taken only once */
+	@GameTest(templateNamespace = AncientWarfare.MOD_ID, template = TEMPLATE)
+	public static void improvementWaitingAttemptsSurviveSaveLoad(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		long[] structures = {ChunkPos.asLong(5, -7), ChunkPos.asLong(-100000, 200000), ChunkPos.asLong(0, 0)};
+		long[] towns = {ChunkPos.asLong(-1, -1), ChunkPos.asLong(5, -7)};
+		WaitingAttemptsData data = new WaitingAttemptsData("test");
+		check(helper, data.takeStructures().length == 0 && data.takeTowns().length == 0 && !data.isDirty(), "empty data is dirty");
+		for (long chunk : structures) {
+			data.addStructure(chunk);
+		}
+		for (long chunk : towns) {
+			data.addTown(chunk);
+		}
+		check(helper, data.isDirty(), "waiting attempts are not saved");
+		WaitingAttemptsData loaded = new WaitingAttemptsData("test");
+		loaded.readFromNBT(data.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess()));
+		check(helper, java.util.Arrays.equals(loaded.takeStructures(), structures), "structure attempts changed");
+		check(helper, java.util.Arrays.equals(loaded.takeTowns(), towns), "town attempts changed");
+		check(helper, loaded.isDirty() && loaded.takeStructures().length == 0 && loaded.takeTowns().length == 0, "taken attempts stay in the file");
+		helper.succeed();
 	}
 
 	private static String describe(Optional<TownBoundingArea> area) {

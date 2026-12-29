@@ -27,6 +27,8 @@ public class Territory {
 	private int totalClusterValue = 0;
 	private Set<Long> chunkPositions = new HashSet<>();
 	private BlockPos territoryCenter = BlockPos.ZERO;
+	//the centre is made again when it is asked for: a new territory adds up to 3000 chunks at once
+	private boolean centerStale;
 	private Set<BlockPos> chunkCenters = new HashSet<>();
 
 	Territory() {
@@ -49,7 +51,7 @@ public class Territory {
 	void addChunk(long chunkPos) {
 		chunkPositions.add(chunkPos);
 		chunkCenters.add(getChunkCenter(chunkPos));
-		territoryCenter = TerritoryManager.getTerritoryCenter(chunkCenters);
+		centerStale = true;
 	}
 
 	private BlockPos getChunkCenter(long chunkPos) {
@@ -93,6 +95,7 @@ public class Territory {
 		chunkPositions = NBTHelper.getSet(nbt.getList("chunkPositions", Tag.TAG_LONG), n -> ((LongTag) n).getAsLong());
 		chunkCenters.clear();
 		chunkPositions.forEach(cp -> chunkCenters.add(getChunkCenter(cp)));
+		centerStale = false;
 		territoryCenter = TerritoryManager.getTerritoryCenter(chunkCenters);
 	}
 
@@ -101,6 +104,10 @@ public class Territory {
 	}
 
 	public BlockPos getTerritoryCenter() {
+		if (centerStale) {
+			territoryCenter = TerritoryManager.getTerritoryCenter(chunkCenters);
+			centerStale = false;
+		}
 		return territoryCenter;
 	}
 

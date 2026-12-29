@@ -2,6 +2,7 @@ package net.shadowmage.ancientwarfare.structure.template.build.validation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.shadowmage.ancientwarfare.structure.template.StructureTemplate;
 import net.shadowmage.ancientwarfare.structure.template.build.StructureBB;
@@ -19,15 +20,20 @@ public class StructureValidatorSky extends StructureValidator {
 	}
 
 	@Override
-	public boolean shouldIncludeForSelection(Level world, int x, int y, int z, Direction face, StructureTemplate template) {
+	public boolean shouldIncludeForSelection(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template) {
 		int remainingHeight = world.getMaxBuildHeight() - getMinFlyingHeight() - (template.getSize().getY() - template.getOffset().getY());
 		return y < remainingHeight;
 	}
 
 	@Override
-	public int getAdjustedSpawnY(Level world, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
+	public int getAdjustedSpawnY(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
 		int range = getMaxGenerationHeight() - getMinGenerationHeight() + 1;
 		return y + getMinFlyingHeight() + world.random.nextInt(range);
+	}
+
+	@Override
+	public boolean canRefuseEarly() {
+		return false; //getAdjustedSpawnY is random
 	}
 
 	@Override
@@ -36,9 +42,9 @@ public class StructureValidatorSky extends StructureValidator {
 	}
 
 	@Override
-	public boolean validatePlacement(Level world, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
+	public boolean validatePlacement(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
 		int maxY = getMinGenerationHeight() - getMinFlyingHeight();
-		return validateBorderBlocks(world, bb, 0, maxY, false);
+		return validateBorderBlocks(world, terrain, bb, 0, maxY, false);
 	}
 
 	@Override

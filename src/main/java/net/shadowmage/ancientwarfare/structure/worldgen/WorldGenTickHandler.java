@@ -66,6 +66,11 @@ public final class WorldGenTickHandler {
 	private int maxStructureQueue;
 	private int maxTownQueue;
 	private static final long SLOW_ATTEMPT_NANOS = 100000000L;
+	//background_attempt_chunks: no new structure attempt is started in a tick after this time
+	private static final long ATTEMPT_NANOS_PER_TICK = 10000000L;
+	//background_attempt_chunks: turns of AttemptChunkPreparation.ATTEMPT_WAIT_TICKS an attempt gets before it is given up
+	private static final int MAX_ATTEMPT_TURNS = 5;
+	private int attemptsGivenUp;
 	private static final long SLOW_TICK_NANOS = 200000000L;
 
 	private WorldGenTickHandler() {
@@ -149,6 +154,49 @@ public final class WorldGenTickHandler {
 	@SubscribeEvent
 	public void onServerStarted(net.neoforged.neoforge.event.server.ServerStartedEvent evt) {
 		net.shadowmage.ancientwarfare.structure.town.capital.CapitalRegions.INSTANCE.serverStarted(evt.getServer().overworld());
+		if (AWStructureStatics.enableWorldGen) {
+			evt.getServer().getAllLevels().forEach(this::requeueWaitingAttempts);
+		}
+	}
+
+	/* background_attempt_chunks: the attempts that waited when the server stopped are queued again */
+	private void requeueWaitingAttempts(ServerLevel level) {
+		WaitingAttemptsData data = WaitingAttemptsData.get(level);
+		long[] structures = AWStructureStatics.enableStructureGeneration ? data.takeStructures() : new long[0];
+		long[] towns = AWStructureStatics.enableTownGeneration ? data.takeTowns() : new long[0];
+		for (long chunk : structures) {
+			addChunkForGeneration(level, ChunkPos.getX(chunk), ChunkPos.getZ(chunk));
+		}
+		for (long chunk : towns) {
+			addChunkForTownGeneration(level, ChunkPos.getX(chunk), ChunkPos.getZ(chunk));
+		}
+		if (structures.length + towns.length > 0) {
+			AncientWarfareStructure.LOG.info("World generation in {}: {} structure attempts and {} town attempts that waited at the last stop are queued again", level.dimension().location(), structures.length, towns.length);
+		}
+	}
+
+	/* background_attempt_chunks, server stop: the attempts that still wait are saved with their dimension */
+	private void saveWaitingAttempts() {
+		chunksToGen.addAll(newWorldGenTickets);
+		newWorldGenTickets.clear();
+		townChunksToGen.addAll(newTownGenTickets);
+		newTownGenTickets.clear();
+		int saved = chunksToGen.size() + townChunksToGen.size();
+		for (ChunkGenerationTicket tk : chunksToGen) {
+			if (tk.getWorld() instanceof ServerLevel level) {
+				WaitingAttemptsData.get(level).addStructure(ChunkPos.asLong(tk.chunkX, tk.chunkZ));
+			}
+		}
+		for (ChunkGenerationTicket tk : townChunksToGen) {
+			if (tk.getWorld() instanceof ServerLevel level) {
+				WaitingAttemptsData.get(level).addTown(ChunkPos.asLong(tk.chunkX, tk.chunkZ));
+			}
+		}
+		chunksToGen.clear();
+		townChunksToGen.clear();
+		if (saved > 0) {
+			AncientWarfareStructure.LOG.info("World generation: {} attempts still wait for their terrain, they are saved and continue at the next start", saved);
+		}
 	}
 
 	@SubscribeEvent
@@ -160,7 +208,7 @@ public final class WorldGenTickHandler {
 
 	/* background_attempt_chunks: summary for the log line at server stop */
 	public String getAttemptPreparationSummary() {
-		return AttemptChunkPreparation.INSTANCE.getSummary() + "; " + TownEstimatePrefetch.INSTANCE.getSummary() + "; longest queues: structure attempts " + maxStructureQueue + ", town attempts " + maxTownQueue;
+		return AttemptChunkPreparation.INSTANCE.getSummary() + ", " + attemptsGivenUp + " given up; " + TownEstimatePrefetch.INSTANCE.getSummary() + "; longest queues: structure attempts " + maxStructureQueue + ", town attempts " + maxTownQueue;
 	}
 
 	@SubscribeEvent
@@ -318,8 +366,8 @@ public final class WorldGenTickHandler {
 	public void finalTick() {
 		//budgeted placement: the server is stopping, every structure (also one half built) is completed now
 		finishing = true;
-		//background_attempt_chunks: attempts waiting for chunks or estimates run now, the original way (as with the switch
-		//off); nothing waits for the background work
+		//background_attempt_chunks: attempts waiting for chunks or estimates are saved for the next start (with the switch off
+		//they run now, the original way); selected towns and queued structures are completed in both cases
 		AttemptChunkPreparation.INSTANCE.release();
 		TownEstimatePrefetch.INSTANCE.reset();
 		long start = System.nanoTime();
@@ -330,6 +378,12 @@ public final class WorldGenTickHandler {
 		int preparations = townPreparations.size();
 		try {
 			finalTickInternal();
+			if (AWStructureStatics.backgroundAttemptChunks) {
+				net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+				if (server != null) {
+					ClosingUnloadQueue.install(server);
+				}
+			}
 		}
 		finally {
 			finishing = false;
@@ -343,6 +397,9 @@ public final class WorldGenTickHandler {
 		//budgeted placement: town terrain preparations in progress are completed first (they queue the town's structures)
 		finishTownPreparations();
 		processNewChunks();
+		if (AWStructureStatics.backgroundAttemptChunks) {
+			saveWaitingAttempts();
+		}
 		genChunks();
 		genTowns();
 		tickPendingTowns(true);
@@ -574,12 +631,23 @@ public final class WorldGenTickHandler {
 	}
 
 	private void genChunks() {
+		long start = System.nanoTime();
 		while (!chunksToGen.isEmpty()) {
 			ChunkGenerationTicket tk = chunksToGen.get(0);
 			Level world = tk.getWorld();
 			//background_attempt_chunks: the head of the queue waits until the chunks it will read are generated; nothing
-			//behind it runs before it (same order)
+			//behind it runs before it (same order) until its turn is over
 			if (world instanceof ServerLevel level && isAttemptPreparationActive() && !AttemptChunkPreparation.INSTANCE.isReady(tk, level, tk.chunkX, tk.chunkZ, serverTick())) {
+				if (AttemptChunkPreparation.INSTANCE.isOutOfTime()) {
+					AttemptChunkPreparation.INSTANCE.done(tk);
+					chunksToGen.remove(0);
+					if (++tk.turns < MAX_ATTEMPT_TURNS) {
+						chunksToGen.add(tk);
+					} else {
+						attemptsGivenUp++;
+						AncientWarfareStructure.LOG.debug("Structure attempt at chunk {} {} is given up after {} turns", tk.chunkX, tk.chunkZ, tk.turns);
+					}
+				}
 				break;
 			}
 			chunksToGen.remove(0);
@@ -597,6 +665,9 @@ public final class WorldGenTickHandler {
 				logSlowAttempt("structure", tk, t0, c0, WorldStructureGenerator.INSTANCE.getLastAttemptInfo());
 			} else {
 				AttemptChunkPreparation.INSTANCE.done(tk);
+			}
+			if (isAttemptPreparationActive() && System.nanoTime() - start > ATTEMPT_NANOS_PER_TICK) {
+				break; //the rest runs in the next ticks
 			}
 		}
 		if (!newWorldGenTickets.isEmpty()) {
@@ -619,7 +690,7 @@ public final class WorldGenTickHandler {
 			long en0 = net.shadowmage.ancientwarfare.structure.town.TownPlacementValidator.estimateNanos;
 			if (world instanceof ServerLevel level && isAttemptPreparationActive()) {
 				//background_attempt_chunks: the head waits until the height estimates its search needs are computed
-				if (!TownEstimatePrefetch.INSTANCE.tryAttempt(tk, level, tk.chunkX * 16, tk.chunkZ * 16, serverTick(), AttemptChunkPreparation.ATTEMPT_WAIT_TICKS,
+				if (!TownEstimatePrefetch.INSTANCE.tryAttempt(tk, level, tk.chunkX * 16, tk.chunkZ * 16, serverTick(), TownEstimatePrefetch.TOWN_WAIT_TICKS,
 						() -> WorldTownGenerator.INSTANCE.attemptGeneration(world, tk.chunkX * 16, tk.chunkZ * 16))) {
 					break;
 				}
@@ -700,6 +771,7 @@ public final class WorldGenTickHandler {
 		private final ResourceKey<Level> world;
 		private final int chunkX;
 		private final int chunkZ;
+		private int turns;
 
 		private ChunkGenerationTicket(Level world, int x, int z) {
 			this.world = world.dimension();

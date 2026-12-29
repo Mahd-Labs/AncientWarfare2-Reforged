@@ -2,6 +2,7 @@ package net.shadowmage.ancientwarfare.structure.template.build.validation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.shadowmage.ancientwarfare.structure.template.StructureTemplate;
 import net.shadowmage.ancientwarfare.structure.template.build.StructureBB;
@@ -15,17 +16,17 @@ public class StructureValidatorUnderground extends StructureValidator {
 	}
 
 	@Override
-	public boolean shouldIncludeForSelection(Level world, int x, int y, int z, Direction face, StructureTemplate template) {
+	public boolean shouldIncludeForSelection(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template) {
 		int tHeight = (template.getSize().getY() - template.getOffset().getY());
 		int low = getMinGenerationDepth() + tHeight + getMinOverfill();
-		return WorldStructureGenerator.getTargetY(world, x, z, true) > low;
+		return WorldStructureGenerator.getTargetY(terrain, x, z, true) > low;
 	}
 
 	@Override
-	public int getAdjustedSpawnY(Level world, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
+	public int getAdjustedSpawnY(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
 		int range = getMaxGenerationDepth() - getMinGenerationDepth() + 1;
 		int tHeight = (template.getSize().getY() - template.getOffset().getY());
-		return WorldStructureGenerator.getTargetY(world, x, z, true) - getMinOverfill() - world.random.nextInt(range) - tHeight;
+		return WorldStructureGenerator.getTargetY(terrain, x, z, true) - getMinOverfill() - world.random.nextInt(range) - tHeight;
 	}
 
 	private int getMaxGenerationDepth() {
@@ -37,12 +38,12 @@ public class StructureValidatorUnderground extends StructureValidator {
 	}
 
 	@Override
-	public boolean validatePlacement(Level world, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
+	public boolean validatePlacement(Level world, BlockGetter terrain, int x, int y, int z, Direction face, StructureTemplate template, StructureBB bb) {
 		int minY = bb.min.getY() + template.getOffset().getY() + getMinOverfill();
 		int topBlockY;
 		for (int bx = bb.min.getX(); bx <= bb.max.getX(); bx++) {
 			for (int bz = bb.min.getZ(); bz <= bb.max.getZ(); bz++) {
-				topBlockY = WorldStructureGenerator.getTargetY(world, bx, bz, true);
+				topBlockY = WorldStructureGenerator.getTargetY(terrain, bx, bz, true);
 				if (topBlockY <= minY) {
 					return false;
 				}
